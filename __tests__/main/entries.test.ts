@@ -1,10 +1,15 @@
 import {
+  ATTACHMENTS_CHANNEL,
   defineWorkforceProgram,
   OUTPUT_NAMES,
+  PUNCH_FILE_CHANNELS,
   WORKFORCE_CHANNELS,
 } from "@handijitcom/engine-workforce-and-hr";
 import { workforceProgramOptions } from "@handijitcom/engine-workforce-and-hr/main";
-import { exposeWorkforceProgramBridge } from "@handijitcom/engine-workforce-and-hr/preload";
+import {
+  exposeWorkforceProgramBridge,
+  WORKFORCE_PRELOAD_CHANNELS,
+} from "@handijitcom/engine-workforce-and-hr/preload";
 import { contextBridge } from "electron";
 import { expect, it } from "vitest";
 
@@ -26,10 +31,14 @@ it("gives startProgram the page's channels, the guarded writes and the outputs' 
   expect(titleOf?.("unknown")).toBeUndefined();
 });
 
-it("exposes one bridge, window.desktop", () => {
+it("exposes one bridge, window.desktop, with main's own channels", () => {
   exposeWorkforceProgramBridge();
   expect(contextBridge.exposeInMainWorld).toHaveBeenCalledWith(
     "desktop",
     expect.anything()
   );
+  expect(Object.keys(WORKFORCE_PRELOAD_CHANNELS.invoke)).toEqual([
+    ATTACHMENTS_CHANNEL,
+    ...Object.values(PUNCH_FILE_CHANNELS),
+  ]);
 });

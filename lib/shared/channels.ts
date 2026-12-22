@@ -62,6 +62,7 @@ const WORKFORCE_OPERATIONS: Readonly<Record<string, ChannelAccess>> =
     "timesheet.approve": "write",
     "timesheet.lock": "write",
     "timesheet.unlock": "write",
+    "timesheet.csv": "read",
     "consent.status": "read",
     "consent.notice.record": "write",
     "consent.retention.list": "read",
@@ -75,7 +76,7 @@ const WORKFORCE_OPERATIONS: Readonly<Record<string, ChannelAccess>> =
 /** The one channel of the attachments' page service: main answers it, the files are there. */
 const ATTACHMENTS_CHANNEL = "attachments:call";
 
-/** Main's own channels: the file and folder pickers, the watched folders and the CSV file. */
+/** Main's own channels: the file and folder pickers and the watched folders. */
 const PUNCH_FILE_CHANNELS = Object.freeze({
   /** Opens the file dialog; answers the file as the data process read it. */
   pick: "punches:pick",
@@ -83,8 +84,6 @@ const PUNCH_FILE_CHANNELS = Object.freeze({
   folder: "punches:folder",
   /** Looks at the watched folders now. */
   check: "punches:check",
-  /** Writes a month's timesheet as CSV. */
-  csv: "timesheet:csv",
 } as const);
 
 /** What main alone asks the data process for: the attachments' records and the watched folders. */
@@ -93,7 +92,6 @@ const WORKFORCE_MAIN_CHANNELS = Object.freeze([
   "punches.import.read",
   "punches.folder.list",
   "punches.folder.take",
-  "timesheet.csv",
 ] as const);
 
 /** The engine's channels: the records', the shared operations and its own. */
