@@ -111,7 +111,7 @@ const registerOutputs = (world: WorkforceWorld): void => {
       `${OUTPUT_NAMES["timesheet"] as string} · ${periodText(month)}`,
     data: (month, company) => {
       const sheet = readTimesheet(world, read(period, month));
-      const { columns, rows } = timesheetTable(sheet);
+      const { columns, rows } = timesheetTable(sheet, "paper");
       return {
         company,
         document: document(
@@ -139,7 +139,9 @@ const registerOutputs = (world: WorkforceWorld): void => {
     },
     excel: (month) => ({
       fileName: `puantaj-${month}.xlsx`,
-      tables: [timesheetTable(readTimesheet(world, read(period, month)))],
+      tables: [
+        timesheetTable(readTimesheet(world, read(period, month)), "file"),
+      ],
     }),
     // An approval's sheet is what was signed; a new approval has its own.
     frozen: (month) => {

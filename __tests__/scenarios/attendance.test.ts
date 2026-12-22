@@ -186,7 +186,17 @@ describe("S01: a month by card, from the file to the timesheet", () => {
       { period: "2026-03" }
     );
     expect(file2.fileName).toBe("puantaj-2026-03.csv");
-    expect(new TextDecoder().decode(file2.bytes)).toContain("Personel 3");
+    const text = new TextDecoder().decode(file2.bytes);
+    expect(text).toContain("Personel 3");
+    // A payroll program adds the file's hours up; the paper says them as the screen does.
+    expect(text).toContain("Çalışma (saat)");
+    const { html } = office.call<{ html: string }>("outputs.render", {
+      output: "timesheet",
+      record: "2026-03",
+    });
+    expect(html).toContain("Çalışma (sa:dk)");
+    expect(html).toMatch(/<td[^>]*>1\d\d:[0-5]\d<\/td>/);
+    expect(html).not.toMatch(/<td[^>]*>\d+\.\d+<\/td>/);
     expect(
       office.call<{ fileName: string }>("outputs.excel", {
         output: "timesheet",

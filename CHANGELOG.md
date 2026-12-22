@@ -6,6 +6,27 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-22
+
+### Fixed
+
+- "Örnek veriyi sil" failed with the file's own words once the company had built on the sample: an own
+  person in a sample department, a leave, a notice or a reading of a sample person, a file from a sample
+  reader. What the company entered stays, with the sample records it stands on; the question before
+  it says so. What was taken back or deleted, and a month's sheet of the sample's people alone, go
+  with the sample.
+- The printed timesheet writes the lengths as the screen does, `81:06` under "(sa:dk)"; they were
+  "81.1". The Excel and CSV files keep hours as numbers.
+- The first letter typed as a dialog opened could be lost (@handijitcom/app-kit 8.7.1).
+
+### Added
+
+- A test that a record saved a second time is written or refused in a sentence.
+
+### Changed
+
+- Requires @handijitcom/app-kit ^8.7.1, @handijitcom/engine-kit ^2.15.2 and @handijitcom/ui ^4.22.0.
+
 ## [1.0.1] - 2026-12-22
 
 ### Added

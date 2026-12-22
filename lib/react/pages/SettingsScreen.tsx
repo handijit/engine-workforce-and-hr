@@ -23,6 +23,11 @@ type SettingsScreenProps = {
 
 const HAS_IMPORT = ALL_RECORDS.some(isImported);
 
+const SAMPLE_WORDS = {
+  answer:
+    "Yalnız örnek kayıtlar silinir. Sizin girdikleriniz kalır; bir kaydınız örnek bir personele, departmana, düzene ya da okuyucuya bağlıysa o da kalır.",
+};
+
 /** Ayarlar (TASARIM section 3): the program's own sections; records and rules are on their pages. */
 const SettingsScreen: FC<SettingsScreenProps> = ({
   bridge,
@@ -54,7 +59,7 @@ const SettingsScreen: FC<SettingsScreenProps> = ({
             </>
           ),
         },
-        { id: "sample", content: <SampleSettings /> },
+        { id: "sample", content: <SampleSettings texts={SAMPLE_WORDS} /> },
         {
           id: "backup",
           content: <BackupSettings bridge={bridge} />,

@@ -327,7 +327,10 @@ const timesheetModule = (world: WorkforceWorld): OperationTable => {
     "timesheet.csv": operation({
       input: z.object({ period }),
       run: ({ period: month }) => {
-        const { columns, rows } = timesheetTable(readTimesheet(world, month));
+        const { columns, rows } = timesheetTable(
+          readTimesheet(world, month),
+          "file"
+        );
         return {
           fileName: `puantaj-${month}.csv`,
           bytes: writeCsv(columns, rows),
