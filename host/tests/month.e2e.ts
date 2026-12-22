@@ -102,8 +102,8 @@ test("a month from the terminal's file to the destruction of its readings", asyn
   });
 
   await test.step("the terminal is told of", async () => {
-    await settings(page, "Okuma yöntemleri ve okuyucular");
-    await button(page, "Okuyucu ekle").click();
+    await settings(page, "Cihazlar");
+    await button(page, "Yeni okuyucu").click();
     await field(dialog(page), "Ad").fill("Fabrika kapısı");
     await button(dialog(page), "Kaydet").click();
     await expect(row(page, /Fabrika kapısı/)).toContainText("Kayıt bekleniyor");
@@ -143,11 +143,13 @@ test("a month from the terminal's file to the destruction of its readings", asyn
   await test.step("the same file is not taken twice", async () => {
     await openPunchFile(page);
     await expect(page.getByText(/Bu dosya daha önce alınmış/)).toBeVisible();
+    // A file is open: leaving asks first.
     await button(page, "Vazgeç").click();
-    await button(dialog(page), /Kaydetmeden çık|Vazgeç|Çık/)
-      .first()
-      .click({ timeout: 2_000 })
-      .catch(() => undefined);
+    await button(dialog(page), /kaydetmeden|çık/i).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Giriş çıkış" }).first()
+    ).toBeVisible();
   });
 
   await test.step("a month with an open day is not approved", async () => {
@@ -221,7 +223,7 @@ test("a month from the terminal's file to the destruction of its readings", asyn
   await test.step("a watched folder's file is taken by itself", async () => {
     const folder = mkdtempSync(join(tmpdir(), "watched-"));
     await answerDialogs(app, { open: folder, save: folder });
-    await settings(page, "Okuma yöntemleri ve okuyucular");
+    await settings(page, "Cihazlar");
     await button(page, "Fabrika kapısı: klasör izle").click();
     await expect(row(page, /Fabrika kapısı/)).toContainText("watched-");
     const daily = join(folder, "gunluk.csv");
@@ -234,6 +236,8 @@ test("a month from the terminal's file to the destruction of its readings", asyn
     utimesSync(daily, minuteAgo, minuteAgo);
     await button(page, "Klasörlere şimdi bak").click();
     await expect(page.getByText("1 dosya alındı.")).toBeVisible();
+    await menu(page, "Giriş çıkış");
+    await tab(page, "Alınan dosyalar");
     await expect(row(page, /gunluk\.csv/)).toContainText("2");
     expect(readdirSync(folder, { recursive: true }).join()).toContain(
       "islenenler"
@@ -255,7 +259,8 @@ test("a month from the terminal's file to the destruction of its readings", asyn
   });
 
   await test.step("a notice is recorded for everybody", async () => {
-    await settings(page, "KVKK");
+    await menu(page, "Personel");
+    await tab(page, "KVKK");
     await button(page, "Hepsine ver").click();
     const box = dialog(page);
     await box.getByRole("checkbox", { name: /Metni de yazdır/ }).uncheck();
@@ -264,7 +269,7 @@ test("a month from the terminal's file to the destruction of its readings", asyn
   });
 
   await test.step("the readings past their time are destroyed, the timesheet stays", async () => {
-    await field(page, "Okumaları saklama süresi").fill("1");
+    await field(page, "Saklama süresi").fill("1");
     await page.keyboard.press("Tab");
     const section = page.getByRole("button", { name: "Kaydet" });
     for (const each of await section.all())
@@ -306,8 +311,8 @@ test("a month of five hundred people is taken in seconds", async () => {
   await button(page, "İleri").click();
   await button(page, "İçe aktar").click();
   await expect(page.getByText(/500/).first()).toBeVisible();
-  await settings(page, "Okuma yöntemleri ve okuyucular");
-  await button(page, "Okuyucu ekle").click();
+  await settings(page, "Cihazlar");
+  await button(page, "Yeni okuyucu").click();
   await field(dialog(page), "Ad").fill("Fabrika kapısı");
   await button(dialog(page), "Kaydet").click();
   await expect(row(page, /Fabrika kapısı/)).toBeVisible();

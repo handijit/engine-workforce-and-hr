@@ -260,6 +260,7 @@ const DayDrawer = ({
                       {
                         key: "actions",
                         srLabel: "İşlemler",
+                        align: "end" as const,
                         render: (punch: PunchRow) =>
                           punch.state === "void" ? null : (
                             <WriteButton

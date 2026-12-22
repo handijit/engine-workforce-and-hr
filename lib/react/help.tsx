@@ -10,10 +10,7 @@ const HELP: readonly HelpArticle<Route>[] = [
     summary: "Okumaları elle alın ya da klasörü izletin.",
     body: (
       <ol>
-        <li>
-          Ayarlar &gt; Okuma yöntemleri ve okuyucular&apos;da terminalinizi bir
-          kez ekleyin.
-        </li>
+        <li>Ayarlar &gt; Cihazlar&apos;da terminalinizi bir kez ekleyin.</li>
         <li>
           Giriş çıkış&apos;ta &quot;Okumaları al&quot;a tıklayıp terminalden
           aldığınız CSV, TXT ya da Excel dosyasını seçin.
@@ -24,7 +21,8 @@ const HELP: readonly HelpArticle<Route>[] = [
         </li>
         <li>
           Önizlemeye bakıp alın. Aynı dosyayı yeniden seçmek okumaları iki kez
-          saymaz.
+          saymaz; yanlış aldığınız dosyayı Giriş çıkış &gt; Alınan
+          dosyalar&apos;dan geri alırsınız.
         </li>
       </ol>
     ),
@@ -76,11 +74,11 @@ const HELP: readonly HelpArticle<Route>[] = [
     summary: "Haftalık düzen, dönüşümlü vardiya, tek gün değişikliği.",
     body: (
       <p>
-        Vardiya türü saatleri, molayı ve toleransı tutar. Düzen, günlerin
-        sırayla hangi vardiya olduğunu söyler: haftalık düzen 7 gündür,
-        dönüşümlü düzen istediğiniz kadar. &quot;Kim hangi düzende&quot;
-        sekmesinde personeli işaretleyip hepsine birden verin. Bir günün
-        değişikliği düzeni bozmaz.
+        Saatleri, molayı ve toleransı &quot;Vardiya türleri&quot; sekmesinde
+        yazarsınız. Düzen, günlerin sırayla hangi vardiya olduğunu söyler:
+        haftalık düzen 7 gündür, dönüşümlü düzen istediğiniz kadar. &quot;Kim
+        hangi düzende&quot; sekmesinde personeli işaretleyip hepsine birden
+        verin. Bir günün değişikliği düzeni bozmaz.
       </p>
     ),
     keywords: ["vardiya", "mesai", "dönüşümlü", "gece"],
@@ -96,7 +94,8 @@ const HELP: readonly HelpArticle<Route>[] = [
         Yıllık izin hakkı kıdeme göre hesaplanır. Programa başlarken eldeki
         bakiyeyi personelin İzinler sekmesinde &quot;Açılış bakiyesi&quot;
         olarak bir kez yazın. İzin yazarken hafta tatili ve resmî tatiller
-        sayılmaz.
+        sayılmaz. İzin türleri ve puantaj kodları aynı sayfanın son
+        sekmesindedir.
       </p>
     ),
     keywords: ["izin", "bakiye", "kıdem", "rapor"],
@@ -112,7 +111,7 @@ const HELP: readonly HelpArticle<Route>[] = [
         Ay bitince Puantaj&apos;da &quot;Hesapla&quot;ya, düzeltme kalmayınca
         &quot;Onayla&quot;ya tıklayın. Onaylı ayın okuma ve izinleri değişmez.
         Değiştirmeniz gerekirse nedenini yazıp kilidi açın ve ayı yeniden
-        onaylayın.
+        onaylayın. Gece saatleri ve fazla çalışma onayı Kurallar sekmesindedir.
       </p>
     ),
     keywords: ["puantaj", "onay", "kilit", "excel", "muhasebe"],
@@ -126,14 +125,14 @@ const HELP: readonly HelpArticle<Route>[] = [
     body: (
       <p>
         Her personele aydınlatma metnini verip verildiği günü kaydedin; imzalı
-        kâğıdı kaydına ekleyebilirsiniz. Saklama süresi dolan okumalar Ayarlar
+        kâğıdı kaydına ekleyebilirsiniz. Saklama süresi dolan okumalar Personel
         &gt; KVKK&apos;da listelenir. Siz imha etmeden silinmez; imhanın
         tutanağı yazdırılabilir.
       </p>
     ),
     keywords: ["kvkk", "aydınlatma", "imha", "saklama"],
-    screens: ["settings", "staff"],
-    route: { view: "settings", section: "privacy" },
+    screens: ["staff-list", "staff"],
+    route: { view: "staff-list", tab: "privacy" },
   },
   {
     id: "backup",

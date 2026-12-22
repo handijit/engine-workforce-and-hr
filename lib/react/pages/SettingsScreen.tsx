@@ -9,74 +9,40 @@ import {
   useCompanySettings,
 } from "@handijitcom/app-kit/program-react";
 import { SettingsPage, useNavigation } from "@handijitcom/app-kit/react";
+import type { SettingsSectionId } from "@handijitcom/app-kit/react";
 import { ALL_RECORDS, isImported } from "@handijitcom/engine-workforce-and-hr";
 import type { FC } from "react";
 
-import type { Route, SettingsSection } from "../routes";
-import {
-  DepartmentSettings,
-  LeaveTypeSettings,
-  ReaderSettings,
-  ShiftSettings,
-  usePrivacySettings,
-  useRuleSettings,
-} from "./settings-sections";
+import type { Route } from "../routes";
+import { useDeviceSettings } from "./settings-sections";
 
 type SettingsScreenProps = {
   readonly bridge: ProgramBridge;
-  readonly section?: SettingsSection;
+  readonly section?: SettingsSectionId;
 };
 
 const HAS_IMPORT = ALL_RECORDS.some(isImported);
 
-/** Ayarlar (TASARIM section 3): app-kit's sections, the engine's own above Yedekleme. */
+/** Ayarlar (TASARIM section 3): the program's own sections; records and rules are on their pages. */
 const SettingsScreen: FC<SettingsScreenProps> = ({
   bridge,
   section = "company",
 }) => {
   const navigation = useNavigation<Route>();
   const company = useCompanySettings();
-  const rules = useRuleSettings();
-  const privacy = usePrivacySettings();
+  const devices = useDeviceSettings();
   return (
-    <SettingsPage<SettingsSection>
+    <SettingsPage
       sections={[
-        { id: "company", label: "Firma", ...company },
+        { id: "company", ...company },
         {
-          id: "readers",
-          label: "Okuma yöntemleri ve okuyucular",
+          id: "devices",
           description:
             "Terminalin dosyasını siz alırsınız ya da program klasörü izler; giriş ekranı bu bilgisayardır.",
-          content: <ReaderSettings />,
+          ...devices,
         },
         {
-          id: "shifts",
-          label: "Vardiya türleri",
-          description: "Çalışma saatleri, mola ve toleranslar.",
-          content: <ShiftSettings />,
-        },
-        {
-          id: "leave-types",
-          label: "İzin türleri ve puantaj kodları",
-          description: "Puantajda izin gününe yazılan harf buradan gelir.",
-          content: <LeaveTypeSettings />,
-        },
-        {
-          id: "departments",
-          label: "Departmanlar",
-          content: <DepartmentSettings />,
-        },
-        { id: "rules", label: "Puantaj kuralları", ...rules },
-        {
-          id: "privacy",
-          label: "KVKK",
-          description:
-            "Aydınlatma kayıtları, okumaları saklama süresi ve imha.",
-          ...privacy,
-        },
-        {
-          id: "import",
-          label: HAS_IMPORT ? "İçe ve dışa aktarma" : "Dışa aktarma",
+          id: "transfer",
           content: (
             <>
               {HAS_IMPORT && (
@@ -88,15 +54,13 @@ const SettingsScreen: FC<SettingsScreenProps> = ({
             </>
           ),
         },
-        { id: "sample", label: "Örnek veri", content: <SampleSettings /> },
+        { id: "sample", content: <SampleSettings /> },
         {
           id: "backup",
-          label: "Yedekleme",
           content: <BackupSettings bridge={bridge} />,
         },
         {
           id: LICENSE_SECTION,
-          label: "Lisans",
           content: <LicenseSettingsSection />,
         },
       ]}

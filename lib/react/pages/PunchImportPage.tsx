@@ -142,16 +142,15 @@ const PunchImportWizard = ({
                     onClick={() =>
                       navigation.navigate({
                         view: "settings",
-                        section: "readers",
+                        section: "devices",
                       })
                     }
                   >
-                    Okuyucu ekle
+                    Yeni okuyucu
                   </Button>
                 }
               >
-                Kart ya da QR terminalinizi Ayarlar › Okuyucular&apos;dan
-                ekleyin.
+                Kart ya da QR terminalinizi Ayarlar › Cihazlar&apos;dan ekleyin.
               </Alert>
             ) : (
               <div

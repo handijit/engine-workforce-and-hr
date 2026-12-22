@@ -22,13 +22,17 @@ import {
 } from "../kit";
 import type { Page } from "../kit";
 import type { Route, StaffTab } from "../routes";
+import { PrivacyPanel } from "./privacy-panel";
+import { Departments } from "./small-lists";
+
+type ListTab = Exclude<StaffTab, "departments" | "privacy">;
 
 const TABS = [
   { id: "active", label: "Çalışanlar", filters: { active: true } },
   { id: "left", label: "Ayrılanlar", filters: { active: false } },
   { id: "all", label: "Tümü", filters: {} },
 ] as const satisfies readonly {
-  readonly id: StaffTab;
+  readonly id: ListTab;
   readonly label: string;
   readonly filters: object;
 }[];
@@ -44,12 +48,16 @@ const NEW_FIELDS = [
   "birth_date",
 ] as const;
 
-/** Personel: who works here, and who left. */
+/** Personel: who works here and who left, the departments, and the KVKK records. */
 const StaffListPage = ({
-  tab = "active",
+  tab: open = "active",
 }: {
   readonly tab?: StaffTab;
 }): ReactElement => {
+  const isPanel = open === "departments" || open === "privacy";
+  // The lists under the other tabs stay where they were left.
+  const [last, setLast] = useState<ListTab>("active");
+  const tab = isPanel ? last : open;
   const { call, lower, term } = useEngine();
   const navigation = useNavigation<Route>();
   const [search, setSearch] = useState("");
@@ -74,7 +82,7 @@ const StaffListPage = ({
             id,
             async () => (await list(filters, 1)).total,
           ])
-        ) as Record<StaffTab, () => Promise<number>>
+        ) as Record<ListTab, () => Promise<number>>
       ),
     [settled, department]
   );
@@ -89,7 +97,29 @@ const StaffListPage = ({
     label: `Yeni ${lower("staff")}`,
     onClick: () => setAdding(true),
   };
-  useNew(add.onClick);
+  useNew(isPanel ? null : add.onClick);
+  const tabs = [
+    ...TABS.map(({ id, label }) => ({
+      id,
+      label,
+      count: counts.data?.[id] ?? null,
+    })),
+    { id: "departments", label: "Departmanlar" },
+    { id: "privacy", label: "KVKK" },
+  ];
+  const openTab = (id: string): void => {
+    setLast(tab);
+    navigation.replace({ view: "staff-list", tab: id as StaffTab });
+  };
+  if (isPanel)
+    return (
+      <ListPage
+        title={term("staff.plural")}
+        tabs={{ items: tabs, activeId: open, onChange: openTab }}
+        panel={open === "departments" ? <Departments /> : <PrivacyPanel />}
+        testId="staff-list"
+      />
+    );
   return (
     <>
       <ListPage
@@ -98,16 +128,7 @@ const StaffListPage = ({
         actions={
           <DepartmentSelect value={department} onChange={setDepartment} />
         }
-        tabs={{
-          items: TABS.map(({ id, label }) => ({
-            id,
-            label,
-            count: counts.data?.[id] ?? null,
-          })),
-          activeId: tab,
-          onChange: (id) =>
-            navigation.replace({ view: "staff-list", tab: id as StaffTab }),
-        }}
+        tabs={{ items: tabs, activeId: tab, onChange: openTab }}
         search={{
           value: search,
           onChange: setSearch,

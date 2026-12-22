@@ -49,7 +49,7 @@ const TOURS: readonly GuidedTour<Route>[] = [
         target: menu("Çalışma düzeni"),
         title: "Çalışma düzeni",
         content:
-          "Hangi gün hangi vardiyanın çalışıldığı ve tatiller buradadır. Geç kalma ve fazla çalışma buna göre hesaplanır.",
+          "Hangi gün hangi vardiyanın çalışıldığı, vardiya türleri ve tatiller buradadır. Geç kalma ve fazla çalışma buna göre hesaplanır.",
         route: { view: "schedules" },
       },
       {
@@ -69,11 +69,11 @@ const TOURS: readonly GuidedTour<Route>[] = [
     steps: [
       {
         id: "reader",
-        target: button("Okuyucu ekle"),
+        target: button("Yeni okuyucu"),
         title: "Okuyucunuzu tanıtın",
         content:
           "Terminaliniz listede yoksa bir kez ekleyin. Klasörünü izletirseniz yeni dosyalar kendiliğinden alınır.",
-        route: { view: "settings", section: "readers" },
+        route: { view: "settings", section: "devices" },
       },
       {
         id: "file",

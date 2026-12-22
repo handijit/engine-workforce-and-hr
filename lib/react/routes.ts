@@ -1,34 +1,22 @@
-import type { LICENSE_SECTION } from "@handijitcom/app-kit/program-react";
-
-/** Ayarlar's sections. */
-type SettingsSection =
-  | "company"
-  | "readers"
-  | "shifts"
-  | "leave-types"
-  | "departments"
-  | "rules"
-  | "privacy"
-  | "import"
-  | "sample"
-  | "backup"
-  | typeof LICENSE_SECTION;
+import type { SettingsSectionId } from "@handijitcom/app-kit/react";
 
 /** Giriş çıkış: whose days are listed; `came` and `leave` are Bugün's boxes over every day. */
 type DayTab = "late" | "early" | "absent" | "inside" | "all" | "came" | "leave";
+type AttendanceTab = DayTab | "files";
 type IssuesTab = "single_punch" | "off_shift" | "unknown" | "all";
-type StaffTab = "active" | "left" | "all";
+type StaffTab = "active" | "left" | "all" | "departments" | "privacy";
 type StaffPageTab =
   "summary" | "calendar" | "punches" | "leaves" | "cards" | "privacy";
-type SchedulesTab = "patterns" | "people" | "overrides" | "holidays";
-type LeavesTab = "month" | "next" | "balances" | "all";
+type SchedulesTab = "patterns" | "people" | "overrides" | "holidays" | "shifts";
+type LeavesTab = "month" | "next" | "balances" | "all" | "types";
+type TimesheetTab = "sheet" | "rules";
 
 /** Every screen of the program: one route per screen, a record's page carries its id. */
 type Route =
   | { readonly view: "today" }
   | {
       readonly view: "attendance";
-      readonly tab?: DayTab;
+      readonly tab?: AttendanceTab;
       readonly day?: string;
     }
   | { readonly view: "punch-import" }
@@ -42,19 +30,24 @@ type Route =
   | { readonly view: "schedules"; readonly tab?: SchedulesTab }
   | { readonly view: "schedule"; readonly id: string | null }
   | { readonly view: "leaves"; readonly tab?: LeavesTab }
-  | { readonly view: "timesheet"; readonly period?: string }
+  | {
+      readonly view: "timesheet";
+      readonly tab?: TimesheetTab;
+      readonly period?: string;
+    }
   | { readonly view: "reports" }
   | { readonly view: "report"; readonly id: string }
   | { readonly view: "import" }
-  | { readonly view: "settings"; readonly section?: SettingsSection };
+  | { readonly view: "settings"; readonly section?: SettingsSectionId };
 
 export type {
+  AttendanceTab,
   DayTab,
   IssuesTab,
   LeavesTab,
   Route,
   SchedulesTab,
-  SettingsSection,
   StaffPageTab,
   StaffTab,
+  TimesheetTab,
 };

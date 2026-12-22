@@ -4,17 +4,15 @@ import type {
   ProgramExtension,
   ProgramOptions,
 } from "@handijitcom/app-kit/program";
+import { createAttachmentExtension } from "@handijitcom/domain-attachment/electron";
 import type { WorkforceProgramDefinition } from "@handijitcom/engine-workforce-and-hr";
 import {
+  ATTACHMENTS_CHANNEL,
   OUTPUT_NAMES,
   WORKFORCE_CHANNELS,
 } from "@handijitcom/engine-workforce-and-hr";
+import { app, nativeImage, shell } from "electron";
 
-import {
-  ATTACHMENTS_CONTRACT,
-  ATTACHMENTS_WRITE,
-  attachmentsHandlers,
-} from "./attachments";
 import {
   PUNCH_FILES_CONTRACT,
   PUNCH_FILES_WRITES,
@@ -28,13 +26,18 @@ type WorkforceProgramOptions = ReturnType<typeof engineProgramOptions> &
 const workforceExtension = (
   program: WorkforceProgramDefinition
 ): ProgramExtension => {
-  const hasFiles = program.isModuleOn("attachments");
+  const attachments = program.isModuleOn("attachments")
+    ? createAttachmentExtension({
+        channel: ATTACHMENTS_CHANNEL,
+        electron: { app, nativeImage, shell },
+      })
+    : null;
   let stop: () => Promise<void> = () => Promise.resolve();
   return {
     contract: {
       invoke: {
         ...PUNCH_FILES_CONTRACT.invoke,
-        ...(hasFiles ? ATTACHMENTS_CONTRACT.invoke : {}),
+        ...attachments?.contract.invoke,
       },
       events: {},
     },
@@ -43,11 +46,14 @@ const workforceExtension = (
       stop = punches.stop;
       return {
         ...punches.handlers,
-        ...(hasFiles ? attachmentsHandlers(context) : {}),
+        ...attachments?.handlers(context),
       };
     },
-    // A file being taken is finished before the backup at close.
-    atQuit: () => stop(),
+    // A file being taken is finished before the backup at close; the copies opened outside go.
+    atQuit: async () => {
+      await stop();
+      await attachments?.atQuit();
+    },
   } as unknown as ProgramExtension;
 };
 
@@ -68,7 +74,7 @@ const workforceProgramOptions = (
 ): WorkforceProgramOptions => ({
   ...engineProgramOptions({
     channels: WORKFORCE_CHANNELS,
-    mainWrites: [ATTACHMENTS_WRITE, ...PUNCH_FILES_WRITES],
+    mainWrites: [ATTACHMENTS_CHANNEL, ...PUNCH_FILES_WRITES],
     modules: program.modules,
     setup: async (call: OperationCall) => {
       for (const [module, channel] of SETUPS)

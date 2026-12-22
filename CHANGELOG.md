@@ -2,9 +2,11 @@
 
 All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package follows
-[Semantic Versioning](https://semver.org/). Nothing is published before 1.0.0.
+[Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-22
 
 ### Added
 
@@ -19,5 +21,5 @@ All notable changes to this package are documented here. The format follows
 - `/testing`: `createTestWorld` and random worlds that check the invariants.
 - A merge of two cards moves every row that names the one that goes, and a test proves it over the
   file's own tables (`auditPartyMerge`).
-- Requires @handijitcom/data ^2.11.1, @handijitcom/engine-kit ^2.6.0 and
-  @handijitcom/app-kit ^7.8.0.
+- Requires @handijitcom/data ^2.14.0, @handijitcom/engine-kit ^2.11.1, @handijitcom/ui ^4.19.1,
+  @handijitcom/electron ^2.4.1, @handijitcom/domain-attachment ^1.9.1 and @handijitcom/app-kit ^8.3.0.

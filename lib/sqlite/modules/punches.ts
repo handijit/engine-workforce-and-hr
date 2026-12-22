@@ -481,7 +481,7 @@ const punchesModule = (world: WorkforceWorld): OperationTable => {
         if (point === undefined)
           throw workforceError(
             "NOT_FOUND",
-            "Kullanımda bir giriş ekranı yok; Ayarlar › Okuyucular'dan ekleyin.",
+            "Kullanımda bir giriş ekranı yok; Ayarlar › Cihazlar'dan ekleyin.",
             "reader"
           );
         const pass = entry.passes.record({ pointId: point.id, code });

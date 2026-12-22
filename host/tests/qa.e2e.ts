@@ -69,8 +69,20 @@ const routes = ({ hasDialogs }: { readonly hasDialogs: boolean }) =>
     {
       name: "Giriş çıkış",
       open: { menu: "Giriş çıkış" },
-      tabs: ["Geç kalan", "Erken çıkan", "Gelmeyen", "İçeride", "Tümü"],
+      tabs: [
+        "Geç kalan",
+        "Erken çıkan",
+        "Gelmeyen",
+        "İçeride",
+        "Tümü",
+        "Alınan dosyalar",
+      ],
       dialogs: [byRow("Gün", /Ayşe Demir/)],
+    },
+    {
+      name: "Alınan dosyalar",
+      open: opening("Giriş çıkış", "Alınan dosyalar"),
+      dialogs: [dialog("Geri al", /geri al$/)],
     },
     {
       name: "Düzeltmeler",
@@ -91,8 +103,18 @@ const routes = ({ hasDialogs }: { readonly hasDialogs: boolean }) =>
     {
       name: "Personel",
       open: { menu: "Personel" },
-      tabs: ["Çalışanlar", "Ayrılanlar", "Tümü"],
+      tabs: ["Çalışanlar", "Ayrılanlar", "Tümü", "Departmanlar", "KVKK"],
       dialogs: [dialog("Yeni personel")],
+    },
+    {
+      name: "Departmanlar",
+      open: opening("Personel", "Departmanlar"),
+      dialogs: [dialog("Yeni departman")],
+    },
+    {
+      name: "KVKK",
+      open: opening("Personel", "KVKK"),
+      dialogs: [dialog("Hepsine ver")],
     },
     {
       name: "Personel sayfası",
@@ -130,6 +152,7 @@ const routes = ({ hasDialogs }: { readonly hasDialogs: boolean }) =>
         "Kim hangi düzende",
         "Tek gün değişiklikleri",
         "Tatiller",
+        "Vardiya türleri",
       ],
     },
     {
@@ -147,14 +170,28 @@ const routes = ({ hasDialogs }: { readonly hasDialogs: boolean }) =>
       open: opening("Çalışma düzeni", "Tatiller"),
       dialogs: [dialog("Resmî tatilleri ekle"), dialog("Başka gün ekle")],
     },
+    {
+      name: "Vardiya türleri",
+      open: opening("Çalışma düzeni", "Vardiya türleri"),
+      dialogs: [dialog("Yeni vardiya türü")],
+    },
     { name: "Düzen", open: opening("Çalışma düzeni", "Düzenler", /Hafta içi/) },
     {
       name: "İzinler",
       open: opening("İzinler", "Tümü"),
-      tabs: ["Bu ay", "Gelecek", "Bakiyeler", "Tümü"],
+      tabs: ["Bu ay", "Gelecek", "Bakiyeler", "Tümü", "İzin türleri"],
       dialogs: [dialog("İzin yaz"), byRow("İzin", /Canan Kaya/)],
     },
-    { name: "Puantaj", open: { menu: "Puantaj" } },
+    {
+      name: "İzin türleri",
+      open: opening("İzinler", "İzin türleri"),
+      dialogs: [dialog("Yeni izin türü")],
+    },
+    {
+      name: "Puantaj",
+      open: { menu: "Puantaj" },
+      tabs: ["Aylık cetvel", "Kurallar"],
+    },
     { name: "Raporlar", open: { menu: "Raporlar" } },
     ...[
       "Günlük giriş çıkış",
@@ -193,12 +230,7 @@ const routes = ({ hasDialogs }: { readonly hasDialogs: boolean }) =>
       : []),
     ...[
       ["Firma"],
-      ["Okuma yöntemleri ve okuyucular", "Okuyucu ekle"],
-      ["Vardiya türleri", "Vardiya türü ekle"],
-      ["İzin türleri ve puantaj kodları", "İzin türü ekle"],
-      ["Departmanlar", "Departman ekle"],
-      ["Puantaj kuralları"],
-      ["KVKK", "Hepsine ver"],
+      ["Cihazlar", "Yeni okuyucu"],
       ["İçe ve dışa aktarma"],
       ["Örnek veri"],
       ["Yedekleme"],

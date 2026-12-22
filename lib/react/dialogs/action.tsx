@@ -155,4 +155,14 @@ const AskFirst = ({
   />
 );
 
-export { ActionDialog, AskFirst, ReasonDialog, reasonProblem };
+/**
+ * Whether anything in a dialog differs from what it opened with: closing it then asks first. Every
+ * value the user can change is given, a day with a ready answer too.
+ */
+const useChanged = (...values: readonly unknown[]): boolean => {
+  const now = JSON.stringify(values);
+  const [first] = useState(now);
+  return now !== first;
+};
+
+export { ActionDialog, AskFirst, ReasonDialog, reasonProblem, useChanged };

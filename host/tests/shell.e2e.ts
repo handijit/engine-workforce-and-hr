@@ -3,7 +3,16 @@ import { readdirSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
 
-import { button, closeDrawer, menu, row, settings, tab } from "./drive";
+import {
+  button,
+  closeDrawer,
+  dialog,
+  field,
+  menu,
+  row,
+  settings,
+  tab,
+} from "./drive";
 import { launchHost, launchReadOnlyHost, passFirstStart } from "./launch";
 
 test("the shared parts work in the built host", async () => {
@@ -31,6 +40,102 @@ test("the shared parts work in the built host", async () => {
     await expect(
       page.getByRole("heading", { name: "Bugün" }).first()
     ).toBeVisible();
+  });
+  await app.close();
+});
+
+// TASARIM section 2: the small lists and the rules are tabs of the page they are about.
+test("the lists and the rules are changed on their own pages", async () => {
+  const { app, page } = await launchHost();
+  page.setDefaultTimeout(8_000);
+  await passFirstStart(page, { company: "Demir Ticaret", isSample: true });
+
+  await test.step("a rule not saved is asked about before its tab is left", async () => {
+    await menu(page, "Puantaj");
+    await tab(page, "Kurallar");
+    const minutes = field(page, "Peş peşe okutma");
+    await minutes.fill("5");
+    await tab(page, "Aylık cetvel");
+    await button(dialog(page), /kal|vazgeç/i)
+      .first()
+      .click();
+    await expect(minutes).toHaveValue("5");
+    await minutes.press("Enter");
+    await expect(page.getByText("Kaydedildi.")).toBeVisible();
+    await tab(page, "Aylık cetvel");
+    await tab(page, "Kurallar");
+    await expect(minutes).toHaveValue("5");
+  });
+
+  await test.step("a department goes only when nobody is in it", async () => {
+    await menu(page, "Personel");
+    await tab(page, "Departmanlar");
+    await button(page, "Üretim: sil").click();
+    await button(dialog(page), "Sil").click();
+    await expect(
+      page.getByText("Üretim biriminde 12 personel var", { exact: false })
+    ).toBeVisible();
+    await expect(row(page, /Üretim/)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await button(page, "Yeni departman").click();
+    await field(dialog(page), "Ad").fill("Güvenlik");
+    await button(dialog(page), "Kaydet").click();
+    await button(page, "Güvenlik: sil").click();
+    await button(dialog(page), "Sil").click();
+    await expect(page.getByText("Departman silindi.")).toBeVisible();
+    await expect(row(page, /Güvenlik/)).toHaveCount(0);
+  });
+  await app.close();
+});
+
+// A name typed and Enter at once, as a barcode reader does it too, picks the one that was typed and
+// never the first of the list that stood there before the answer.
+test("a person typed or clicked at once is the one picked", async () => {
+  const { app, page } = await launchHost();
+  page.setDefaultTimeout(8_000);
+  await passFirstStart(page, { company: "Demir Ticaret", isSample: true });
+
+  const typed = async (): Promise<void> => {
+    const picker = dialog(page).getByRole("combobox", { name: /Personel/ });
+    for (const name of ["Yasin Güneş", "Nalan Kara"]) {
+      await picker.click();
+      await page.keyboard.type(name);
+      await page.keyboard.press("Enter");
+      await expect(picker).toContainText(name);
+    }
+    // A row that is seen is taken by the click, though the answer to the typing is on its way and
+    // the next field is entered at once.
+    await picker.click();
+    await page.getByRole("option", { name: /Berk Yılmaz/ }).waitFor();
+    await page.keyboard.type("Berk");
+    await page
+      .getByRole("option", { name: /Berk Yılmaz/ })
+      .first()
+      .click();
+    await page.keyboard.press("Tab");
+    await expect(picker).toContainText("Berk Yılmaz");
+    await button(dialog(page), "Vazgeç").click();
+    await button(dialog(page), /kaydetmeden|çık/i)
+      .first()
+      .click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  };
+  await test.step("on a leave", async () => {
+    await menu(page, "İzinler");
+    await button(page, "İzin yaz").click();
+    await typed();
+  });
+  await test.step("on a single day's shift", async () => {
+    await menu(page, "Çalışma düzeni");
+    await tab(page, "Tek gün");
+    await button(page.getByRole("banner"), "Değişiklik yaz").click();
+    await typed();
+  });
+  await test.step("on an unknown card", async () => {
+    await menu(page, "Düzeltmeler");
+    await tab(page, "Tanınmayan kart");
+    await row(page, /40777/).click();
+    await typed();
   });
   await app.close();
 });
@@ -111,6 +216,8 @@ test("the program is read-only while its license is not valid", async () => {
   await tab(page, "Tatiller");
   await greyed("Resmî tatilleri ekle");
   await greyed("Başka gün ekle");
+  await tab(page, "Vardiya türleri");
+  await greyed("Yeni vardiya türü");
   await menu(page, "İzinler");
   await greyed("İzin yaz");
   await tab(page, "Tümü");
@@ -121,11 +228,16 @@ test("the program is read-only while its license is not valid", async () => {
   await menu(page, "Puantaj");
   await greyed("Hesapla");
   await expect(button(page, "Yazdır")).toBeEnabled();
-  await settings(page, "Okuma yöntemleri ve okuyucular");
-  await greyed("Okuyucu ekle");
-  await greyed("Klasör izle");
+  await menu(page, "Giriş çıkış");
+  await tab(page, "Alınan dosyalar");
   await greyed("Geri al");
-  await settings(page, "KVKK");
+  await settings(page, "Cihazlar");
+  await greyed("Yeni okuyucu");
+  await greyed("Klasör izle");
+  await menu(page, "Personel");
+  await tab(page, "KVKK");
   await greyed("Hepsine ver");
+  await tab(page, "Departmanlar");
+  await greyed("Yeni departman");
   await app.close();
 });

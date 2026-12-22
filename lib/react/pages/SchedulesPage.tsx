@@ -42,6 +42,7 @@ import {
 } from "../kit";
 import type { Named, Page } from "../kit";
 import type { Route, SchedulesTab } from "../routes";
+import { ShiftTypes } from "./small-lists";
 
 type Listed = { readonly id: string; readonly version: number };
 type ScheduleRow = Listed &
@@ -59,6 +60,8 @@ type HolidayRow = Listed &
     readonly half_from: string | null;
   };
 
+type ListTab = Exclude<SchedulesTab, "shifts">;
+
 const TABS = [
   { id: "patterns", label: "Düzenler", channel: "shifts.schedule" },
   { id: "people", label: "Kim hangi düzende", channel: "staff.employee" },
@@ -69,18 +72,18 @@ const TABS = [
   },
   { id: "holidays", label: "Tatiller", channel: "shifts.holiday" },
 ] as const satisfies readonly {
-  readonly id: SchedulesTab;
+  readonly id: ListTab;
   readonly label: string;
   readonly channel: string;
 }[];
 
-const NOUNS: Readonly<Record<SchedulesTab, string>> = {
+const NOUNS: Readonly<Record<ListTab, string>> = {
   patterns: "düzen",
   people: "personel",
   overrides: "değişiklik",
   holidays: "gün",
 };
-const SEARCH: Readonly<Record<SchedulesTab, string>> = {
+const SEARCH: Readonly<Record<ListTab, string>> = {
   patterns: "Düzenin adı",
   people: "Ad, sicil no ya da kart no",
   overrides: "Personelin adı",
@@ -98,12 +101,15 @@ type Dialog =
       readonly title: string;
     };
 
-/** Çalışma düzeni: the patterns, who follows which, single days and the holidays. */
+/** Çalışma düzeni: the patterns, who follows which, single days, the holidays, the shift types. */
 const SchedulesPage = ({
-  tab = "patterns",
+  tab: open = "patterns",
 }: {
   readonly tab?: SchedulesTab;
 }): ReactElement => {
+  // The lists under the shift types stay where they were left.
+  const [last, setLast] = useState<ListTab>("patterns");
+  const tab = open === "shifts" ? last : open;
   const { call, term } = useEngine();
   const { ask } = useRun();
   const navigation = useNavigation<Route>();
@@ -150,7 +156,7 @@ const SchedulesPage = ({
                 })
               ).total,
           ])
-        ) as Record<SchedulesTab, () => Promise<number>>
+        ) as Record<ListTab, () => Promise<number>>
       ),
     [round]
   );
@@ -182,7 +188,11 @@ const SchedulesPage = ({
       onClick: () => setDialog({ kind: "suggest" }),
     },
   } as const;
-  useNew(tab === "people" && chosen.size === 0 ? null : actions[tab].onClick);
+  useNew(
+    open === "shifts" || (tab === "people" && chosen.size === 0)
+      ? null
+      : actions[tab].onClick
+  );
   const empty = {
     patterns: {
       title: "Henüz çalışma düzeni yok.",
@@ -222,6 +232,28 @@ const SchedulesPage = ({
   const loaded = page.page;
   const rowsOf = <Row,>(): readonly Row[] =>
     (loaded?.rows ?? []) as unknown as readonly Row[];
+  const tabs = [
+    ...TABS.map(({ id, label }) => ({
+      id,
+      label,
+      count: counts.data?.[id] ?? null,
+    })),
+    { id: "shifts", label: "Vardiya türleri" },
+  ];
+  const openTab = (id: string): void => {
+    setSearch("");
+    setLast(tab);
+    navigation.replace({ view: "schedules", tab: id as SchedulesTab });
+  };
+  if (open === "shifts")
+    return (
+      <ListPage
+        title={term("schedule")}
+        tabs={{ items: tabs, activeId: open, onChange: openTab }}
+        panel={<ShiftTypes />}
+        testId="schedules"
+      />
+    );
   return (
     <>
       <ListPage
@@ -243,18 +275,7 @@ const SchedulesPage = ({
             </WriteButton>
           ) : undefined
         }
-        tabs={{
-          items: TABS.map(({ id, label }) => ({
-            id,
-            label,
-            count: counts.data?.[id] ?? null,
-          })),
-          activeId: tab,
-          onChange: (id) => {
-            setSearch("");
-            navigation.replace({ view: "schedules", tab: id as SchedulesTab });
-          },
-        }}
+        tabs={{ items: tabs, activeId: tab, onChange: openTab }}
         search={{
           value: search,
           onChange: setSearch,
@@ -310,6 +331,7 @@ const SchedulesPage = ({
               {
                 key: "actions",
                 srLabel: "İşlemler",
+                align: "end",
                 isPrintHidden: true,
                 render: (row) => remove(row, `${row.name} silinsin mi?`),
               },
@@ -384,6 +406,7 @@ const SchedulesPage = ({
               {
                 key: "actions",
                 srLabel: "İşlemler",
+                align: "end",
                 isPrintHidden: true,
                 render: ({ id, name }) => (
                   <WriteButton
@@ -427,6 +450,7 @@ const SchedulesPage = ({
               {
                 key: "actions",
                 srLabel: "İşlemler",
+                align: "end",
                 isPrintHidden: true,
                 render: (row) =>
                   remove(
@@ -462,6 +486,7 @@ const SchedulesPage = ({
               {
                 key: "actions",
                 srLabel: "İşlemler",
+                align: "end",
                 isPrintHidden: true,
                 render: (row) => remove(row, `${row.name} silinsin mi?`),
               },

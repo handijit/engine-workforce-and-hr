@@ -18,7 +18,8 @@ import type { DayRow, ReaderStatus } from "../answers";
 import { DepartmentSelect } from "../fields";
 import { clockText, DayBadge, minutesText, useDesk, useSettled } from "../kit";
 import { DayDrawer } from "../parts/day-drawer";
-import type { DayTab, Route } from "../routes";
+import { TakenFiles } from "../parts/taken-files";
+import type { AttendanceTab, DayTab, Route } from "../routes";
 
 const TABS = [
   { id: "late", label: "Geç kalan" },
@@ -48,17 +49,20 @@ const EMPTY: Readonly<Record<DayTab, string>> = {
   leave: "Bu gün izinli yok.",
 };
 
-/** Giriş çıkış: a day, person by person. */
+/** Giriş çıkış: a day, person by person, and the files the readings came from. */
 const AttendancePage = ({
   day: asked,
-  tab = "all",
+  tab: opened = "all",
 }: {
-  readonly tab?: DayTab;
+  readonly tab?: AttendanceTab;
   readonly day?: string;
 }): ReactElement => {
   const { call, print } = useEngine();
   const desk = useDesk();
   const navigation = useNavigation<Route>();
+  // The list under the files stays where it was left.
+  const [last, setLast] = useState<DayTab>("all");
+  const tab = opened === "files" ? last : opened;
   const today = todayIso();
   const day = asked ?? today;
   const [search, setSearch] = useState("");
@@ -80,23 +84,50 @@ const AttendancePage = ({
   const hasFiles = (readers.data ?? []).some(
     ({ kind, state }) => kind !== "screen" && state !== "unused"
   );
-  const show = (next: { readonly tab?: DayTab; readonly day?: string }): void =>
-    navigation.replace({ view: "attendance", tab, day, ...next });
+  const show = (next: {
+    readonly tab?: AttendanceTab;
+    readonly day?: string;
+  }): void => navigation.replace({ view: "attendance", tab, day, ...next });
   const rows = load.data?.rows ?? [];
   const isNarrowed = settled !== "" || department !== null;
+  const primaryAction = hasFiles
+    ? {
+        label: "Okumaları al",
+        onClick: () => navigation.navigate({ view: "punch-import" }),
+      }
+    : { label: "Giriş ekranını aç", onClick: desk.openEntryScreen };
+  const tabs = {
+    items: [
+      ...TABS.map(({ id, label }) => ({
+        id,
+        label,
+        count: load.data?.counts[id] ?? null,
+      })),
+      { id: "files", label: "Alınan dosyalar" },
+    ],
+    activeId: opened === "files" ? opened : isWho(tab) ? "all" : tab,
+    onChange: (id: string) => {
+      setLast(tab);
+      show({ tab: id as AttendanceTab });
+    },
+  };
+  if (opened === "files")
+    return (
+      <ListPage
+        title="Giriş çıkış"
+        subtitle="Okuyucuların dosyaları"
+        primaryAction={primaryAction}
+        tabs={tabs}
+        panel={<TakenFiles />}
+        testId="attendance"
+      />
+    );
   return (
     <>
       <ListPage
         title="Giriş çıkış"
         subtitle={formatDay(day)}
-        primaryAction={
-          hasFiles
-            ? {
-                label: "Okumaları al",
-                onClick: () => navigation.navigate({ view: "punch-import" }),
-              }
-            : { label: "Giriş ekranını aç", onClick: desk.openEntryScreen }
-        }
+        primaryAction={primaryAction}
         actions={
           <div className="workforce-line workforce-line--tools">
             <Button
@@ -139,15 +170,7 @@ const AttendancePage = ({
             )}
           </div>
         }
-        tabs={{
-          items: TABS.map(({ id, label }) => ({
-            id,
-            label,
-            count: load.data?.counts[id] ?? null,
-          })),
-          activeId: isWho(tab) ? "all" : tab,
-          onChange: (id) => show({ tab: id as DayTab }),
-        }}
+        tabs={tabs}
         search={{
           value: search,
           onChange: setSearch,

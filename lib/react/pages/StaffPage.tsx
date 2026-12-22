@@ -391,6 +391,7 @@ const StaffPage = ({
                     {
                       key: "actions",
                       srLabel: "İşlemler",
+                      align: "end",
                       isPrintHidden: true,
                       render: (card) =>
                         card.state === "active" ? (

@@ -23,6 +23,11 @@
   gap: var(--hd-space-2);
 }
 
+/* A row's act stays on one line. */
+.workforce-row-act {
+  white-space: nowrap;
+}
+
 /* Beside a title or over a table a field is as wide as what it says. */
 .workforce-line--tools > * {
   flex: 0 0 auto;

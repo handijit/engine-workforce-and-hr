@@ -18,6 +18,7 @@ import {
   DataTable,
   DateField,
   Menu,
+  StatusTabs,
   UISize,
   UIVariant,
 } from "@handijitcom/ui";
@@ -31,7 +32,8 @@ import { ReasonDialog } from "../dialogs/action";
 import { DepartmentSelect } from "../fields";
 import { Badge, minutesText, monthText, useRun } from "../kit";
 import type { Toned } from "../kit";
-import type { Route } from "../routes";
+import { TimesheetRules } from "../parts/timesheet-rules";
+import type { Route, TimesheetTab } from "../routes";
 
 const STATUSES: readonly Toned[] = [
   { value: "open", label: "Açık", tone: "warning" },
@@ -97,11 +99,71 @@ const columnsOf = (sheet: Timesheet): DataTableColumn<Row>[] => [
   })),
 ];
 
-/** Puantaj: a month as a table of letters, and its next step. */
+const TABS = [
+  { id: "sheet", label: "Aylık cetvel" },
+  { id: "rules", label: "Kurallar" },
+] as const satisfies readonly {
+  readonly id: TimesheetTab;
+  readonly label: string;
+}[];
+
+/** The strip stands at the same place on both tabs. */
+const Tabs = ({
+  onTab,
+  tab,
+}: {
+  readonly tab: TimesheetTab;
+  readonly onTab: (id: string) => void;
+}): ReactElement => (
+  <StatusTabs
+    ariaLabel="Puantaj"
+    items={TABS}
+    activeId={tab}
+    onChange={onTab}
+  />
+);
+
+/** Puantaj: the months, and the rules their days are counted by. */
 const TimesheetPage = ({
-  period: asked,
+  period,
+  tab = "sheet",
 }: {
   readonly period?: string;
+  readonly tab?: TimesheetTab;
+}): ReactElement => {
+  const navigation = useNavigation<Route>();
+  const openTab = (id: string): void => {
+    const route = {
+      view: "timesheet",
+      tab: id as TimesheetTab,
+      ...(period === undefined ? {} : { period }),
+    } as const;
+    // Only opening a screen asks about the rules not saved; replacing one does not.
+    if (tab === "rules") navigation.navigate(route);
+    else navigation.replace(route);
+  };
+  return tab === "rules" ? (
+    <Page
+      title="Puantaj"
+      subtitle="Bir günün okumalardan nasıl hesaplandığı."
+      layout="scroll"
+      toolbar={<Tabs tab={tab} onTab={openTab} />}
+      testId="timesheet"
+    >
+      <TimesheetRules />
+    </Page>
+  ) : (
+    <Sheet asked={period} onTab={openTab} />
+  );
+};
+
+/** A month as a table of letters, and its next step. */
+const Sheet = ({
+  asked,
+  onTab,
+}: {
+  readonly asked: string | undefined;
+  readonly onTab: (id: string) => void;
 }): ReactElement => {
   const { call } = useEngine();
   const navigation = useNavigation<Route>();
@@ -141,6 +203,7 @@ const TimesheetPage = ({
           })}
       toolbar={
         <div className="workforce-line workforce-line--tools">
+          <Tabs tab="sheet" onTab={onTab} />
           <Button
             type="button"
             variant={UIVariant.SECONDARY}

@@ -42,9 +42,9 @@ const routeOf = (group: string, record: string): Route => {
     case "period":
       return { view: "timesheet", period: record };
     case "retention":
-      return { view: "settings", section: "privacy" };
+      return { view: "staff-list", tab: "privacy" };
     default:
-      return { view: "settings", section: "readers" };
+      return { view: "settings", section: "devices" };
   }
 };
 
@@ -104,7 +104,7 @@ const TodayPage = (): ReactElement => {
       hint: "Kart ya da QR terminaliniz varsa ekleyin; yoksa giriş ekranı hazırdır.",
       isDone: hasFiles || readers.some(({ lastPassAt }) => lastPassAt !== null),
       onSelect: () =>
-        navigation.navigate({ view: "settings", section: "readers" }),
+        navigation.navigate({ view: "settings", section: "devices" }),
     },
     {
       id: "staff",

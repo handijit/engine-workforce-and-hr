@@ -29,6 +29,9 @@ import {
 import type { Named, Page } from "../kit";
 import { LeaveDrawer, leaveLength } from "../parts/leave-drawer";
 import type { LeavesTab, Route } from "../routes";
+import { LeaveTypes } from "./small-lists";
+
+type ListTab = Exclude<LeavesTab, "types">;
 
 const TABS = [
   { id: "month", label: "Bu ay" },
@@ -36,11 +39,11 @@ const TABS = [
   { id: "balances", label: "Bakiyeler" },
   { id: "all", label: "Tümü" },
 ] as const satisfies readonly {
-  readonly id: LeavesTab;
+  readonly id: ListTab;
   readonly label: string;
 }[];
 
-const EMPTY: Readonly<Record<LeavesTab, string>> = {
+const EMPTY: Readonly<Record<ListTab, string>> = {
   month: "Bu ay izinli yok.",
   next: "Gelecek aylara yazılmış izin yok.",
   balances: "Henüz personel yok.",
@@ -51,7 +54,7 @@ const EVERY = "every";
 const LAST_DAY = "9999-12-31";
 
 /** The days a tab's leaves touch; none is every leave. */
-const rangeOf = (tab: LeavesTab): Readonly<Record<string, unknown>> => {
+const rangeOf = (tab: ListTab): Readonly<Record<string, unknown>> => {
   const month = periodDays(periodOf(todayIso()));
   if (tab === "month") return { range: month };
   return tab === "next"
@@ -59,12 +62,15 @@ const rangeOf = (tab: LeavesTab): Readonly<Record<string, unknown>> => {
     : {};
 };
 
-/** İzinler: who is away and when, and what is left to everybody. */
+/** İzinler: who is away and when, and what is left to everybody; the leave types. */
 const LeavesPage = ({
-  tab = "month",
+  tab: open = "month",
 }: {
   readonly tab?: LeavesTab;
 }): ReactElement => {
+  // The lists under the leave types stay where they were left.
+  const [last, setLast] = useState<ListTab>("month");
+  const tab = open === "types" ? last : open;
   const { call } = useEngine();
   const navigation = useNavigation<Route>();
   const types = useNamed("leave.type");
@@ -72,11 +78,11 @@ const LeavesPage = ({
   const settled = useSettled(search.trim());
   const [type, setType] = useState<string | null>(null);
   const [department, setDepartment] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
+  const [shown, setShown] = useState<string | null>(null);
   const [writing, setWriting] = useState<Named | "anybody" | null>(null);
   const isBalances = tab === "balances";
   const listOf = (
-    id: LeavesTab,
+    id: ListTab,
     input: Readonly<Record<string, unknown>>
   ): Promise<Page<unknown>> =>
     id === "balances"
@@ -105,7 +111,7 @@ const LeavesPage = ({
             id,
             async () => (await listOf(id, { limit: 1 })).total,
           ])
-        ) as Record<LeavesTab, () => Promise<number>>
+        ) as Record<ListTab, () => Promise<number>>
       ),
     [type, department]
   );
@@ -115,7 +121,29 @@ const LeavesPage = ({
   };
   const loaded = page.page;
   const write = { label: "İzin yaz", onClick: () => setWriting("anybody") };
-  useNew(write.onClick);
+  useNew(open === "types" ? null : write.onClick);
+  const tabs = [
+    ...TABS.map(({ id, label }) => ({
+      id,
+      label,
+      count: counts.data?.[id] ?? null,
+    })),
+    { id: "types", label: "İzin türleri" },
+  ];
+  const openTab = (id: string): void => {
+    setSearch("");
+    setLast(tab);
+    navigation.replace({ view: "leaves", tab: id as LeavesTab });
+  };
+  if (open === "types")
+    return (
+      <ListPage
+        title="İzinler"
+        tabs={{ items: tabs, activeId: open, onChange: openTab }}
+        panel={<LeaveTypes />}
+        testId="leaves"
+      />
+    );
   return (
     <>
       <ListPage
@@ -136,18 +164,7 @@ const LeavesPage = ({
             />
           )
         }
-        tabs={{
-          items: TABS.map(({ id, label }) => ({
-            id,
-            label,
-            count: counts.data?.[id] ?? null,
-          })),
-          activeId: tab,
-          onChange: (id) => {
-            setSearch("");
-            navigation.replace({ view: "leaves", tab: id as LeavesTab });
-          },
-        }}
+        tabs={{ items: tabs, activeId: tab, onChange: openTab }}
         search={{
           value: search,
           onChange: setSearch,
@@ -229,7 +246,7 @@ const LeavesPage = ({
             label="İzinler"
             rows={(loaded?.rows ?? []) as readonly LeaveRow[]}
             getRowKey={({ id }) => id}
-            onRowActivate={({ id }) => setOpen(id)}
+            onRowActivate={({ id }) => setShown(id)}
             columns={[
               {
                 key: "staff",
@@ -267,10 +284,10 @@ const LeavesPage = ({
           />
         )}
       </ListPage>
-      {open !== null && (
+      {shown !== null && (
         <LeaveDrawer
-          id={open}
-          onClose={() => setOpen(null)}
+          id={shown}
+          onClose={() => setShown(null)}
           onChanged={reload}
         />
       )}
