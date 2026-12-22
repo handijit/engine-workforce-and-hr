@@ -499,6 +499,44 @@ describe("S09: the notice and the end of the keeping time", () => {
   });
 });
 
+describe("the destruction of corrected readings", () => {
+  it("takes a reading with the rows that took it back or gave it to a holder, once", () => {
+    const office = createOffice("2026-03-02");
+    const person = office.person("Ayşe Kaya");
+    const holder = office.person("Can Ak");
+    const reader = office.terminal();
+    office.at("2026-05-20");
+    office.take(reader, [
+      ...line(person["card_code"], "2026-03-02", "08:00", "17:00"),
+      ...line("777", "2026-03-03", "08:00", "17:00"),
+    ]);
+    office.call("punches.unknown.assign", { code: "777", staff: holder.id });
+    const wrong = office.call<{ id: string }>("punches.manual.add", {
+      staff: person.id,
+      day: "2026-03-02",
+      time: "19:00",
+      way: "out",
+      reason: WHY,
+    });
+    office.call("punches.void", { id: wrong.id, reason: WHY });
+    office.call("core.settings.save", {
+      key: "consent.retentionMonths",
+      value: 1,
+    });
+    office.call("timesheet.calculate", { period: "2026-03" });
+    office.call("timesheet.approve", { period: "2026-03" });
+    expect(
+      office.call<{ months: object[] }>("consent.retention.list").months
+    ).toMatchObject([{ period: "2026-03", passes: 5 }]);
+    expect(
+      office.call("consent.retention.purge", { periods: ["2026-03"] })
+    ).toMatchObject({ reports: [{ passes: 5 }] });
+    expect(office.read("SELECT count(*) AS n FROM entrycontrol_pass")).toEqual([
+      { n: 0 },
+    ]);
+  });
+});
+
 describe("S10: a person who left", () => {
   it("has no day after the last one, and their card belongs to nobody", () => {
     const office = createOffice("2026-04-01");

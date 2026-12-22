@@ -54,6 +54,13 @@ type OldMonth = {
 };
 
 /**
+ * How many readings rows of the log are: a reading taken back or given to its card's holder has
+ * rows of its own beside it.
+ */
+const READINGS =
+  "count(DISTINCT CASE WHEN reverses_id IS NULL THEN point_id || '|' || presented_code || '|' || passed_at || '|' || direction END)";
+
+/**
  * The months older than the keeping time that still have readings. One goes only when its
  * timesheet is approved, and that of the month before, whose last night ends in it.
  */
@@ -70,7 +77,7 @@ const oldMonths = ({
   const closed = new Set(periods.closed());
   const rows = data.db
     .prepare(
-      `SELECT substr(date(passed_at, '+3 hours'), 1, 7) AS period, count(*) AS passes
+      `SELECT substr(date(passed_at, '+3 hours'), 1, 7) AS period, ${READINGS} AS passes
         FROM entrycontrol_pass WHERE passed_at < ? GROUP BY 1 ORDER BY 1`
     )
     .all(`${shiftPeriod(last, 1)}-02`) as { period: string; passes: number }[];
@@ -192,9 +199,13 @@ const consentModule = (world: WorkforceWorld): OperationTable => {
               "periods"
             );
           const months = [...new Set(asked)].sort();
+          const within = "date(passed_at, '+3 hours') BETWEEN ? AND ?";
+          const readings = data.db.prepare(
+            `SELECT ${READINGS} AS n FROM entrycontrol_pass WHERE ${within}`
+          );
+          // A row that takes another back points at it, so it goes first.
           const passes = data.db.prepare(
-            `SELECT id FROM entrycontrol_pass
-              WHERE date(passed_at, '+3 hours') BETWEEN ? AND ? ORDER BY id`
+            `SELECT id FROM entrycontrol_pass WHERE ${within} ORDER BY reverses_id IS NULL, id`
           );
           // Months next to each other are one report; a gap is a month that stayed.
           const runs: string[][] = [];
@@ -206,6 +217,7 @@ const consentModule = (world: WorkforceWorld): OperationTable => {
           const reports = runs.map((run) => {
             const from = periodDays(run[0] as string).from;
             const to = periodDays(run.at(-1) as string).to;
+            const { n: count } = readings.get(from, to) as { n: number };
             const rows = passes.all(from, to) as { id: string }[];
             for (const { id: passId } of rows)
               purgeRecord(data, {
@@ -218,10 +230,10 @@ const consentModule = (world: WorkforceWorld): OperationTable => {
                 purged_at: clock.now(),
                 from_day: from,
                 to_day: to,
-                passes: rows.length,
+                passes: count,
                 retention_months: setting("consent.retentionMonths"),
               })["id"] as string,
-              passes: rows.length,
+              passes: count,
             };
           });
           undo.clear();

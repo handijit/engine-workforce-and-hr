@@ -127,6 +127,13 @@ const EntryScreen = ({
         event.preventDefault();
         onClose();
       }}
+      // A message under this screen would take the key for itself.
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") return;
+        event.stopPropagation();
+        event.preventDefault();
+        onClose();
+      }}
       onClick={() => input.current?.focus()}
     >
       <p className="workforce-entry__date">{calendar.format(now)}</p>
