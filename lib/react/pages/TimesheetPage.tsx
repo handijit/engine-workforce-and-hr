@@ -135,7 +135,10 @@ const TimesheetPage = ({
       testId="timesheet"
       {...(sheet === null
         ? {}
-        : { actions: <Steps sheet={sheet} onDone={load.reload} /> })}
+        : {
+            subtitle: sheetHint(sheet),
+            actions: <Steps sheet={sheet} onDone={load.reload} />,
+          })}
       toolbar={
         <div className="workforce-line workforce-line--tools">
           <Button
@@ -171,9 +174,6 @@ const TimesheetPage = ({
           </Button>
           <DepartmentSelect value={department} onChange={setDepartment} />
           {sheet !== null && <Badge of={STATUSES} value={sheet.status} />}
-          {sheet !== null && (
-            <span className="workforce-hint">{sheetHint(sheet)}</span>
-          )}
         </div>
       }
       footer={

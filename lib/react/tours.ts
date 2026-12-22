@@ -169,10 +169,10 @@ const TOURS: readonly GuidedTour<Route>[] = [
       },
       {
         id: "steps",
-        target: action("Yazdır"),
+        target: menu("Puantaj"),
         title: "Hesapla, onayla, aktar",
         content:
-          "Sıradaki adım sağ üsttedir: Hesapla, Onayla, sonra Excel’e aktar. Onaydan sonra değişmesi gereken ay nedeniyle yeniden açılır.",
+          "Sıradaki adım ekranın sağ üstündedir: Hesapla, Onayla, sonra Excel’e aktar. Onaydan sonra değişmesi gereken ay nedeniyle yeniden açılır.",
         route: { view: "timesheet" },
       },
     ],

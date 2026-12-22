@@ -376,7 +376,7 @@ type RulesForm = {
   readonly overtime: boolean;
 };
 
-/** Hesap kuralları: what makes a day of its readings; the tolerances are the shift's own. */
+/** Puantaj kuralları: what makes a day of its readings; the tolerances are the shift's own. */
 const useRuleSettings = (): SettingsSectionState => {
   const settings = useSettingsForm<RulesForm>({
     keys: Object.values(RULES),

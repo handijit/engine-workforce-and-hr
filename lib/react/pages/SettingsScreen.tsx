@@ -66,7 +66,7 @@ const SettingsScreen: FC<SettingsScreenProps> = ({
           label: "Departmanlar",
           content: <DepartmentSettings />,
         },
-        { id: "rules", label: "Hesap kuralları", ...rules },
+        { id: "rules", label: "Puantaj kuralları", ...rules },
         {
           id: "privacy",
           label: "KVKK",

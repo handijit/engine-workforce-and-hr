@@ -68,7 +68,7 @@ const LeaveDrawer = ({
                 Değiştir
               </WriteButton>
               <Button
-                variant={UIVariant.PRIMARY}
+                variant={UIVariant.SECONDARY}
                 onClick={() =>
                   void print({ output: "leave-form", record: leave.id })
                 }

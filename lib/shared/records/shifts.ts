@@ -257,7 +257,7 @@ const HOLIDAY = defineRecord({
     },
     source: {
       kind: "choice",
-      label: "Kaynak",
+      label: "Nasıl yazıldı",
       options: HOLIDAY_SOURCES,
       readOnly: true,
     },

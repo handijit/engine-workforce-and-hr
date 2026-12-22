@@ -8,8 +8,16 @@ All notable changes to this package are documented here. The format follows
 
 ### Added
 
-- The engine's frame: its entries, the settings table, the shared operations (settings, first
-  start, search, transfer, sample, reports, outputs), the program shell and the host.
-- The cards and accounts of domain-party; a merge of two cards moves every row that names the one
-  that goes, and a test proves it over the file's own tables (`auditPartyMerge`).
-- Requires @handijitcom/engine-kit ^2.2.2 and @handijitcom/app-kit ^7.2.2.
+- Staff with their cards and QR codes, readers, shifts, rosters, days off and holidays, leaves with
+  the legal yearly right, the day rules, corrections, the monthly timesheet and its approval, the
+  privacy notice and the destruction of old readings.
+- Readings from a terminal's file, a watched folder, the entry screen or by hand. A month that is
+  approved or locked is closed in the file itself (`beforeWrite`): no operation and no undo
+  writes into it.
+- Seven printed documents, nine reports, Excel and CSV of the timesheet, sample data, help and
+  guided tours.
+- `/testing`: `createTestWorld` and random worlds that check the invariants.
+- A merge of two cards moves every row that names the one that goes, and a test proves it over the
+  file's own tables (`auditPartyMerge`).
+- Requires @handijitcom/data ^2.11.1, @handijitcom/engine-kit ^2.6.0 and
+  @handijitcom/app-kit ^7.8.0.

@@ -131,7 +131,7 @@ const AcceptDialog = ({
       title="Günü olduğu gibi kabul et"
       description={`${row.name} · ${dayText(row.day)} · ${row.open
         .map((issue) => labelIn(ISSUES, issue))
-        .join(", ")}. Gün düzeltme listesinden çıkar; hesabı değişmez.`}
+        .join(", ")}. Gün düzeltme listesinden çıkar; süresi değişmez.`}
       submitLabel="Kabul et"
       onClose={onClose}
       onSubmit={async (reason) => {

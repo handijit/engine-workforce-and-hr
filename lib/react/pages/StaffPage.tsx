@@ -893,7 +893,7 @@ const LeavesTab = ({
             },
             {
               key: "source",
-              label: "Kaynak",
+              label: "Nasıl yazıldı",
               render: ({ source }) => labelIn(ENTITLEMENT_SOURCES, source),
             },
             { key: "note", label: "Not", render: ({ note }) => note ?? "–" },

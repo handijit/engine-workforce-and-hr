@@ -184,7 +184,7 @@ const ENTITLEMENT = defineRecord({
     },
     source: {
       kind: "choice",
-      label: "Kaynak",
+      label: "Nasıl yazıldı",
       options: ENTITLEMENT_SOURCES,
       required: true,
       default: "opening",
@@ -211,7 +211,7 @@ const ENTITLEMENT = defineRecord({
     ],
     defaultSort: { field: "accrued_on", direction: "desc" },
     filters: [
-      { id: "source", label: "Kaynak", field: "source", kind: "choice" },
+      { id: "source", label: "Nasıl yazıldı", field: "source", kind: "choice" },
       { id: "staff", label: { term: "staff" }, field: "staff", kind: "ref" },
     ],
   },
