@@ -4,8 +4,17 @@ import type { TermWords, TextRef } from "@handijitcom/engine-kit";
 import { MODULE_LIST, MODULE_NEEDS } from "./modules";
 import { ENGINE_TERMS } from "./terms";
 
-/** The sidebar's items the engine has, Bugün first and Raporlar last. */
-const MENU_ITEMS = Object.freeze(["today", "reports"] as const);
+/** The sidebar's items the engine has (screen document section 1). */
+const MENU_ITEMS = Object.freeze([
+  "today",
+  "attendance",
+  "issues",
+  "staff",
+  "schedules",
+  "leave",
+  "timesheet",
+  "reports",
+] as const);
 
 type MenuItemId = (typeof MENU_ITEMS)[number];
 

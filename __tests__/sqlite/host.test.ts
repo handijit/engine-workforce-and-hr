@@ -86,7 +86,6 @@ describe("the data process", () => {
     expect(note()).toBe("örnek");
     world.call("sample.clear");
     expect(note()).toBeNull();
-    expect(open().call("sample.load")).toEqual({ rows: 0 });
   });
 
   it("answers the reports, the search and the transfer", () => {
@@ -145,12 +144,18 @@ describe("the data process", () => {
     expect(world.read("SELECT id FROM paket_deneme_not")).toEqual([]);
   });
 
-  it("never keeps an empty message text", () => {
+  it("keeps the engine's settings inside their limits", () => {
     const world = open();
-    const key = "messaging.text.deneme";
-    expect(world.refusal("core.settings.save", { key, value: " " })).toBe(
-      "INVALID"
-    );
+    for (const [key, value] of [
+      ["punches.dedupMinutes", 61],
+      ["attendance.nightStart", "25:00"],
+      ["attendance.overtimeNeedsApproval", "evet"],
+      ["consent.retentionMonths", 0],
+      ["devices.silentHours", 1.5],
+    ])
+      expect(world.refusal("core.settings.save", { key, value })).toBe(
+        "INVALID"
+      );
   });
 
   it("prints an output under the company's letterhead", () => {

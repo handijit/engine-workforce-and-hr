@@ -1,0 +1,337 @@
+import type { DataContext } from "@handijitcom/data/sqlite";
+import type { CompanyClock } from "@handijitcom/engine-kit/sqlite";
+import {
+  calculateDay,
+  dayOf,
+  dayStart,
+  dedupe,
+  daysIn,
+  instantOf,
+  minuteOf,
+  NOTHING,
+  periodDays,
+  periodOf,
+  shiftDay,
+  splitByDay,
+} from "@handijitcom/engine-workforce-and-hr";
+import type {
+  DayLeave,
+  DayResult,
+  Punch,
+  SettingKey,
+} from "@handijitcom/engine-workforce-and-hr";
+
+import type { Periods } from "./periods";
+import { readPlans } from "./planner";
+import type { Plans } from "./planner";
+import { STAFF_TYPE } from "./services";
+
+type Range = { from: string; to: string };
+
+/** What a settling did: the rows it wrote. */
+type Settled = { readonly days: number };
+
+/** The days worked out from the rest of the file (`workforce_day`). */
+type Days = {
+  /** Whether a write, or a new day, waits to be worked out. */
+  readonly isBehind: () => boolean;
+  /** Works out every day a write touched since the last time, and the days that came meanwhile. */
+  readonly settle: () => Settled;
+  /** Works a range out again for some people, or for everybody. */
+  readonly rebuild: (
+    staffIds: readonly string[] | null,
+    from: string,
+    to: string
+  ) => Settled;
+};
+
+/** Ranges in order, those that touch joined. */
+const joined = (ranges: readonly Range[]): Range[] => {
+  const result: Range[] = [];
+  for (const range of [...ranges].sort((a, b) => (a.from < b.from ? -1 : 1))) {
+    const last = result.at(-1);
+    if (last !== undefined && range.from <= shiftDay(last.to, 1)) {
+      if (range.to > last.to) last.to = range.to;
+    } else result.push({ ...range });
+  }
+  return result;
+};
+
+/** A range without the days of the closed months. */
+const openParts = ({ from, to }: Range, closed: readonly string[]): Range[] => {
+  const parts: Range[] = [];
+  let start = from;
+  for (const period of closed) {
+    const month = periodDays(period);
+    if (month.to < start || month.from > to) continue;
+    if (month.from > start)
+      parts.push({ from: start, to: shiftDay(month.from, -1) });
+    start = shiftDay(month.to, 1);
+  }
+  if (start <= to) parts.push({ from: start, to });
+  return parts;
+};
+
+type StaffRow = {
+  id: string;
+  hired_on: string | null;
+  left_on: string | null;
+  night_consent: number | null;
+};
+type LeaveRow = {
+  starts_on: string;
+  ends_on: string;
+  from_time: string | null;
+  to_time: string | null;
+  day_code: string;
+  annual: number;
+};
+type PassRow = {
+  id: string;
+  point_id: string;
+  passed_at: string;
+  direction: "in" | "out";
+  isDirected: number;
+};
+
+/** The readings of a person that count, in time order, a repeated one left out (section 5.2). */
+const createPunchReader = (
+  { db }: DataContext,
+  dedupMinutes: () => number
+): ((staffId: string, from: string, to: string) => Punch[]) => {
+  const passes = db.prepare(
+    `SELECT p.id, p.point_id, p.passed_at, p.direction,
+        p.source = 'manual' OR o.direction <> 'both' AS isDirected
+      FROM entrycontrol_pass p JOIN entrycontrol_point o ON o.id = p.point_id
+      WHERE p.subject_type = '${STAFF_TYPE}' AND p.subject_id = ?
+        AND p.passed_at >= ? AND p.passed_at < ? AND p.decision = 'allow'
+        AND p.reversed_by IS NULL AND p.reverses_id IS NULL AND p.deleted_at IS NULL
+      ORDER BY p.passed_at, p.id`
+  );
+  return (staffId, from, to) =>
+    dedupe(
+      (
+        passes.all(
+          staffId,
+          instantOf(dayStart(from)),
+          instantOf(dayStart(shiftDay(to, 1)))
+        ) as PassRow[]
+      ).map(({ direction, id, isDirected, passed_at, point_id }) => ({
+        id,
+        at: minuteOf(passed_at),
+        pointId: point_id,
+        way: isDirected === 1 ? direction : null,
+      })),
+      dedupMinutes()
+    ).kept;
+};
+
+type DaysOptions = {
+  readonly clock: CompanyClock;
+  readonly periods: Periods;
+  readonly setting: <T = number>(key: SettingKey) => T;
+};
+
+const createDays = (
+  data: DataContext,
+  { clock, periods, setting }: DaysOptions
+): Days => {
+  const { db } = data;
+  const punchesOf = createPunchReader(data, () =>
+    setting("punches.dedupMinutes")
+  );
+  const everybody = db.prepare(
+    `SELECT s.id, s.hired_on, s.left_on, t.night_consent
+      FROM employee_staff s
+      LEFT JOIN workforce_staff_terms t ON t.staff_id = s.id AND t.deleted_at IS NULL
+      WHERE s.deleted_at IS NULL`
+  );
+  const leaves = db.prepare(
+    `SELECT l.starts_on, l.ends_on, l.from_time, l.to_time, t.day_code, t.annual
+      FROM workforce_leave l JOIN workforce_leave_type t ON t.id = l.leave_type_id
+      WHERE l.staff_id = ? AND l.ends_on >= ? AND l.starts_on <= ? AND l.deleted_at IS NULL
+      ORDER BY l.starts_on, l.from_time`
+  );
+  const clear = db.prepare(
+    "DELETE FROM workforce_day WHERE staff_id = ? AND day BETWEEN ? AND ?"
+  );
+  const write = db.prepare(
+    `INSERT INTO workforce_day (staff_id, day, shift_type_id, planned_start, planned_end, first_in,
+        last_out, worked_min, late_min, early_min, missing_min, overtime_min, night_min, status,
+        day_code, issues_json, computed_at)
+      VALUES (${Array.from({ length: 17 }, () => "?").join(", ")})`
+  );
+  // The first day the file knows about: the first reading of a person that counts, or the day the
+  // file was made. A pattern given from a day of hire years back says nothing about those years.
+  const firstDay = db.prepare(
+    `SELECT min(
+        coalesce((SELECT passed_at FROM entrycontrol_pass
+          WHERE subject_type = '${STAFF_TYPE}' AND reversed_by IS NULL AND reverses_id IS NULL
+          ORDER BY passed_at LIMIT 1), '9999'),
+        coalesce((SELECT min(created_at) FROM data_company), '9999')) AS at`
+  );
+  const lastDay = db.prepare("SELECT max(day) AS day FROM workforce_day");
+  const queued = db.prepare(
+    "SELECT staff_id, from_day, to_day FROM workforce_day_queue"
+  );
+  const instant = (minute: number | null): string | null =>
+    minute === null ? null : instantOf(minute);
+
+  const writeDay = (staffId: string, result: DayResult, at: string): void => {
+    write.run(
+      staffId,
+      result.day,
+      result.shiftTypeId,
+      instant(result.plannedStart),
+      instant(result.plannedEnd),
+      instant(result.firstIn),
+      instant(result.lastOut),
+      result.workedMin,
+      result.lateMin,
+      result.earlyMin,
+      result.missingMin,
+      result.overtimeMin,
+      result.nightMin,
+      result.status,
+      result.dayCode,
+      JSON.stringify(result.issues),
+      at
+    );
+  };
+
+  /** One person's range, worked out from what the file holds now. */
+  const work = (
+    person: StaffRow,
+    { from, to }: Range,
+    { at, first, plans }: { plans: Plans; first: string; at: string }
+  ): number => {
+    const { planOf } = plans.of(person.id);
+    // A reading of the day before or after may belong to a day of the range.
+    const split = splitByDay(
+      punchesOf(person.id, shiftDay(from, -1), shiftDay(to, 1)),
+      planOf
+    );
+    const away = leaves.all(person.id, from, to) as LeaveRow[];
+    const night = {
+      start: setting<string>("attendance.nightStart"),
+      end: setting<string>("attendance.nightEnd"),
+    };
+    const days = daysIn(from, to);
+    for (const day of days) {
+      const result = calculateDay({
+        day,
+        isEmployed:
+          day >= (person.hired_on as string) &&
+          (person.left_on === null || day <= person.left_on),
+        plan: planOf(day),
+        holiday: plans.holidayOf(day),
+        leaves: away
+          .filter(
+            ({ ends_on, starts_on }) => starts_on <= day && day <= ends_on
+          )
+          .map(({ annual, day_code, from_time, to_time }): DayLeave => ({
+            dayCode: day_code,
+            isAnnual: annual === 1,
+            hours:
+              from_time === null
+                ? null
+                : { from: from_time, to: to_time as string },
+          })),
+        punches: split.get(day) ?? NOTHING,
+        night,
+        hasNightConsent: person.night_consent === 1,
+      });
+      // Nobody was away on a day the file did not know yet.
+      if (day >= first || result.status !== "absent")
+        writeDay(person.id, result, at);
+    }
+    return days.length;
+  };
+
+  /**
+   * Works out each person's ranges. The days kept are those from the month a person came, or the
+   * file's first day, to the month they left, up to today; the days of closed months stay as they
+   * were approved.
+   */
+  const run = (asked: ReadonlyMap<string, readonly Range[]>): Settled => {
+    const today = clock.today();
+    const closed = periods.closed();
+    const plans = readPlans(data);
+    const people = new Map(
+      (everybody.all() as StaffRow[]).map((person) => [person.id, person])
+    );
+    const at = data.now();
+    const first = dayOf(minuteOf((firstDay.get() as { at: string }).at));
+    const everyone = asked.get("") ?? [];
+    const ids =
+      everyone.length > 0 ? new Set(people.keys()) : new Set<string>();
+    for (const id of asked.keys()) if (id !== "") ids.add(id);
+    let days = 0;
+    for (const id of ids) {
+      const person = people.get(id);
+      const ranges = joined([...everyone, ...(asked.get(id) ?? [])]);
+      for (const range of ranges)
+        for (const part of openParts(range, closed)) {
+          clear.run(id, part.from, part.to);
+          if (person === undefined || person.hired_on === null) continue;
+          const last =
+            person.left_on === null
+              ? today
+              : periodDays(periodOf(person.left_on)).to;
+          const from = [
+            part.from,
+            `${periodOf(first)}-01`,
+            `${periodOf(person.hired_on)}-01`,
+          ].sort()[2] as string;
+          const to = [part.to, today, last].sort()[0] as string;
+          if (from <= to)
+            days += work(person, { from, to }, { plans, first, at });
+        }
+    }
+    return { days };
+  };
+
+  const isWaiting = db.prepare("SELECT 1 FROM workforce_day_queue LIMIT 1");
+  return {
+    isBehind: () => {
+      if (isWaiting.get() !== undefined) return true;
+      const { day } = lastDay.get() as { day: string | null };
+      return day !== null && day < clock.today();
+    },
+    rebuild: (staffIds, from, to) =>
+      data.transaction(() =>
+        run(new Map((staffIds ?? [""]).map((id) => [id, [{ from, to }]])))
+      ),
+    settle: () => {
+      const rows = queued.all() as {
+        staff_id: string;
+        from_day: string;
+        to_day: string;
+      }[];
+      const asked = new Map<string, Range[]>();
+      for (const { from_day, staff_id, to_day } of rows) {
+        const ranges = asked.get(staff_id) ?? [];
+        // A change of a day may move the readings of its neighbours.
+        ranges.push({
+          from: shiftDay(from_day, -1),
+          to: shiftDay(to_day, 1),
+        });
+        asked.set(staff_id, ranges);
+      }
+      const { day: last } = lastDay.get() as { day: string | null };
+      const today = clock.today();
+      if (last !== null && last < today)
+        asked.set("", [
+          ...(asked.get("") ?? []),
+          { from: shiftDay(last, 1), to: today },
+        ]);
+      return data.transaction(() => {
+        db.exec("DELETE FROM workforce_day_queue");
+        return run(asked);
+      });
+    },
+  };
+};
+
+export type { Days };
+export { createDays, createPunchReader };

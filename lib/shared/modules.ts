@@ -4,16 +4,35 @@
  */
 const MODULE_LIST = [
   "core",
-  "shell",
-  "sample",
-  "transfer",
+  "attachments",
+  "staff",
+  "devices",
+  "punches",
+  "shifts",
+  "leave",
+  "attendance",
+  "timesheet",
+  "consent",
+  "outputs",
   "dashboard",
+  "transfer",
+  "sample",
+  "shell",
 ] as const;
 
 type WorkforceModule = (typeof MODULE_LIST)[number];
 
 /** The module a module needs: a program that has the first must have the second. */
 const MODULE_NEEDS: Readonly<Record<string, string>> = Object.freeze({
+  attachments: "core",
+  staff: "core",
+  devices: "core",
+  punches: "devices",
+  shifts: "staff",
+  leave: "shifts",
+  attendance: "leave",
+  timesheet: "attendance",
+  consent: "punches",
   dashboard: "core",
 });
 

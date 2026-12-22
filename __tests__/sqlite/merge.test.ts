@@ -30,17 +30,32 @@ const open = (): WorkforceWorld => {
   return engine as WorkforceWorld;
 };
 
+const DOCUMENT = "names the record of a document, never a person's card";
+const EXEMPT = {
+  "access_scope_assignment.value_id":
+    "no program has users or their scopes (ORTAK section 5)",
+  "print_job.source_id": DOCUMENT,
+};
+
 describe("a merge of two cards", () => {
   // Every table of the chain: a package without its face in `party.ts`, or a new column that
   // names a card, fails here. A column that never names one is exempt, with the reason (ORTAK
   // section 17).
   it("moves every column that names a card", () => {
-    const { data, party } = open();
-    expect(auditPartyMerge({ data, party, exempt: {} }).problems).toEqual([]);
+    const {
+      data,
+      services: { party },
+    } = open();
+    expect(auditPartyMerge({ data, party, exempt: EXEMPT }).problems).toEqual(
+      []
+    );
   });
 
   it("leaves one card with one account", () => {
-    const { data, party } = open();
+    const {
+      data,
+      services: { party },
+    } = open();
     const [keep, gone] = ["Veli Can", "Veli C."].map((name) => {
       const card = party.contacts.save({ kind: "customer", name });
       return { ...card, account: party.accounts.ensure(card.id).id };
@@ -73,7 +88,10 @@ describe("a merge of two cards", () => {
   });
 
   it("moves the engine's own rows, each in the journal", () => {
-    const { data, party } = open();
+    const {
+      data,
+      services: { party },
+    } = open();
     const [from, to] = ["Veli C.", "Veli Can"].map(
       (name) => party.contacts.save({ kind: "customer", name }).id
     ) as [string, string];

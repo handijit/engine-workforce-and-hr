@@ -71,7 +71,9 @@ describe("the engine's lists", () => {
     for (const { setting, marks } of MESSAGE_TEXTS) {
       const known = new Set([...marks, "müşteri", "firma", "telefon"]);
       const used = [
-        ...String(SETTING_DEFAULTS[setting]).matchAll(/\{([^}]+)\}/gu),
+        ...String(
+          (SETTING_DEFAULTS as Record<string, unknown>)[setting]
+        ).matchAll(/\{([^}]+)\}/gu),
       ].map((match) => match[1] as string);
       expect(used.filter((mark) => !known.has(mark))).toEqual([]);
     }

@@ -1,5 +1,5 @@
 import { REPORT_GROUPS, REPORTS } from "@handijitcom/engine-workforce-and-hr";
-import { operationTable } from "@handijitcom/engine-kit/sqlite";
+import { operation, operationTable } from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import { reportOutput } from "@handijitcom/report/print";
 import {
@@ -7,16 +7,19 @@ import {
   registerReportFunctions,
 } from "@handijitcom/report/sqlite";
 
+import { readDays } from "../day-view";
+import type { TodayItem } from "../hooks";
+import { nothing } from "../input";
 import type { WorkforceWorld } from "../world";
+import { countViews } from "./attendance";
+import { readerStatuses } from "./devices";
 
-/** `dashboard`: Raporlar, each report as a page, a printout and an Excel file. */
-const dashboardModule = ({
-  clock,
-  db,
-  operations,
-  outputs,
-  program,
-}: WorkforceWorld): OperationTable => {
+/** What is wrong comes first, what is only told last. */
+const TONES: readonly TodayItem["tone"][] = ["danger", "warning", "info"];
+
+/** `dashboard`: Bugün, and Raporlar, each report as a page, a printout and an Excel file. */
+const dashboardModule = (world: WorkforceWorld): OperationTable => {
+  const { clock, db, hooks, operations, outputs, program } = world;
   registerReportFunctions(db.raw);
   const reports = createReportOperations({
     db: db.raw,
@@ -27,7 +30,24 @@ const dashboardModule = ({
     now: clock.now,
   });
   outputs.register(reportOutput(reports));
-  return operationTable(operations, "dashboard", reports.operations);
+  return operationTable(operations, "dashboard", {
+    ...reports.operations,
+    /** Bugün: how the day stands, and what waits for somebody. */
+    "dashboard.today": operation({
+      input: nothing,
+      run: () => {
+        const today = clock.today();
+        return {
+          day: today,
+          counts: countViews(readDays(world, "d.day = ?", [today])),
+          items: hooks.todayItems
+            .flatMap((read) => read(today))
+            .sort((a, b) => TONES.indexOf(a.tone) - TONES.indexOf(b.tone)),
+          readers: readerStatuses(world),
+        };
+      },
+    }),
+  });
 };
 
 export { dashboardModule };

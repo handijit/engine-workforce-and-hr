@@ -1,10 +1,35 @@
 import type { RecordDefinition } from "@handijitcom/engine-kit";
 
+import { READER } from "./records/devices";
+import { ENTITLEMENT, LEAVE, LEAVE_TYPE, NOTICE } from "./records/leave";
+import {
+  ASSIGNMENT,
+  DAY_OVERRIDE,
+  HOLIDAY,
+  SCHEDULE,
+  SHIFT_TYPE,
+} from "./records/shifts";
+import { CREDENTIAL, DEPARTMENT, EMPLOYEE } from "./records/staff";
+
 /** The records engine-kit keeps itself (their tables come from the definition). */
 const RECORDS: readonly RecordDefinition[] = Object.freeze([]);
 
 /** The records a domain package or the engine's own service keeps (`serviceRecordOps`). */
-const SERVICE_RECORDS: readonly RecordDefinition[] = Object.freeze([]);
+const SERVICE_RECORDS: readonly RecordDefinition[] = Object.freeze([
+  DEPARTMENT,
+  EMPLOYEE,
+  CREDENTIAL,
+  READER,
+  SHIFT_TYPE,
+  SCHEDULE,
+  ASSIGNMENT,
+  DAY_OVERRIDE,
+  HOLIDAY,
+  LEAVE_TYPE,
+  LEAVE,
+  ENTITLEMENT,
+  NOTICE,
+] as unknown as readonly RecordDefinition[]);
 
 /** Every record, in the order the export and the import list them. */
 const ALL_RECORDS: readonly RecordDefinition[] = Object.freeze([

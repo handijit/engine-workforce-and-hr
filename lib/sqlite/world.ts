@@ -1,12 +1,25 @@
+import { searchText } from "@handijitcom/data";
 import type { DataContext } from "@handijitcom/data/sqlite";
 import type { Outputs } from "@handijitcom/doc-template/sqlite";
 import {
   createDocTemplateStore,
   createOutputs,
 } from "@handijitcom/doc-template/sqlite";
-import type { PartyStore } from "@handijitcom/domain-party/sqlite";
-import type { WorkforceProgramDefinition } from "@handijitcom/engine-workforce-and-hr";
-import { SETTING_DEFAULTS } from "@handijitcom/engine-workforce-and-hr";
+import { serviceRecordOps } from "@handijitcom/engine-kit";
+import type {
+  FieldMap,
+  RecordDefinition,
+  RecordService,
+} from "@handijitcom/engine-kit";
+import type {
+  SettingKey,
+  WorkforceProgramDefinition,
+} from "@handijitcom/engine-workforce-and-hr";
+import {
+  minuteOf,
+  nextRight,
+  SETTING_DEFAULTS,
+} from "@handijitcom/engine-workforce-and-hr";
 import {
   companyLetterhead,
   createCompanyClock,
@@ -15,12 +28,23 @@ import {
 import type {
   CompanyClock,
   EngineWorld,
+  OperationTable,
   OperationWorld,
   SettingStore,
 } from "@handijitcom/engine-kit/sqlite";
 
-import { createParty } from "./party";
+import { sortKeyTr } from "@handijitcom/tr";
+
+import { watchDays } from "./day-queue";
+import { createDays } from "./days";
+import type { Days } from "./days";
+import { createHooks } from "./hooks";
+import type { WorkforceHooks } from "./hooks";
+import { createPeriods } from "./periods";
+import type { Periods } from "./periods";
 import { SETTING_TABLE } from "./schema";
+import { createServices } from "./services";
+import type { WorkforceServices } from "./services";
 
 /** What a world is made with. */
 type WorldOptions = {
@@ -35,15 +59,36 @@ type WorkforceWorld = EngineWorld & {
   readonly data: DataContext;
   readonly operations: OperationWorld;
   readonly clock: CompanyClock;
+  /** Now as a wall minute of the company's clock. */
+  readonly minuteNow: () => number;
   readonly settings: SettingStore;
+  /** A setting's value, its default until the user changes it. */
+  readonly setting: <T = number>(key: SettingKey) => T;
+  /** Reads the settings again: an operation begins or has written. */
+  readonly forgetSettings: () => void;
   readonly outputs: Outputs;
-  /** The cards, their accounts and the ledger. */
-  readonly party: PartyStore;
+  /** The domain packages' services. */
+  readonly services: WorkforceServices;
+  readonly hooks: WorkforceHooks;
+  /** The approved and locked months. */
+  readonly periods: Periods;
+  /** The days worked out from the readings. */
+  readonly days: Days;
+  /**
+   * A record's channels over the service that keeps it, known from then on to the records that
+   * refer to it.
+   */
+  readonly bridge: <F extends FieldMap>(
+    definition: RecordDefinition<F>,
+    service: RecordService
+  ) => OperationTable;
+  /** The service of a record a module bridged. */
+  readonly record: (id: string) => RecordService;
 };
 
 /**
  * One open file's services, made once and handed to every module: engine-kit's world, the
- * company's clock, the settings and the outputs. A module adds the domain services it owns.
+ * company's clock, the settings, the outputs, the domain packages and the days.
  */
 const createWorld = (
   engine: EngineWorld,
@@ -51,28 +96,73 @@ const createWorld = (
 ): WorkforceWorld => {
   const { context, undo } = engine;
   const { data, transaction } = context;
+  const records = new Map<string, RecordService>();
   const operations: OperationWorld = {
     isModuleOn: program.isModuleOn,
     track: undo.track,
     transaction,
   };
+  const clock = createCompanyClock(data);
+  const settings = createSettingStore(data, {
+    table: SETTING_TABLE,
+    defaults: SETTING_DEFAULTS,
+  });
+  // Kept through one operation: a file's import asks for the same one at every row.
+  const kept = new Map<SettingKey, unknown>();
+  const setting: WorkforceWorld["setting"] = <T>(key: SettingKey) => {
+    if (!kept.has(key)) kept.set(key, settings.read(key));
+    return kept.get(key) as T;
+  };
+  const periods = createPeriods(data);
+  watchDays(data.db);
+  // A list's words are found and ordered the Turkish way, whatever their case.
+  const pure = { deterministic: true } as const;
+  engine.db.raw.function("workforce_fold", pure, (text) =>
+    searchText(String(text))
+  );
+  engine.db.raw.function("workforce_order", pure, (text) =>
+    sortKeyTr(String(text))
+  );
+  engine.db.raw.function(
+    "workforce_next_right",
+    (from) => nextRight(String(from), null, clock.today()).accruedOn
+  );
   return {
     ...engine,
     program,
     data,
     operations,
-    clock: createCompanyClock(data),
-    settings: createSettingStore(data, {
-      table: SETTING_TABLE,
-      defaults: SETTING_DEFAULTS,
-    }),
+    clock,
+    minuteNow: () => minuteOf(clock.now()),
+    settings,
+    setting,
+    forgetSettings: () => {
+      kept.clear();
+    },
     outputs: createOutputs({
       data,
       store: createDocTemplateStore(data),
       company: () => companyLetterhead(data),
       stylesheet,
     }),
-    party: createParty(data, context.events),
+    services: createServices(context, clock, () =>
+      setting("punches.dedupMinutes")
+    ),
+    hooks: createHooks(),
+    periods,
+    days: createDays(data, { clock, periods, setting }),
+    bridge: (definition, service) => {
+      records.set(definition.id, service);
+      return serviceRecordOps(definition, service, {
+        track: undo.track,
+        isModuleOn: program.isModuleOn,
+        text: program.text,
+        transaction,
+        batches: engine.serviceImports,
+        refs: (record) => records.get(record),
+      });
+    },
+    record: (id) => records.get(id) as RecordService,
   };
 };
 

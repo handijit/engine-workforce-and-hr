@@ -8,14 +8,24 @@ type MessageText = {
   readonly marks: readonly string[];
 };
 
-/**
- * The program's ready texts (ORTAK section 13: the program sends nothing, the user presses Send
- * in WhatsApp). Every text also has {müşteri}, {firma} and {telefon}.
- */
+/** The engine has no ready message: nobody outside the business is written to. */
 const MESSAGE_TEXTS: readonly MessageText[] = Object.freeze([]);
 
 /** Every setting's value until the user changes it. */
-const SETTING_DEFAULTS: Readonly<Record<string, JsonValue>> = Object.freeze({});
+const SETTING_DEFAULTS = Object.freeze({
+  /** A second reading of a person at the same reader within these minutes does not count. */
+  "punches.dedupMinutes": 2,
+  /** Overtime counts in the timesheet only after it is approved. */
+  "attendance.overtimeNeedsApproval": false,
+  "attendance.nightStart": "20:00",
+  "attendance.nightEnd": "06:00",
+  /** How long a reading is kept, in months. */
+  "consent.retentionMonths": 24,
+  /** A reader that brought nothing for these hours is told on Bugün. */
+  "devices.silentHours": 24,
+} as const satisfies Readonly<Record<string, JsonValue>>);
 
-export type { MessageText };
+type SettingKey = keyof typeof SETTING_DEFAULTS;
+
+export type { MessageText, SettingKey };
 export { MESSAGE_TEXTS, SETTING_DEFAULTS };

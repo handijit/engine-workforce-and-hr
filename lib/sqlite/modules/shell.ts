@@ -1,26 +1,54 @@
 import { firstRunOps, searchOps } from "@handijitcom/engine-kit/sqlite";
-import type {
-  OperationTable,
-  SearchSource,
-} from "@handijitcom/engine-kit/sqlite";
+import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
+import { EMPLOYEE, STAFF_STATE } from "@handijitcom/engine-workforce-and-hr";
 
 import type { WorkforceWorld } from "../world";
 
-/** What Ctrl+K finds; each module gives its own source. */
-type ShellOptions = {
-  readonly sources: readonly SearchSource[];
-  /** Whether the file has a record of its own: a restored one never asks for the first start. */
-  readonly hasRecords: () => boolean;
+/** `shell`: the first start and the search in the top bar. */
+const shellModule = (world: WorkforceWorld): OperationTable => {
+  const { data, operations, settings } = world;
+  return {
+    ...firstRunOps(operations, {
+      data,
+      settings,
+      hasRecords: () =>
+        data.db
+          .prepare(
+            "SELECT 1 FROM employee_staff WHERE deleted_at IS NULL LIMIT 1"
+          )
+          .get() !== undefined,
+    }),
+    ...searchOps(operations, {
+      sources: [
+        {
+          // By the name, the number, the T.C. number or the card's number.
+          module: EMPLOYEE.module,
+          find: (text, limit) =>
+            world
+              .record(EMPLOYEE.id)
+              .list({
+                search: text,
+                filters: {},
+                sort: { field: "name", direction: "asc" },
+                offset: 0,
+                limit,
+              })
+              .rows.map((row) => ({
+                kind: EMPLOYEE.id,
+                id: row.id,
+                title: row["name"] as string,
+                subtitle: [
+                  `Sicil ${row["code"] as string}`,
+                  row["department_name"],
+                  row["active"] === true ? null : STAFF_STATE.left,
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
+              })),
+        },
+      ],
+    }),
+  };
 };
 
-/** `shell`: the first start and the search in the top bar. */
-const shellModule = (
-  { data, operations, settings }: WorkforceWorld,
-  { hasRecords, sources }: ShellOptions
-): OperationTable => ({
-  ...firstRunOps(operations, { data, settings, hasRecords }),
-  ...searchOps(operations, { sources }),
-});
-
-export type { ShellOptions };
 export { shellModule };

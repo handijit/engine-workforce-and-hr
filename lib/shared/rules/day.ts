@@ -252,14 +252,31 @@ const calculateDay = (facts: DayFacts): DayResult => {
       plan.kind === "off" && !isFullHoliday(holiday)
         ? DAY_CODES.weeklyOff
         : DAY_CODES.holiday;
-  if (punches.own.length === 1)
+  /** How late a way in is; past the grace the whole of it counts. */
+  const lateOf = (at: number): number =>
+    expected !== null &&
+    expected.to > expected.from &&
+    at > expected.from + expected.lateGraceMin
+      ? Math.min(at, expected.to) - expected.from
+      : 0;
+  if (punches.own.length === 1) {
+    // Late is told while the person is still inside; a reading of the shift's second half may as
+    // well be the way out of somebody who forgot the way in.
+    const isWayIn =
+      first.way !== "out" &&
+      expected !== null &&
+      first.at < (expected.from + expected.to) / 2;
+    const lateMin = isWayIn ? lateOf(first.at) : 0;
     return {
       ...blank,
       ...(first.way === "out" ? { lastOut: first.at } : { firstIn: first.at }),
+      lateMin,
+      missingMin: lateMin,
       status: "incomplete",
       dayCode,
       issues: ["single_punch", ...stray],
     };
+  }
 
   const span = { from: first.at, to: last.at };
   const length = span.to - span.from;
@@ -269,12 +286,10 @@ const calculateDay = (facts: DayFacts): DayResult => {
   const workedMin = Math.max(0, length - breakMin - (expected?.awayMin ?? 0));
   const nightMin = nightMinutes(span, night);
 
-  let lateMin = 0;
+  const lateMin = lateOf(span.from);
   let earlyMin = 0;
   let overtimeMin = 0;
   if (expected !== null && expected.to > expected.from) {
-    if (span.from > expected.from + expected.lateGraceMin)
-      lateMin = Math.min(span.from, expected.to) - expected.from;
     if (span.to < expected.to - expected.earlyGraceMin)
       earlyMin = expected.to - Math.max(span.to, expected.from);
     const plannedMin = Math.max(

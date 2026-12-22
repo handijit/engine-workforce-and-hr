@@ -63,11 +63,15 @@ const overlap = (
 const durationText = (minutes: number): string =>
   `${minutes < 0 ? "-" : ""}${String(Math.floor(Math.abs(minutes) / 60))}:${String(Math.abs(minutes) % 60).padStart(2, "0")}`;
 
+/** A day as the user reads it: `05.03.2026`. */
+const dayText = (day: string): string => day.split("-").reverse().join(".");
+
 export {
   DAY_MIN,
   dayOf,
   daysIn,
   dayStart,
+  dayText,
   durationText,
   instantOf,
   minuteOf,
