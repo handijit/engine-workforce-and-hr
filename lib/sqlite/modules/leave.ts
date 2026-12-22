@@ -7,6 +7,7 @@ import {
   operationTable,
   readPage,
   searchClause,
+  tableRecord,
 } from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import {
@@ -31,13 +32,12 @@ import { z } from "zod";
 import { day, id, nothing, time } from "../input";
 import { readPlans } from "../planner";
 import { WORKFORCE_TABLE } from "../schema";
-import { tableRecord } from "../table-record";
 import type { WorkforceWorld } from "../world";
 import { requireFreeCode, STAFF_COLUMNS, STAFF_JOIN } from "./shifts";
 
 const leaveTypeRecord = (world: WorkforceWorld): RecordService =>
   tableRecord(world.data, {
-    table: "leave_type",
+    table: WORKFORCE_TABLE.leave_type,
     select: `t.code AS code, t.name AS name, t.day_code AS day_code, t.paid AS paid,
       t.annual AS annual, t.needs_document AS needs_document, t.active AS active`,
     booleans: ["paid", "annual", "needs_document", "active"],
@@ -151,7 +151,7 @@ const hourMinutes = (from: string, to: string): number =>
 
 const leaveRecord = (world: WorkforceWorld): RecordService =>
   tableRecord(world.data, {
-    table: "leave",
+    table: WORKFORCE_TABLE.leave,
     joins: `${STAFF_JOIN} JOIN workforce_leave_type y ON y.id = t.leave_type_id`,
     select: `${STAFF_COLUMNS}, t.leave_type_id AS type, y.name AS type_name,
       y.day_code AS day_code, t.starts_on AS starts_on, t.ends_on AS ends_on, t.unit AS unit,
@@ -227,7 +227,7 @@ const leaveRecord = (world: WorkforceWorld): RecordService =>
 
 const entitlementRecord = (world: WorkforceWorld): RecordService =>
   tableRecord(world.data, {
-    table: "leave_entitlement",
+    table: WORKFORCE_TABLE.leave_entitlement,
     joins: STAFF_JOIN,
     select: `${STAFF_COLUMNS}, t.accrued_on AS accrued_on, t.days AS days, t.source AS source,
       NULLIF(t.note, '') AS note`,

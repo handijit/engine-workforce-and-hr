@@ -1,7 +1,11 @@
 import { createStore, purgeRecord } from "@handijitcom/data/sqlite";
 import { ENTRY_CONTROL_TABLES } from "@handijitcom/domain-entry-control/sqlite";
 import type { RecordService } from "@handijitcom/engine-kit";
-import { operation, operationTable } from "@handijitcom/engine-kit/sqlite";
+import {
+  operation,
+  operationTable,
+  tableRecord,
+} from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import {
   NOTICE,
@@ -15,14 +19,13 @@ import { z } from "zod";
 import { day, ids, nothing, period } from "../input";
 import { periodText } from "../periods";
 import { WORKFORCE_TABLE } from "../schema";
-import { tableRecord } from "../table-record";
 import type { WorkforceWorld } from "../world";
 import { STAFF_COLUMNS, STAFF_JOIN } from "./shifts";
 import { needStaff } from "./staff";
 
 const noticeRecord = (world: WorkforceWorld): RecordService =>
   tableRecord(world.data, {
-    table: "notice",
+    table: WORKFORCE_TABLE.notice,
     joins: STAFF_JOIN,
     select: `${STAFF_COLUMNS}, t.given_on AS given_on, NULLIF(t.note, '') AS note`,
     search: "s.search",

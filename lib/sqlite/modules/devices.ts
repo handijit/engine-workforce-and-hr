@@ -1,3 +1,4 @@
+import { ENTRY_CONTROL_TABLES } from "@handijitcom/domain-entry-control/sqlite";
 import { uniqueKey } from "@handijitcom/data";
 import { createStore } from "@handijitcom/data/sqlite";
 import type { Store } from "@handijitcom/data/sqlite";
@@ -6,7 +7,11 @@ import type {
   PointId,
 } from "@handijitcom/domain-entry-control";
 import type { RecordService } from "@handijitcom/engine-kit";
-import { operation, operationTable } from "@handijitcom/engine-kit/sqlite";
+import {
+  operation,
+  operationTable,
+  tableView,
+} from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import {
   instantOf,
@@ -18,7 +23,6 @@ import type { TodayItem } from "../hooks";
 import { nothing } from "../input";
 import { MANUAL_CODE } from "../manual-point";
 import { WORKFORCE_TABLE } from "../schema";
-import { tableView } from "../table-record";
 import type { WorkforceWorld } from "../world";
 
 /** The engine's own part of a reader. */
@@ -59,7 +63,7 @@ const readerRecord = (world: WorkforceWorld): RecordService => {
   const store = readerStore(world);
   return {
     ...tableView(data, {
-      from: "entrycontrol_point",
+      table: ENTRY_CONTROL_TABLES.point,
       joins:
         "JOIN workforce_reader r ON r.point_id = t.id AND r.deleted_at IS NULL",
       select: `t.name AS name, ${KIND} AS kind, t.direction AS direction, r.active AS active,

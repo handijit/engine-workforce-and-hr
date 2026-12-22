@@ -122,6 +122,7 @@ const DayDrawer = ({
             <div className="workforce-actions">
               {hasPersonLink && (
                 <Button
+                  type="button"
                   variant={UIVariant.GHOST}
                   onClick={() =>
                     navigation.navigate({ view: "staff", id: staff })
@@ -132,6 +133,7 @@ const DayDrawer = ({
               )}
               {isOpen && row.open.length > 0 && (
                 <WriteButton
+                  type="button"
                   variant={UIVariant.SECONDARY}
                   onClick={() => setDialog({ kind: "accept" })}
                 >
@@ -140,6 +142,7 @@ const DayDrawer = ({
               )}
               {isOpen && (
                 <WriteButton
+                  type="button"
                   variant={UIVariant.PRIMARY}
                   onClick={() => setDialog({ kind: "manual" })}
                 >
@@ -206,6 +209,7 @@ const DayDrawer = ({
               <div className="workforce-line">
                 {row.overtimeMin > 0 && (
                   <WriteButton
+                    type="button"
                     variant={UIVariant.SECONDARY}
                     size={UISize.SMALL}
                     onClick={() => setDialog({ kind: "overtime" })}
@@ -214,6 +218,7 @@ const DayDrawer = ({
                   </WriteButton>
                 )}
                 <WriteButton
+                  type="button"
                   variant={UIVariant.SECONDARY}
                   size={UISize.SMALL}
                   onClick={() => setDialog({ kind: "override" })}
@@ -258,6 +263,7 @@ const DayDrawer = ({
                         render: (punch: PunchRow) =>
                           punch.state === "void" ? null : (
                             <WriteButton
+                              type="button"
                               variant={UIVariant.GHOST}
                               size={UISize.XSMALL}
                               onClick={() => setDialog({ kind: "void", punch })}

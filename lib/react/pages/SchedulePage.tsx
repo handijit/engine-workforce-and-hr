@@ -128,12 +128,14 @@ const ScheduleForm = ({
       footer={
         <div className="workforce-actions">
           <Button
+            type="button"
             variant={UIVariant.SECONDARY}
             onClick={() => navigation.navigate(list)}
           >
             Vazgeç
           </Button>
           <WriteButton
+            type="button"
             variant={UIVariant.PRIMARY}
             isLoading={isSaving}
             onClick={() => void save()}

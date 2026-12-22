@@ -56,18 +56,21 @@ const LeaveDrawer = ({
           leave === null ? null : (
             <div className="workforce-actions">
               <WriteButton
+                type="button"
                 variant={UIVariant.GHOST}
                 onClick={() => setDialog("remove")}
               >
                 Sil
               </WriteButton>
               <WriteButton
+                type="button"
                 variant={UIVariant.SECONDARY}
                 onClick={() => setDialog("edit")}
               >
                 Değiştir
               </WriteButton>
               <Button
+                type="button"
                 variant={UIVariant.SECONDARY}
                 onClick={() =>
                   void print({ output: "leave-form", record: leave.id })

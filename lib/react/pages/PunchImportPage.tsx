@@ -137,6 +137,7 @@ const PunchImportWizard = ({
                 title="Dosya veren okuyucu yok."
                 action={
                   <Button
+                    type="button"
                     variant={UIVariant.SECONDARY}
                     onClick={() =>
                       navigation.navigate({
@@ -239,6 +240,7 @@ const FileStep = ({
   <div className="workforce-stack">
     <div className="workforce-line">
       <Button
+        type="button"
         variant={UIVariant.SECONDARY}
         isLoading={isPicking}
         onClick={onPick}

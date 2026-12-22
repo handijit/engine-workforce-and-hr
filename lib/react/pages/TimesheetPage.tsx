@@ -142,6 +142,7 @@ const TimesheetPage = ({
       toolbar={
         <div className="workforce-line workforce-line--tools">
           <Button
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.MEDIUM}
             aria-label="Önceki ay"
@@ -159,6 +160,7 @@ const TimesheetPage = ({
             }}
           />
           <Button
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.MEDIUM}
             aria-label="Sonraki ay"
@@ -207,6 +209,7 @@ const TimesheetPage = ({
                 tone="danger"
                 action={
                   <Button
+                    type="button"
                     variant={UIVariant.SECONDARY}
                     size={UISize.XSMALL}
                     onClick={() => navigation.navigate({ view: "issues" })}
@@ -276,6 +279,7 @@ const Steps = ({
         label="Diğer işlemler"
         trigger={
           <Button
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.MEDIUM}
             aria-label="Diğer işlemler"
@@ -310,6 +314,7 @@ const Steps = ({
         ]}
       />
       <Button
+        type="button"
         variant={UIVariant.SECONDARY}
         onClick={() => void print({ output: "timesheet", record: period })}
       >
@@ -317,6 +322,7 @@ const Steps = ({
       </Button>
       {isClosed && (
         <WriteButton
+          type="button"
           variant={UIVariant.SECONDARY}
           onClick={() => setUnlocking(true)}
         >
@@ -325,6 +331,7 @@ const Steps = ({
       )}
       {status === "approved" && (
         <WriteButton
+          type="button"
           variant={UIVariant.SECONDARY}
           isLoading={isBusy}
           onClick={() => void step("timesheet.lock", "Ay kilitlendi.")}
@@ -334,6 +341,7 @@ const Steps = ({
       )}
       {status === "open" && (
         <WriteButton
+          type="button"
           variant={UIVariant.PRIMARY}
           isLoading={isBusy}
           onClick={() =>
@@ -345,6 +353,7 @@ const Steps = ({
       )}
       {status === "calculated" && (
         <WriteButton
+          type="button"
           variant={UIVariant.PRIMARY}
           isLoading={isBusy}
           {...(why === null ? {} : { disabled: true, disabledReason: why })}
@@ -354,7 +363,7 @@ const Steps = ({
         </WriteButton>
       )}
       {isClosed && (
-        <Button variant={UIVariant.PRIMARY} onClick={toExcel}>
+        <Button type="button" variant={UIVariant.PRIMARY} onClick={toExcel}>
           Excel&apos;e aktar
         </Button>
       )}

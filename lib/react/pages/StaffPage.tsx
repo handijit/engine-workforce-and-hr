@@ -358,6 +358,7 @@ const StaffPage = ({
                 title="Kart ve QR"
                 toolbar={
                   <WriteButton
+                    type="button"
                     variant={UIVariant.SECONDARY}
                     size={UISize.SMALL}
                     onClick={ask("card")}
@@ -396,6 +397,7 @@ const StaffPage = ({
                           <div className="workforce-line">
                             {card.kind === "qr" && (
                               <Button
+                                type="button"
                                 variant={UIVariant.GHOST}
                                 size={UISize.XSMALL}
                                 onClick={printQr.onClick}
@@ -404,6 +406,7 @@ const StaffPage = ({
                               </Button>
                             )}
                             <WriteButton
+                              type="button"
                               variant={UIVariant.GHOST}
                               size={UISize.XSMALL}
                               onClick={() =>
@@ -413,6 +416,7 @@ const StaffPage = ({
                               Yenile
                             </WriteButton>
                             <WriteButton
+                              type="button"
                               variant={UIVariant.GHOST}
                               size={UISize.XSMALL}
                               onClick={() => setDialog({ kind: "stop", card })}
@@ -436,6 +440,7 @@ const StaffPage = ({
                 title="Aydınlatma kayıtları"
                 toolbar={
                   <WriteButton
+                    type="button"
                     variant={UIVariant.SECONDARY}
                     size={UISize.SMALL}
                     onClick={ask("notice")}
@@ -826,6 +831,7 @@ const LeavesTab = ({
         title="İzinler"
         toolbar={
           <WriteButton
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.SMALL}
             onClick={onAdd}
@@ -865,6 +871,7 @@ const LeavesTab = ({
         title="Yıllık izin hakları"
         toolbar={
           <WriteButton
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.SMALL}
             onClick={onAddRight}

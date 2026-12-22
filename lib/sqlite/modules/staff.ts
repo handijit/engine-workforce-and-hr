@@ -1,13 +1,21 @@
 import type { ContactId } from "@handijitcom/domain-party";
 import type { Department, Staff } from "@handijitcom/domain-employee";
-import { staffRecord } from "@handijitcom/domain-employee/sqlite";
+import {
+  EMPLOYEE_TABLES,
+  staffRecord,
+} from "@handijitcom/domain-employee/sqlite";
+import { ENTRY_CONTROL_TABLES } from "@handijitcom/domain-entry-control/sqlite";
 import type {
   Credential,
   CredentialId,
   CredentialKind,
 } from "@handijitcom/domain-entry-control";
 import type { RecordService } from "@handijitcom/engine-kit";
-import { operation, operationTable } from "@handijitcom/engine-kit/sqlite";
+import {
+  operation,
+  operationTable,
+  tableView,
+} from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import {
   BALANCE,
@@ -23,7 +31,6 @@ import { z } from "zod";
 import { day, id } from "../input";
 import { WORKFORCE_TABLE } from "../schema";
 import { STAFF_TYPE } from "../services";
-import { tableView } from "../table-record";
 import type { WorkforceWorld } from "../world";
 import { assignSchedule, currentSchedule } from "./shifts";
 
@@ -119,7 +126,7 @@ const employeeRecord = (world: WorkforceWorld): RecordService => {
   };
 
   const view = tableView(data, {
-    from: "employee_staff",
+    table: EMPLOYEE_TABLES.staff,
     joins: `JOIN party_contact p ON p.id = t.contact_id
       LEFT JOIN employee_department d ON d.id = t.department_id
       LEFT JOIN workforce_staff_terms w ON w.staff_id = t.id AND w.deleted_at IS NULL`,
@@ -235,12 +242,10 @@ const departmentRecord = ({
   services: { employee },
 }: WorkforceWorld): RecordService => {
   const view = tableView(data, {
-    from: "employee_department",
+    table: EMPLOYEE_TABLES.department,
     select: `t.name AS name, (SELECT count(*) FROM employee_staff s WHERE s.department_id = t.id
       AND s.deleted_at IS NULL AND s.status = 'active') AS staff_count`,
     where: "t.kind = 'department'",
-    search: "t.search",
-    name: "t.name_sort",
   });
   return {
     ...view,
@@ -272,7 +277,7 @@ const credentialRecord = (world: WorkforceWorld): RecordService => {
   const { entry } = world.services;
   return {
     ...tableView(data, {
-      from: "entrycontrol_credential",
+      table: ENTRY_CONTROL_TABLES.credential,
       joins: "JOIN employee_staff s ON s.id = t.contact_id",
       select: `t.contact_id AS staff, s.name AS staff_name, s.code AS staff_code, t.kind AS kind,
         t.code AS code, NULLIF(t.label, '') AS label,

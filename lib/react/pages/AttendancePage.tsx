@@ -100,6 +100,7 @@ const AttendancePage = ({
         actions={
           <div className="workforce-line workforce-line--tools">
             <Button
+              type="button"
               variant={UIVariant.SECONDARY}
               size={UISize.MEDIUM}
               aria-label="Önceki gün"
@@ -116,6 +117,7 @@ const AttendancePage = ({
               }}
             />
             <Button
+              type="button"
               variant={UIVariant.SECONDARY}
               size={UISize.MEDIUM}
               aria-label="Sonraki gün"

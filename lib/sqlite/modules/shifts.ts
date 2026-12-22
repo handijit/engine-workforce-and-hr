@@ -1,7 +1,11 @@
 import { createStore } from "@handijitcom/data/sqlite";
 import { uniqueKey } from "@handijitcom/data";
 import type { RecordService } from "@handijitcom/engine-kit";
-import { operation, operationTable } from "@handijitcom/engine-kit/sqlite";
+import {
+  operation,
+  operationTable,
+  tableRecord,
+} from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import {
   ASSIGNMENT,
@@ -23,7 +27,6 @@ import { day, id, ids, nothing, period } from "../input";
 import { recountLeaves } from "../leave-days";
 import { readPlans } from "../planner";
 import { WORKFORCE_TABLE } from "../schema";
-import { tableRecord } from "../table-record";
 import type { WorkforceWorld } from "../world";
 
 type Named = { readonly id: string; readonly name: string };
@@ -121,7 +124,7 @@ const requireFreeCode = (
 
 const shiftTypeRecord = (world: WorkforceWorld): RecordService =>
   tableRecord(world.data, {
-    table: "shift_type",
+    table: WORKFORCE_TABLE.shift_type,
     select: `t.code AS code, t.name AS name, t.starts_at AS starts_at, t.ends_at AS ends_at,
       t.break_min AS break_min, t.late_grace_min AS late_grace_min,
       t.early_grace_min AS early_grace_min, t.overtime_after_min AS overtime_after_min,
@@ -167,7 +170,7 @@ type PatternDay = { readonly shift: string | null };
 
 const scheduleRecord = (world: WorkforceWorld): RecordService =>
   tableRecord(world.data, {
-    table: "schedule",
+    table: WORKFORCE_TABLE.schedule,
     select: `t.name AS name, t.cycle_days AS cycle_days, t.anchor_on AS anchor_on, t.days_json,
       (SELECT count(DISTINCT a.staff_id) FROM workforce_schedule_assignment a
         WHERE a.schedule_id = t.id AND a.deleted_at IS NULL
@@ -215,7 +218,7 @@ const STAFF_COLUMNS =
 
 const assignmentRecord = (world: WorkforceWorld): RecordService =>
   tableRecord(world.data, {
-    table: "schedule_assignment",
+    table: WORKFORCE_TABLE.schedule_assignment,
     joins: `${STAFF_JOIN} JOIN workforce_schedule c ON c.id = t.schedule_id`,
     select: `${STAFF_COLUMNS}, t.schedule_id AS schedule, c.name AS schedule_name,
       t.starts_on AS starts_on, t.ends_on AS ends_on`,
@@ -310,7 +313,7 @@ const recountOverride = (
 
 const overrideRecord = (world: WorkforceWorld): RecordService =>
   tableRecord(world.data, {
-    table: "day_override",
+    table: WORKFORCE_TABLE.day_override,
     joins: `${STAFF_JOIN} LEFT JOIN workforce_shift_type v ON v.id = t.shift_type_id`,
     select: `${STAFF_COLUMNS}, t.day AS day, t.shift_type_id AS shift_type,
       v.name AS shift_type_name, NULLIF(t.reason, '') AS reason`,
@@ -358,7 +361,7 @@ const overrideRecord = (world: WorkforceWorld): RecordService =>
 
 const holidayRecord = (world: WorkforceWorld): RecordService =>
   tableRecord(world.data, {
-    table: "holiday",
+    table: WORKFORCE_TABLE.holiday,
     select: `t.day AS day, t.name AS name, t.kind AS kind, t.half_from AS half_from,
       t.source AS source`,
     search: "workforce_fold(t.name)",

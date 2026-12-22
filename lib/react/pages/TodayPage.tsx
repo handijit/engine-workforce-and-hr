@@ -166,6 +166,7 @@ const TodayPage = (): ReactElement => {
             // Without files it is the page's main action already.
             hasFiles ? (
               <Button
+                type="button"
                 variant={UIVariant.SECONDARY}
                 size={UISize.SMALL}
                 onClick={desk.openEntryScreen}

@@ -208,6 +208,7 @@ const SchedulesPage = ({
   }[tab];
   const remove = (row: Listed, title: string): ReactElement => (
     <WriteButton
+      type="button"
       variant={UIVariant.GHOST}
       size={UISize.XSMALL}
       onClick={(event) => {
@@ -234,6 +235,7 @@ const SchedulesPage = ({
             <DepartmentSelect value={department} onChange={setDepartment} />
           ) : tab === "holidays" ? (
             <WriteButton
+              type="button"
               variant={UIVariant.SECONDARY}
               onClick={() => setDialog({ kind: "holiday", row: null })}
             >
@@ -385,6 +387,7 @@ const SchedulesPage = ({
                 isPrintHidden: true,
                 render: ({ id, name }) => (
                   <WriteButton
+                    type="button"
                     variant={UIVariant.GHOST}
                     size={UISize.XSMALL}
                     onClick={() =>
@@ -544,6 +547,7 @@ const SuggestYear = ({
           onDone={onDone}
           other={
             <Button
+              type="button"
               variant={UIVariant.GHOST}
               size={UISize.SMALL}
               onClick={() => setAsked(shown === year ? year + 1 : year)}

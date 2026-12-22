@@ -122,6 +122,7 @@ const ReaderSettings = (): ReactElement => {
       <div className="workforce-actions">
         {rows.some(({ folder }) => folder !== "") && (
           <WriteButton
+            type="button"
             variant={UIVariant.SECONDARY}
             onClick={() => void check()}
           >
@@ -129,6 +130,7 @@ const ReaderSettings = (): ReactElement => {
           </WriteButton>
         )}
         <WriteButton
+          type="button"
           variant={UIVariant.SECONDARY}
           onClick={() => setAdding(true)}
         >
@@ -178,6 +180,7 @@ const ReaderSettings = (): ReactElement => {
               <div className="workforce-line">
                 {kind !== "screen" && (
                   <WriteButton
+                    type="button"
                     variant={UIVariant.GHOST}
                     size={UISize.XSMALL}
                     isLoading={isBusy}
@@ -188,6 +191,7 @@ const ReaderSettings = (): ReactElement => {
                   </WriteButton>
                 )}
                 <WriteButton
+                  type="button"
                   variant={UIVariant.GHOST}
                   size={UISize.XSMALL}
                   aria-label={`${name}: değiştir`}
@@ -231,6 +235,7 @@ const ReaderSettings = (): ReactElement => {
                 srLabel: "İşlemler",
                 render: (row) => (
                   <WriteButton
+                    type="button"
                     variant={UIVariant.GHOST}
                     size={UISize.XSMALL}
                     aria-label={`${row.fileName}: geri al`}
@@ -616,6 +621,7 @@ const PurgeList = (): ReactElement => {
           />
           <div className="workforce-actions">
             <WriteButton
+              type="button"
               variant={UIVariant.SECONDARY}
               {...(chosen.length === 0
                 ? { disabled: true, disabledReason: "Önce ay seçin." }
@@ -655,6 +661,7 @@ const PurgeList = (): ReactElement => {
               srLabel: "İşlemler",
               render: ({ id }) => (
                 <Button
+                  type="button"
                   variant={UIVariant.GHOST}
                   size={UISize.XSMALL}
                   onClick={() =>
@@ -706,6 +713,7 @@ const NoticeList = (): ReactElement => {
           tone="warning"
           action={
             <WriteButton
+              type="button"
               variant={UIVariant.SECONDARY}
               size={UISize.XSMALL}
               onClick={() => setPeople(missing)}
@@ -743,6 +751,7 @@ const NoticeList = (): ReactElement => {
             render: ({ givenOn, id, name }) =>
               givenOn === null ? (
                 <WriteButton
+                  type="button"
                   variant={UIVariant.GHOST}
                   size={UISize.XSMALL}
                   aria-label={`${name}: aydınlatma ver`}
