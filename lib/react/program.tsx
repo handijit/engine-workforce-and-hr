@@ -8,23 +8,44 @@ import {
   ProgramSearch,
 } from "@handijitcom/app-kit/program-react";
 import type { ProgramFrameProps } from "@handijitcom/app-kit/program-react";
-import { ALL_RECORDS } from "@handijitcom/engine-workforce-and-hr";
+import type { ProgramShortcut, SearchHit } from "@handijitcom/app-kit/react";
+import { createAttachmentClient } from "@handijitcom/domain-attachment";
+import {
+  ALL_RECORDS,
+  ATTACHMENTS_CHANNEL,
+} from "@handijitcom/engine-workforce-and-hr";
 import type { WorkforceProgramDefinition } from "@handijitcom/engine-workforce-and-hr";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { FC, ReactNode } from "react";
 
+import { EntryScreen } from "./entry-screen";
 import { HELP } from "./help";
+import { createDesk, createNewKey, DeskContext } from "./kit";
 import { MENU, SETTINGS_ITEM } from "./menu";
+import { AttendancePage } from "./pages/AttendancePage";
+import { IssuesPage } from "./pages/IssuesPage";
+import { LeavesPage } from "./pages/LeavesPage";
+import { PunchImportPage } from "./pages/PunchImportPage";
 import { ReportDetailScreen, ReportsScreen } from "./pages/ReportsScreen";
+import { SchedulePage } from "./pages/SchedulePage";
+import { SchedulesPage } from "./pages/SchedulesPage";
 import { SettingsScreen } from "./pages/SettingsScreen";
+import { StaffListPage } from "./pages/StaffListPage";
+import { StaffPage } from "./pages/StaffPage";
+import { TimesheetPage } from "./pages/TimesheetPage";
 import { TodayPage } from "./pages/TodayPage";
 import type { Route } from "./routes";
+import { TOURS } from "./tours";
 
 type WorkforceProgramProps = {
   readonly program: WorkforceProgramDefinition;
   /** The page's `window.desktop` as a client (`createClient()` of electron/renderer). */
   readonly bridge: ProgramBridge;
 };
+
+/** The page of what the search found (`shell.search`). */
+const routeOf = ({ id, kind }: SearchHit): Route | null =>
+  kind === "employee" ? { view: "staff", id: String(id) } : null;
 
 /** A whole program on the engine: app-kit's frame with the program's menu and screens. */
 const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
@@ -33,23 +54,93 @@ const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
   // then drawn again and reads what is left.
   const [imports, setImports] = useState(0);
   const items = useMemo(
-    () => program.menu.map((id) => ({ id, ...MENU[id] })),
+    () =>
+      program.menu.map((id) => {
+        const { term, label, ...item } = MENU[id];
+        return {
+          id,
+          ...item,
+          label: term === undefined ? label : program.term(term),
+        };
+      }),
     [program]
   );
   const helpScreenOf = useMemo(
     () => createHelpScreenOf([...items, SETTINGS_ITEM]),
     [items]
   );
+  const [isEntering, setEntering] = useState(false);
+  const enter = useCallback(() => setEntering(true), []);
+  const leave = useCallback(() => setEntering(false), []);
+  const [newKey] = useState(createNewKey);
+  const desk = useMemo(
+    () =>
+      createDesk(
+        bridge,
+        program.isModuleOn("attachments")
+          ? createAttachmentClient(
+              (method, args) =>
+                bridge.invoke(ATTACHMENTS_CHANNEL, { method, args }) as never
+            )
+          : null,
+        enter,
+        newKey
+      ),
+    [bridge, enter, newKey, program]
+  );
+  const shortcuts = useMemo(
+    (): readonly ProgramShortcut[] => [
+      {
+        id: "workforce.new",
+        shortcut: "Mod+N",
+        label: "Açık listenin yenisi",
+        group: "Program",
+        run: newKey.press,
+      },
+      {
+        id: "workforce.entry",
+        shortcut: "F9",
+        label: "Giriş ekranı",
+        group: "Program",
+        run: enter,
+      },
+    ],
+    [enter, newKey]
+  );
   const screenOf = (route: Route): ReactNode => {
     switch (route.view) {
       case "today":
         return <TodayPage key={imports} />;
+      case "attendance":
+        return <AttendancePage key={imports} {...route} />;
+      case "punch-import":
+        return <PunchImportPage />;
+      case "issues":
+        return <IssuesPage {...route} />;
+      case "staff-list":
+        return <StaffListPage key={imports} {...route} />;
+      case "staff":
+        return <StaffPage key={route.id} {...route} />;
+      case "schedules":
+        return <SchedulesPage {...route} />;
+      case "schedule":
+        return <SchedulePage key={route.id} id={route.id} />;
+      case "leaves":
+        return <LeavesPage {...route} />;
+      case "timesheet":
+        return <TimesheetPage {...route} />;
       case "reports":
         return <ReportsScreen />;
       case "report":
         return <ReportDetailScreen key={route.id} id={route.id} />;
       case "import":
-        return <ImportPage onDone={() => setImports((count) => count + 1)} />;
+        return (
+          <ImportPage
+            onDone={(outcome) => {
+              if (outcome !== "cancelled") setImports((count) => count + 1);
+            }}
+          />
+        );
       case "settings":
         // Not keyed by the section: a screen drawn anew would lose its unsaved fields.
         return (
@@ -68,14 +159,22 @@ const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
       initial={{ view: "today" }}
       items={items}
       settings={SETTINGS_ITEM}
-      search={<ProgramSearch<Route> routeOf={() => null} />}
+      search={
+        <ProgramSearch<Route>
+          routeOf={routeOf}
+          placeholder="Personel, sicil no ya da kart no ara"
+          kindLabels={{ employee: program.term("staff") }}
+        />
+      }
       help={HELP}
+      tours={TOURS}
+      shortcuts={shortcuts}
       helpScreenOf={helpScreenOf}
       firstRun={(done) => (
         <FirstStart
           name={program.name}
           glyph={glyph}
-          objects="kayıtlar"
+          objects="personel, vardiyalar ve okumalar"
           done={done}
         />
       )}
@@ -86,7 +185,10 @@ const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
           terms={program.lookup}
           records={ALL_RECORDS}
         >
-          {screenOf(route)}
+          <DeskContext value={desk}>
+            {screenOf(route)}
+            {isEntering && <EntryScreen onClose={leave} />}
+          </DeskContext>
         </EngineProvider>
       )}
     </ProgramFrame>

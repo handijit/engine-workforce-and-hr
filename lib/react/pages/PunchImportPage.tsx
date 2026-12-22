@@ -1,0 +1,376 @@
+import { formatDateTime } from "@handijitcom/app-kit";
+import { ContentCard, useNavigation, Wizard } from "@handijitcom/app-kit/react";
+import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
+import {
+  Alert,
+  Button,
+  DataTable,
+  FormGrid,
+  Radio,
+  toast,
+  UIVariant,
+} from "@handijitcom/ui";
+import type { ReactElement } from "react";
+import { useState } from "react";
+
+import type { PunchCount, ReaderStatus } from "../answers";
+import { ChoiceField } from "../fields";
+import { act, Fact, sayFailure, useDesk, useRun } from "../kit";
+import type { OpenedFile } from "../kit";
+import type { Route } from "../routes";
+
+type Mapping = Readonly<Record<string, number | null>>;
+
+/** The columns a file may have, as the user is asked for them. */
+const COLUMNS = [
+  { key: "code", label: "Kart no", isRequired: true },
+  { key: "date", label: "Tarih ya da tarih ve saat", isRequired: true },
+  { key: "time", label: "Saat", isRequired: false },
+  { key: "direction", label: "Yön", isRequired: false },
+] as const;
+const NONE = "none";
+
+const KIND_TEXT = {
+  card_terminal: "Kartlı terminal",
+  qr_terminal: "QR terminali",
+  screen: "Giriş ekranı",
+} as const;
+
+/** Okumaları al: the reader, its file, what the file brings, and the readings taken. */
+const PunchImportPage = (): ReactElement => {
+  const { call } = useEngine();
+  const load = useLoad(
+    () => call<readonly ReaderStatus[]>("devices.status"),
+    []
+  );
+  const readers = (load.data ?? []).filter(
+    ({ kind, state }) => kind !== "screen" && state !== "unused"
+  );
+  // The wizard starts once the readers are known: with one of them the first step is answered.
+  return load.data === null ? (
+    <Wizard
+      title="Okumaları al"
+      steps={[{ id: "reader", label: "Okuyucu", render: () => null }]}
+      isLoading={load.isLoading}
+      error={load.error}
+      onRetry={load.reload}
+      onFinish={() => undefined}
+    />
+  ) : (
+    <PunchImportWizard readers={readers} />
+  );
+};
+
+const PunchImportWizard = ({
+  readers,
+}: {
+  readonly readers: readonly ReaderStatus[];
+}): ReactElement => {
+  const { call } = useEngine();
+  const { ask } = useRun();
+  const desk = useDesk();
+  const navigation = useNavigation<Route>();
+  const [step, setStep] = useState(readers.length === 1 ? 1 : 0);
+  const [reader, setReader] = useState<string | null>(readers[0]?.id ?? null);
+  const [file, setFile] = useState<OpenedFile | null>(null);
+  const [mapping, setMapping] = useState<Mapping>({});
+  const [count, setCount] = useState<PunchCount | null>(null);
+  const [isPicking, setPicking] = useState(false);
+  const pick = async (): Promise<void> => {
+    if (reader === null) return;
+    setPicking(true);
+    await act(async () => {
+      const picked = await desk.pickFile(reader);
+      if (picked === null) return;
+      setFile(picked);
+      setMapping(picked.mapping);
+      setCount(null);
+    });
+    setPicking(false);
+  };
+  const input = { reader, token: file?.token, mapping };
+  const undo = (id: string): void =>
+    void act(async () => {
+      const { undone } = await call<{ undone: number }>("punches.import.undo", {
+        id,
+      });
+      toast.success(`${String(undone)} okuma geri alındı.`);
+    });
+  return (
+    <Wizard
+      title="Okumaları al"
+      stepIndex={step}
+      onStepChange={setStep}
+      isDirty={file !== null}
+      finishLabel="Okumaları kaydet"
+      onCancel={() => navigation.replace({ view: "attendance" })}
+      onFinish={async () => {
+        const taken = await ask<PunchCount & { id: string }>(
+          "punches.import.commit",
+          input
+        );
+        toast.success(
+          [
+            `${String(taken.added)} okuma alındı.`,
+            ...(taken.unknown === 0
+              ? []
+              : [`${String(taken.unknown)} okumanın kartı tanınmadı.`]),
+          ].join(" "),
+          { action: { label: "Geri al", onClick: () => undo(taken.id) } }
+        );
+        navigation.replace(
+          taken.unknown === 0
+            ? { view: "attendance" }
+            : { view: "issues", tab: "unknown" }
+        );
+      }}
+      testId="punch-import"
+      steps={[
+        {
+          id: "reader",
+          label: "Okuyucu",
+          description: "Dosyayı veren okuyucuyu seçin.",
+          render: () =>
+            readers.length === 0 ? (
+              <Alert
+                tone="info"
+                title="Dosya veren okuyucu yok."
+                action={
+                  <Button
+                    variant={UIVariant.SECONDARY}
+                    onClick={() =>
+                      navigation.navigate({
+                        view: "settings",
+                        section: "readers",
+                      })
+                    }
+                  >
+                    Okuyucu ekle
+                  </Button>
+                }
+              >
+                Kart ya da QR terminalinizi Ayarlar › Okuyucular&apos;dan
+                ekleyin.
+              </Alert>
+            ) : (
+              <div
+                className="workforce-stack"
+                role="radiogroup"
+                aria-label="Okuyucu"
+              >
+                {readers.map(({ id, kind, lastPassAt, name }) => (
+                  <Radio
+                    key={id}
+                    name="reader"
+                    label={name}
+                    hint={`${KIND_TEXT[kind]} · ${
+                      lastPassAt === null
+                        ? "henüz okuma alınmadı"
+                        : `son okuma ${formatDateTime(lastPassAt)}`
+                    }`}
+                    checked={id === reader}
+                    onChange={() => {
+                      setReader(id);
+                      setFile(null);
+                      setCount(null);
+                    }}
+                  />
+                ))}
+              </div>
+            ),
+          validate: () => (reader === null ? "Bir okuyucu seçin." : null),
+        },
+        {
+          id: "file",
+          label: "Dosya",
+          description:
+            "Terminalin programından dışa aktardığınız dosyayı seçin (TXT, CSV, DAT, Excel).",
+          render: () => (
+            <FileStep
+              file={file}
+              mapping={mapping}
+              isPicking={isPicking}
+              onPick={() => void pick()}
+              onMapping={(next) => {
+                setMapping(next);
+                setCount(null);
+              }}
+            />
+          ),
+          validate: async () => {
+            if (file === null) return "Okuyucunun dosyasını seçin.";
+            if (file.isTaken) return "Bu dosya daha önce alınmış.";
+            try {
+              setCount(await call<PunchCount>("punches.import.preview", input));
+              return null;
+            } catch (error) {
+              return sayFailure(error);
+            }
+          },
+        },
+        {
+          id: "preview",
+          label: "Önizleme",
+          description: "Henüz hiçbir şey yazılmadı.",
+          render: () => (count === null ? null : <PreviewStep count={count} />),
+          validate: () =>
+            count === null || count.added + count.duplicates === 0
+              ? "Dosyada alınacak okuma yok."
+              : null,
+        },
+      ]}
+    />
+  );
+};
+
+const FileStep = ({
+  file,
+  isPicking,
+  mapping,
+  onMapping,
+  onPick,
+}: {
+  readonly file: OpenedFile | null;
+  readonly mapping: Mapping;
+  readonly isPicking: boolean;
+  readonly onPick: () => void;
+  readonly onMapping: (mapping: Mapping) => void;
+}): ReactElement => (
+  <div className="workforce-stack">
+    <div className="workforce-line">
+      <Button
+        variant={UIVariant.SECONDARY}
+        isLoading={isPicking}
+        onClick={onPick}
+      >
+        {file === null ? "Dosya seç" : "Başka dosya seç"}
+      </Button>
+      {file !== null && (
+        <span>{`${file.fileName} · ${String(file.rows)} satır`}</span>
+      )}
+    </div>
+    {file?.isTaken === true && (
+      <Alert tone="warning">
+        Bu dosya daha önce alınmış; okumaları kayıtlarda.
+      </Alert>
+    )}
+    {file !== null && (
+      <>
+        <FormGrid>
+          {COLUMNS.map(({ isRequired, key, label }) => (
+            <ChoiceField
+              key={key}
+              label={label}
+              span={3}
+              isRequired={isRequired}
+              options={[
+                ...(isRequired ? [] : [{ value: NONE, label: "Yok" }]),
+                ...file.headers.map((header, index) => ({
+                  value: String(index),
+                  label: header === "" ? `${String(index + 1)}. sütun` : header,
+                })),
+              ]}
+              value={
+                mapping[key] == null
+                  ? isRequired
+                    ? null
+                    : NONE
+                  : String(mapping[key])
+              }
+              onChange={(next) =>
+                onMapping({
+                  ...mapping,
+                  [key]: next === NONE ? null : Number(next),
+                })
+              }
+            />
+          ))}
+        </FormGrid>
+        <DataTable<readonly string[]>
+          label="Dosyanın ilk satırları"
+          density="compact"
+          rows={file.sample}
+          getRowKey={(_row, index) => String(index)}
+          emptyMessage="Dosyada satır yok."
+          columns={file.headers.map((header, index) => ({
+            key: String(index),
+            label: header === "" ? `${String(index + 1)}. sütun` : header,
+            render: (row) => row[index] ?? "",
+          }))}
+        />
+      </>
+    )}
+  </div>
+);
+
+const PreviewStep = ({
+  count,
+}: {
+  readonly count: PunchCount;
+}): ReactElement => (
+  <div className="workforce-stack">
+    <FormGrid>
+      <Fact label="Dosyadaki satır" span={3}>
+        {String(count.rows)}
+      </Fact>
+      <Fact label="Alınacak okuma" span={3}>
+        {String(count.added)}
+      </Fact>
+      <Fact label="Daha önce alınmış" span={3}>
+        {String(count.duplicates)}
+      </Fact>
+      <Fact label="Okunamayan satır" span={3}>
+        {String(count.errorCount)}
+      </Fact>
+    </FormGrid>
+    {count.closed > 0 && (
+      <Alert tone="warning">
+        {`${String(count.closed)} okuma puantajı onaylı bir aya ait; alınmayacak.`}
+      </Alert>
+    )}
+    {count.unknownCodes.length > 0 && (
+      <ContentCard title="Tanınmayan kartlar">
+        <p>
+          Bu okumalar da alınır; kartı bir personele bağlayınca onun gününe
+          geçer.
+        </p>
+        <DataTable<PunchCount["unknownCodes"][number]>
+          label="Tanınmayan kartlar"
+          density="compact"
+          rows={count.unknownCodes.slice(0, 20)}
+          getRowKey={({ code }) => code}
+          columns={[
+            { key: "code", label: "Kart no", render: ({ code }) => code },
+            {
+              key: "count",
+              label: "Okuma",
+              isNumeric: true,
+              render: (row) => String(row.count),
+            },
+          ]}
+        />
+      </ContentCard>
+    )}
+    {count.errors.length > 0 && (
+      <ContentCard title="Okunamayan satırlar">
+        <DataTable<PunchCount["errors"][number]>
+          label="Okunamayan satırlar"
+          density="compact"
+          rows={count.errors.slice(0, 20)}
+          getRowKey={({ row }) => String(row)}
+          columns={[
+            {
+              key: "row",
+              label: "Satır",
+              isNumeric: true,
+              render: ({ row }) => String(row),
+            },
+            { key: "message", label: "Neden", render: (row) => row.message },
+          ]}
+        />
+      </ContentCard>
+    )}
+  </div>
+);
+
+export { PunchImportPage };

@@ -20,9 +20,6 @@ import type { WorkforceWorld } from "../world";
 import { STAFF_COLUMNS, STAFF_JOIN } from "./shifts";
 import { needStaff } from "./staff";
 
-/** The record type a signed notice is attached to. */
-const NOTICE_ENTITY = "workforce.notice";
-
 const noticeRecord = (world: WorkforceWorld): RecordService =>
   tableRecord(world.data, {
     table: "notice",
@@ -235,4 +232,4 @@ const consentModule = (world: WorkforceWorld): OperationTable => {
   };
 };
 
-export { consentModule, NOTICE_ENTITY, oldMonths };
+export { consentModule, oldMonths };

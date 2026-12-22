@@ -1,0 +1,931 @@
+import { todayIso } from "@handijitcom/app-kit";
+import {
+  ContentCard,
+  RecordPage,
+  TableCard,
+  useNavigation,
+  WriteButton,
+} from "@handijitcom/app-kit/react";
+import {
+  ProgramRecordDialog,
+  useEngine,
+  useLoad,
+} from "@handijitcom/app-kit/program-react";
+import {
+  CREDENTIAL_STATES,
+  durationText,
+  ENTITLEMENT_SOURCES,
+  NOTICE_ENTITY,
+  periodDays,
+  periodOf,
+} from "@handijitcom/engine-workforce-and-hr";
+import {
+  Alert,
+  Button,
+  DataTable,
+  DateField,
+  Drawer,
+  FormGrid,
+  StatusBadge,
+  UISize,
+  UIVariant,
+} from "@handijitcom/ui";
+import type { ReactElement } from "react";
+import { useState } from "react";
+
+import type {
+  Balance,
+  CardRow,
+  LeaveRow,
+  Limit,
+  PunchRow,
+  StaffMonth,
+  StaffRow,
+} from "../answers";
+import { AskFirst } from "../dialogs/action";
+import { LeaveDialog } from "../dialogs/leave";
+import { AssignDialog } from "../dialogs/schedules";
+import {
+  CardDialog,
+  EmploymentDialog,
+  NoticeDialog,
+  ReplaceCardDialog,
+} from "../dialogs/staff";
+import {
+  dayText,
+  Fact,
+  labelIn,
+  LIST_LIMIT,
+  minutesText,
+  monthText,
+  useRun,
+} from "../kit";
+import type { Page } from "../kit";
+import {
+  DayDrawer,
+  PUNCH_SOURCES,
+  PUNCH_STATES,
+  punchNote,
+} from "../parts/day-drawer";
+import { Files } from "../parts/files";
+import { LeaveDrawer, leaveLength } from "../parts/leave-drawer";
+import { MonthCalendar } from "../parts/month-calendar";
+import type { Route, StaffPageTab } from "../routes";
+
+const CARD_FIELDS = [
+  "name",
+  "code",
+  "tckn",
+  "birth_date",
+  "department",
+  "title",
+  "phone",
+] as const;
+const TERM_FIELDS = [
+  "hired_on",
+  "weekly_hours",
+  "leave_seniority_from",
+  "night_consent",
+  "note",
+] as const;
+const CARD_TONES = {
+  active: "success",
+  lost: "danger",
+  passive: "neutral",
+} as const;
+
+type NoticeRow = {
+  readonly id: string;
+  readonly version: number;
+  readonly given_on: string;
+  readonly note: string | null;
+};
+type EntitlementRow = {
+  readonly id: string;
+  readonly version: number;
+  readonly accrued_on: string;
+  readonly days: number;
+  readonly source: string;
+  readonly note: string | null;
+};
+
+type Plain =
+  | "edit"
+  | "terms"
+  | "card"
+  | "leave"
+  | "notice"
+  | "schedule"
+  | "leaving"
+  | "returning"
+  | "remove"
+  | "right";
+type Dialog =
+  | { readonly kind: Plain }
+  | { readonly kind: "replace" | "stop"; readonly card: CardRow }
+  | { readonly kind: "notice-files"; readonly notice: NoticeRow };
+
+/** What a limit says of a person, in a sentence. */
+const limitText = ({ kind, limitMin, minutes, on }: Limit): string => {
+  const worked = durationText(minutes);
+  switch (kind) {
+    case "week":
+      return `${dayText(on)} haftasında ${worked} çalıştı; haftalık sınır ${durationText(limitMin)}.`;
+    case "night":
+      return `${dayText(on)} gecesi ${worked} çalıştı; gece sınırı 7,5 saat.`;
+    case "overtime_over":
+      return `Yıl içindeki fazla çalışması ${worked}; yıllık 270 saat sınırı aşıldı.`;
+    case "overtime_near":
+      return `Yıl içindeki fazla çalışması ${worked}; yıllık 270 saat sınırına yaklaştı.`;
+  }
+};
+
+/** Personel: the card, the month, the readings, the leaves, the cards and the privacy records. */
+const StaffPage = ({
+  id,
+  tab = "summary",
+}: {
+  readonly id: string;
+  readonly tab?: StaffPageTab;
+}): ReactElement => {
+  const { call, print, term } = useEngine();
+  const { run } = useRun();
+  const navigation = useNavigation<Route>();
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [round, setRound] = useState(0);
+  const load = useLoad(async () => {
+    const [person, cards, balance, notices, limits] = await Promise.all([
+      call<StaffRow>("staff.employee:get", id),
+      call<Page<CardRow>>("staff.credential:list", {
+        filters: { staff: [id] },
+        limit: LIST_LIMIT,
+      }),
+      call<Balance | null>("leave.balance", { staff: id }),
+      call<Page<NoticeRow>>("consent.notice:list", {
+        filters: { staff: [id] },
+        limit: LIST_LIMIT,
+      }),
+      call<readonly Limit[]>("attendance.limits", {
+        day: todayIso(),
+        staff: id,
+      }),
+    ]);
+    return {
+      person,
+      cards: cards.rows,
+      balance,
+      notices: notices.rows,
+      limits,
+    };
+  }, [id, round]);
+  const { data } = load;
+  const person = data?.person;
+  const cards = data?.cards ?? [];
+  const active = cards.filter(({ state }) => state === "active");
+  const hasQr = active.some(({ kind }) => kind === "qr");
+  const ask = (kind: Plain) => (): void => setDialog({ kind });
+  const close = (): void => setDialog(null);
+  const changed = (): void => {
+    close();
+    setRound((value) => value + 1);
+  };
+  const month = periodOf(todayIso());
+  const printQr = {
+    label: "QR kartı yazdır",
+    onClick: () => void print({ output: "qr-card", record: id }),
+  };
+  return (
+    <>
+      <RecordPage
+        title={person?.name ?? term("staff")}
+        {...(person === undefined
+          ? {}
+          : {
+              status: person.active
+                ? { label: "Çalışıyor", tone: "success" as const }
+                : { label: "Ayrıldı", tone: "neutral" as const },
+              meta: [
+                `Sicil ${person.code}`,
+                person.department_name,
+                person.title,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+            })}
+        back={{
+          label: term("staff.plural"),
+          onClick: () => navigation.navigate({ view: "staff-list" }),
+        }}
+        {...(person === undefined
+          ? {}
+          : {
+              nextStep: !person.active
+                ? {
+                    label: "Yeniden işe al",
+                    isWrite: true,
+                    onClick: ask("returning"),
+                  }
+                : active.length === 0
+                  ? { label: "Kart ver", isWrite: true, onClick: ask("card") }
+                  : hasQr
+                    ? printQr
+                    : {
+                        label: "İzin yaz",
+                        isWrite: true,
+                        onClick: ask("leave"),
+                      },
+            })}
+        secondaryActions={
+          person?.active === true && data?.notices.length === 0
+            ? [
+                {
+                  id: "notice",
+                  label: "Aydınlatma ver",
+                  isWrite: true,
+                  onSelect: ask("notice"),
+                },
+              ]
+            : []
+        }
+        actions={[
+          {
+            id: "edit",
+            label: "Bilgileri düzenle",
+            isWrite: true,
+            onSelect: ask("edit"),
+          },
+          {
+            id: "terms",
+            label: "Çalışma koşullarını düzenle",
+            isWrite: true,
+            onSelect: ask("terms"),
+          },
+          {
+            id: "schedule",
+            label: "Çalışma düzeni ver",
+            isWrite: true,
+            onSelect: ask("schedule"),
+          },
+          {
+            id: "leave",
+            label: "İzin yaz",
+            isWrite: true,
+            onSelect: ask("leave"),
+          },
+          {
+            id: "print",
+            label: "Aylık dökümü yazdır",
+            onSelect: () =>
+              void print({
+                output: "staff-month",
+                record: id,
+                params: { period: month },
+              }),
+          },
+          ...(person?.active === true
+            ? [
+                {
+                  id: "leaving",
+                  label: "İşten çıkış",
+                  isWrite: true,
+                  onSelect: ask("leaving"),
+                },
+              ]
+            : []),
+          {
+            id: "remove",
+            label: "Sil",
+            isDanger: true,
+            isWrite: true,
+            onSelect: ask("remove"),
+          },
+        ]}
+        activeTabId={tab}
+        onTabChange={(next) =>
+          navigation.replace({ view: "staff", id, tab: next as StaffPageTab })
+        }
+        isLoading={load.isLoading && data === null}
+        error={load.error}
+        onRetry={load.reload}
+        testId="staff"
+        tabs={[
+          {
+            id: "summary",
+            label: "Özet",
+            frame: "cards",
+            content:
+              data === null ? null : (
+                <SummaryTab
+                  person={data.person}
+                  balance={data.balance}
+                  limits={data.limits}
+                />
+              ),
+          },
+          {
+            id: "calendar",
+            label: "Aylık takvim",
+            frame: "cards",
+            content: <CalendarTab staff={id} round={round} />,
+          },
+          {
+            id: "punches",
+            label: "Okumalar",
+            frame: "cards",
+            content: <PunchesTab staff={id} round={round} />,
+          },
+          {
+            id: "leaves",
+            label: "İzinler",
+            frame: "cards",
+            content: (
+              <LeavesTab
+                staff={id}
+                round={round}
+                balance={data?.balance ?? null}
+                onAdd={ask("leave")}
+                onAddRight={ask("right")}
+                onChanged={changed}
+              />
+            ),
+          },
+          {
+            id: "cards",
+            label: "Kart ve QR",
+            frame: "cards",
+            content: (
+              <TableCard
+                title="Kart ve QR"
+                toolbar={
+                  <WriteButton
+                    variant={UIVariant.SECONDARY}
+                    size={UISize.SMALL}
+                    onClick={ask("card")}
+                  >
+                    Kart ver
+                  </WriteButton>
+                }
+              >
+                <DataTable<CardRow>
+                  label="Kart ve QR"
+                  rows={cards}
+                  getRowKey={(card) => card.id}
+                  emptyMessage="Henüz kartı ya da QR kodu yok."
+                  columns={[
+                    {
+                      key: "kind",
+                      label: "Tür",
+                      render: ({ kind }) => (kind === "qr" ? "QR" : "Kart"),
+                    },
+                    { key: "code", label: "No", render: ({ code }) => code },
+                    {
+                      key: "state",
+                      label: "Durum",
+                      render: ({ state }) => (
+                        <StatusBadge tone={CARD_TONES[state]}>
+                          {labelIn(CREDENTIAL_STATES, state)}
+                        </StatusBadge>
+                      ),
+                    },
+                    {
+                      key: "actions",
+                      srLabel: "İşlemler",
+                      isPrintHidden: true,
+                      render: (card) =>
+                        card.state === "active" ? (
+                          <div className="workforce-line">
+                            {card.kind === "qr" && (
+                              <Button
+                                variant={UIVariant.GHOST}
+                                size={UISize.XSMALL}
+                                onClick={printQr.onClick}
+                              >
+                                Yazdır
+                              </Button>
+                            )}
+                            <WriteButton
+                              variant={UIVariant.GHOST}
+                              size={UISize.XSMALL}
+                              onClick={() =>
+                                setDialog({ kind: "replace", card })
+                              }
+                            >
+                              Yenile
+                            </WriteButton>
+                            <WriteButton
+                              variant={UIVariant.GHOST}
+                              size={UISize.XSMALL}
+                              onClick={() => setDialog({ kind: "stop", card })}
+                            >
+                              Pasif yap
+                            </WriteButton>
+                          </div>
+                        ) : null,
+                    },
+                  ]}
+                />
+              </TableCard>
+            ),
+          },
+          {
+            id: "privacy",
+            label: "KVKK",
+            frame: "cards",
+            content: (
+              <TableCard
+                title="Aydınlatma kayıtları"
+                toolbar={
+                  <WriteButton
+                    variant={UIVariant.SECONDARY}
+                    size={UISize.SMALL}
+                    onClick={ask("notice")}
+                  >
+                    Aydınlatma ver
+                  </WriteButton>
+                }
+                footer="Mesai takibinde yalnız kart, QR ve elle kayıt kullanılır."
+              >
+                <DataTable<NoticeRow>
+                  label="Aydınlatma kayıtları"
+                  rows={data?.notices ?? []}
+                  getRowKey={(notice) => notice.id}
+                  emptyMessage="Aydınlatma metni henüz verilmedi."
+                  onRowActivate={(notice) =>
+                    setDialog({ kind: "notice-files", notice })
+                  }
+                  columns={[
+                    {
+                      key: "given",
+                      label: "Verildiği gün",
+                      render: (notice) => dayText(notice.given_on),
+                    },
+                    {
+                      key: "note",
+                      label: "Not",
+                      render: ({ note }) => note ?? "–",
+                    },
+                  ]}
+                />
+              </TableCard>
+            ),
+          },
+        ]}
+      />
+      {person === undefined || dialog === null ? null : (
+        <>
+          {(dialog.kind === "edit" || dialog.kind === "terms") && (
+            <ProgramRecordDialog
+              record="employee"
+              row={person}
+              fields={dialog.kind === "edit" ? CARD_FIELDS : TERM_FIELDS}
+              title={
+                dialog.kind === "edit"
+                  ? "Bilgileri düzenle"
+                  : "Çalışma koşulları"
+              }
+              onClose={close}
+              onSaved={changed}
+            />
+          )}
+          {dialog.kind === "card" && (
+            <CardDialog person={person} onClose={close} onDone={changed} />
+          )}
+          {dialog.kind === "replace" && (
+            <ReplaceCardDialog
+              person={person}
+              card={dialog.card}
+              onClose={close}
+              onDone={changed}
+            />
+          )}
+          {dialog.kind === "stop" && (
+            <AskFirst
+              title="Kart pasif yapılsın mı?"
+              description={`${dialog.card.code} artık geçmez; eski okumaları durur.`}
+              confirmLabel="Pasif yap"
+              onClose={close}
+              onConfirm={async () => {
+                await run(
+                  "staff.credential.stop",
+                  { id: dialog.card.id },
+                  { done: "Kart pasif yapıldı.", onUndone: changed }
+                );
+                changed();
+              }}
+            />
+          )}
+          {dialog.kind === "leave" && (
+            <LeaveDialog person={person} onClose={close} onDone={changed} />
+          )}
+          {dialog.kind === "schedule" && (
+            <AssignDialog people={[person]} onClose={close} onDone={changed} />
+          )}
+          {dialog.kind === "notice" && (
+            <NoticeDialog people={[person]} onClose={close} onDone={changed} />
+          )}
+          {(dialog.kind === "leaving" || dialog.kind === "returning") && (
+            <EmploymentDialog
+              person={person}
+              isLeaving={dialog.kind === "leaving"}
+              onClose={close}
+              onDone={changed}
+            />
+          )}
+          {dialog.kind === "right" && (
+            <ProgramRecordDialog
+              record="entitlement"
+              fields={["accrued_on", "days", "source", "note"]}
+              initial={{
+                staff: id,
+                accrued_on: todayIso(),
+                source: "opening",
+              }}
+              title="İzin hakkı ekle"
+              description="Programdan önceki kalan izni açılış bakiyesi olarak yazın."
+              onClose={close}
+              onSaved={changed}
+            />
+          )}
+          {dialog.kind === "remove" && (
+            <AskFirst
+              title={`${person.name} silinsin mi?`}
+              description="Yalnız yanlış açılan kayıt silinir. İşten ayrılan için İşten çıkış'ı kullanın."
+              confirmLabel="Sil"
+              onClose={close}
+              onConfirm={async () => {
+                await call("staff.employee:remove", {
+                  id,
+                  version: person.version,
+                });
+                navigation.replace({ view: "staff-list" });
+              }}
+            />
+          )}
+          {dialog.kind === "notice-files" && (
+            <Drawer
+              isOpen
+              title="Aydınlatma kaydı"
+              onClose={close}
+              testId="notice-drawer"
+            >
+              <div className="workforce-stack">
+                <FormGrid>
+                  <Fact label="Verildiği gün" span={6}>
+                    {dayText(dialog.notice.given_on)}
+                  </Fact>
+                  <Fact label="Not" span={6}>
+                    {dialog.notice.note}
+                  </Fact>
+                </FormGrid>
+                <Files type={NOTICE_ENTITY} id={dialog.notice.id} />
+              </div>
+            </Drawer>
+          )}
+        </>
+      )}
+    </>
+  );
+};
+
+const SummaryTab = ({
+  balance,
+  limits,
+  person,
+}: {
+  readonly person: StaffRow;
+  readonly balance: Balance | null;
+  readonly limits: readonly Limit[];
+}): ReactElement => (
+  <>
+    {limits.length > 0 && (
+      <Alert tone="warning" title="Çalışma süresi sınırları">
+        {limits.map((limit) => (
+          <div key={`${limit.kind}-${limit.on}`}>{limitText(limit)}</div>
+        ))}
+      </Alert>
+    )}
+    <ContentCard title="Çalışma">
+      <FormGrid>
+        <Fact label="Çalışma düzeni">{person.schedule_name ?? "Yok"}</Fact>
+        <Fact label="Kart / QR">{person.method ?? "Yok"}</Fact>
+        <Fact label="Haftalık çalışma">
+          {`${String(person.weekly_hours)} saat`}
+        </Fact>
+        <Fact label="İşe giriş">{dayText(person.hired_on)}</Fact>
+        <Fact label="Kıdem başlangıcı">
+          {dayText(person.leave_seniority_from ?? person.hired_on)}
+        </Fact>
+        <Fact label="İşten çıkış">{dayText(person.left_on)}</Fact>
+      </FormGrid>
+    </ContentCard>
+    {balance !== null && (
+      <ContentCard title="Yıllık izin">
+        <BalanceFacts balance={balance} />
+      </ContentCard>
+    )}
+    <ContentCard title="Kişi bilgileri">
+      <FormGrid>
+        <Fact label="T.C. kimlik no">{person.tckn}</Fact>
+        <Fact label="Doğum tarihi">{dayText(person.birth_date)}</Fact>
+        <Fact label="Telefon">{person.phone}</Fact>
+        <Fact label="Not" span={12}>
+          {person.note}
+        </Fact>
+      </FormGrid>
+    </ContentCard>
+  </>
+);
+
+const BalanceFacts = ({
+  balance: { left, next, right, used },
+}: {
+  readonly balance: Balance;
+}): ReactElement => (
+  <FormGrid>
+    <Fact label="Hak edilen" span={3}>{`${String(right)} gün`}</Fact>
+    <Fact label="Kullanılan" span={3}>{`${String(used)} gün`}</Fact>
+    <Fact label="Kalan" span={3}>{`${String(left)} gün`}</Fact>
+    <Fact label="Sonraki hak" span={3}>
+      {`${dayText(next.accruedOn)}, ${String(next.days)} gün`}
+    </Fact>
+  </FormGrid>
+);
+
+/** The month a tab shows. */
+const MonthField = ({
+  onChange,
+  value,
+}: {
+  readonly value: string;
+  readonly onChange: (period: string) => void;
+}): ReactElement => (
+  <DateField
+    type="month"
+    size="sm"
+    aria-label="Ay"
+    value={value}
+    onChange={({ target }) => {
+      if (target.value !== "") onChange(target.value);
+    }}
+  />
+);
+
+const CalendarTab = ({
+  round,
+  staff,
+}: {
+  readonly staff: string;
+  readonly round: number;
+}): ReactElement => {
+  const { call } = useEngine();
+  const [period, setPeriod] = useState(periodOf(todayIso()));
+  const [open, setOpen] = useState<string | null>(null);
+  const load = useLoad(
+    () => call<StaffMonth>("attendance.month", { staff, period }),
+    [staff, period, round]
+  );
+  const totals = load.data?.totals;
+  return (
+    <>
+      <ContentCard
+        title={monthText(period)}
+        actions={<MonthField value={period} onChange={setPeriod} />}
+      >
+        {load.error !== null && <Alert tone="danger">{load.error}</Alert>}
+        {load.data?.days.length === 0 && <p>Bu ayda hesaplanmış gün yok.</p>}
+        <MonthCalendar days={load.data?.days ?? []} onOpen={setOpen} />
+      </ContentCard>
+      {totals !== undefined && (
+        <ContentCard title="Ayın toplamı">
+          <FormGrid>
+            <Fact label="Çalıştığı gün" span={3}>
+              {String(totals.workedDays)}
+            </Fact>
+            <Fact label="Çalışma" span={3}>
+              {minutesText(totals.workedMin)}
+            </Fact>
+            <Fact label="Fazla çalışma" span={3}>
+              {minutesText(totals.overtimeMin)}
+            </Fact>
+            <Fact label="Tatilde çalışma" span={3}>
+              {minutesText(totals.holidayWorkMin)}
+            </Fact>
+            <Fact label="Gece" span={3}>
+              {minutesText(totals.nightMin)}
+            </Fact>
+            <Fact label="Geç kalma" span={3}>
+              {minutesText(totals.lateMin)}
+            </Fact>
+            <Fact label="Devamsız gün" span={3}>
+              {String(totals.absent)}
+            </Fact>
+            <Fact label="İzinli gün" span={3}>
+              {String(
+                Object.values(totals.leaves).reduce(
+                  (sum, days) => sum + days,
+                  0
+                )
+              )}
+            </Fact>
+          </FormGrid>
+        </ContentCard>
+      )}
+      {open !== null && (
+        <DayDrawer
+          staff={staff}
+          day={open}
+          hasPersonLink={false}
+          onClose={() => setOpen(null)}
+          onChanged={load.reload}
+        />
+      )}
+    </>
+  );
+};
+
+const PunchesTab = ({
+  round,
+  staff,
+}: {
+  readonly staff: string;
+  readonly round: number;
+}): ReactElement => {
+  const { call } = useEngine();
+  const [period, setPeriod] = useState(periodOf(todayIso()));
+  const load = useLoad(
+    () =>
+      call<readonly PunchRow[]>("punches.list", {
+        staff,
+        ...periodDays(period),
+      }),
+    [staff, period, round]
+  );
+  return (
+    <TableCard
+      title={`Okumalar · ${monthText(period)}`}
+      toolbar={<MonthField value={period} onChange={setPeriod} />}
+      footer={`${String(load.data?.length ?? 0)} okuma`}
+    >
+      <DataTable<PunchRow>
+        label="Okumalar"
+        density="compact"
+        rows={load.data ?? []}
+        getRowKey={(punch) => punch.id}
+        isLoading={load.isLoading && load.data === null}
+        error={load.error}
+        emptyMessage="Bu ayın okuması yok."
+        columns={[
+          { key: "day", label: "Gün", render: ({ day }) => dayText(day) },
+          { key: "time", label: "Saat", render: ({ time }) => time },
+          {
+            key: "way",
+            label: "Yön",
+            render: ({ way }) => (way === "in" ? "Giriş" : "Çıkış"),
+          },
+          {
+            key: "reader",
+            label: "Okuyucu",
+            render: ({ reader, source }) =>
+              source === "manual" ? PUNCH_SOURCES.manual : reader,
+          },
+          {
+            key: "state",
+            label: "Durum",
+            render: ({ state }) => (
+              <StatusBadge tone={PUNCH_STATES[state].tone}>
+                {PUNCH_STATES[state].label}
+              </StatusBadge>
+            ),
+          },
+          { key: "note", label: "Neden", render: punchNote },
+        ]}
+      />
+    </TableCard>
+  );
+};
+
+const LeavesTab = ({
+  balance,
+  onAdd,
+  onAddRight,
+  onChanged,
+  round,
+  staff,
+}: {
+  readonly staff: string;
+  readonly round: number;
+  readonly balance: Balance | null;
+  readonly onAdd: () => void;
+  readonly onAddRight: () => void;
+  readonly onChanged: () => void;
+}): ReactElement => {
+  const { call } = useEngine();
+  const [open, setOpen] = useState<string | null>(null);
+  const load = useLoad(async () => {
+    const query = { filters: { staff: [staff] }, limit: LIST_LIMIT };
+    const [leaves, rights] = await Promise.all([
+      call<Page<LeaveRow>>("leave.leave:list", query),
+      call<Page<EntitlementRow>>("leave.entitlement:list", query),
+    ]);
+    return { leaves: leaves.rows, rights: rights.rows };
+  }, [staff, round]);
+  return (
+    <>
+      {balance !== null && (
+        <ContentCard title="Yıllık izin">
+          <BalanceFacts balance={balance} />
+        </ContentCard>
+      )}
+      <TableCard
+        title="İzinler"
+        toolbar={
+          <WriteButton
+            variant={UIVariant.SECONDARY}
+            size={UISize.SMALL}
+            onClick={onAdd}
+          >
+            İzin yaz
+          </WriteButton>
+        }
+      >
+        <DataTable<LeaveRow>
+          label="İzinler"
+          rows={load.data?.leaves ?? []}
+          getRowKey={({ id }) => id}
+          error={load.error}
+          emptyMessage="Henüz izin yazılmadı."
+          onRowActivate={({ id }) => setOpen(id)}
+          columns={[
+            {
+              key: "type",
+              label: "İzin türü",
+              render: (row) => row.type_name,
+            },
+            {
+              key: "from",
+              label: "Başlangıç",
+              render: (row) => dayText(row.starts_on),
+            },
+            {
+              key: "to",
+              label: "Bitiş",
+              render: (row) => dayText(row.ends_on),
+            },
+            { key: "length", label: "Süre", render: leaveLength },
+          ]}
+        />
+      </TableCard>
+      <TableCard
+        title="Yıllık izin hakları"
+        toolbar={
+          <WriteButton
+            variant={UIVariant.SECONDARY}
+            size={UISize.SMALL}
+            onClick={onAddRight}
+          >
+            Hak ekle
+          </WriteButton>
+        }
+        footer="Yasal hakkı program her yıl kendisi yazar; farkı elle bir satırla düzeltin."
+      >
+        <DataTable<EntitlementRow>
+          label="Yıllık izin hakları"
+          rows={load.data?.rights ?? []}
+          getRowKey={({ id }) => id}
+          emptyMessage="Henüz izin hakkı yok."
+          columns={[
+            {
+              key: "on",
+              label: "Hak günü",
+              render: (row) => dayText(row.accrued_on),
+            },
+            {
+              key: "days",
+              label: "Gün",
+              isNumeric: true,
+              render: ({ days }) => String(days),
+            },
+            {
+              key: "source",
+              label: "Kaynak",
+              render: ({ source }) => labelIn(ENTITLEMENT_SOURCES, source),
+            },
+            { key: "note", label: "Not", render: ({ note }) => note ?? "–" },
+          ]}
+        />
+      </TableCard>
+      {open !== null && (
+        <LeaveDrawer
+          id={open}
+          onClose={() => setOpen(null)}
+          onChanged={() => {
+            load.reload();
+            onChanged();
+          }}
+        />
+      )}
+    </>
+  );
+};
+
+export { StaffPage };

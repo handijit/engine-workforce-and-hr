@@ -16,6 +16,7 @@ import {
   dueRights,
   ENTITLEMENT,
   LEAVE,
+  LEAVE_ENTITY,
   LEAVE_TYPE,
   nextRight,
   READY_LEAVE_TYPES,
@@ -33,9 +34,6 @@ import { WORKFORCE_TABLE } from "../schema";
 import { tableRecord } from "../table-record";
 import type { WorkforceWorld } from "../world";
 import { requireFreeCode, STAFF_COLUMNS, STAFF_JOIN } from "./shifts";
-
-/** The record type a leave's document is attached to. */
-const LEAVE_ENTITY = "workforce.leave";
 
 const leaveTypeRecord = (world: WorkforceWorld): RecordService =>
   tableRecord(world.data, {
@@ -450,4 +448,4 @@ const leaveModule = (world: WorkforceWorld): OperationTable => {
 };
 
 export type { LeaveBalance };
-export { accrueRights, LEAVE_ENTITY, leaveModule, readBalance };
+export { accrueRights, leaveModule, readBalance };

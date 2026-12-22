@@ -5,3 +5,194 @@
 @import "@handijitcom/app-kit/program.css";
 @import "@handijitcom/ui/calendar.css";
 @import "@handijitcom/report/styles.css";
+@import "@handijitcom/domain-attachment/styles.css";
+
+/* The parts of a page or a drawer, one under the other. */
+.workforce-stack {
+  display: grid;
+  gap: var(--hd-space-4);
+  align-content: start;
+  min-width: 0;
+}
+
+/* Controls side by side: a page's day and department, a row's own actions. */
+.workforce-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+
+/* The buttons at the end of a drawer or a form. */
+.workforce-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--hd-space-2);
+}
+
+.workforce-checks {
+  display: grid;
+  gap: var(--hd-space-2);
+  grid-column: 1 / -1;
+}
+
+.workforce-heading {
+  margin: var(--hd-space-3) 0 0;
+  font-size: var(--hd-type-h4-size);
+  line-height: var(--hd-type-h4-line-height);
+  font-weight: var(--hd-type-h4-weight);
+}
+
+.workforce-hint {
+  margin: 0;
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-small-size);
+  line-height: var(--hd-type-small-line-height);
+}
+
+/* A folder's path breaks where it must. */
+.workforce-path {
+  overflow-wrap: anywhere;
+}
+
+/* The month's table fills the page and scrolls in itself. */
+.workforce-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-3);
+  height: 100%;
+  min-height: 0;
+}
+
+/* A person's month: seven columns, a day a button. */
+.workforce-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--hd-space-2);
+}
+
+.workforce-month__head {
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-small-size);
+  font-weight: var(--hd-font-weight-medium);
+  text-align: center;
+}
+
+.workforce-month__day {
+  display: grid;
+  gap: var(--hd-space-1);
+  justify-items: start;
+  align-content: start;
+  min-height: calc(var(--hd-space-10) * 2);
+  min-width: 0;
+  padding: var(--hd-space-2);
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-md);
+  background: var(--hd-bg-surface);
+  color: var(--hd-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.workforce-month__day:hover {
+  background: var(--hd-bg-inset);
+}
+
+.workforce-month__day:focus-visible {
+  outline: 2px solid var(--hd-focus);
+  outline-offset: 2px;
+}
+
+.workforce-month__number {
+  font-weight: var(--hd-font-weight-semibold);
+}
+
+.workforce-month__times {
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-small-size);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The entry screen: read from a few steps away, so everything on it is large. */
+.workforce-entry {
+  box-sizing: border-box;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  margin: 0;
+  padding: var(--hd-space-8);
+  border: 0;
+  background: var(--hd-bg-page);
+  color: var(--hd-text);
+  text-align: center;
+}
+
+.workforce-entry[open] {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  justify-items: center;
+  gap: var(--hd-space-4);
+}
+
+.workforce-entry p {
+  margin: 0;
+}
+
+.workforce-entry__date {
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-h2-size);
+}
+
+.workforce-entry__clock {
+  font-family: var(--hd-font-display);
+  font-size: clamp(5rem, 18vh, 12rem);
+  font-weight: var(--hd-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.workforce-entry__last {
+  display: grid;
+  align-content: center;
+  gap: var(--hd-space-3);
+  box-sizing: border-box;
+  width: min(100%, 60rem);
+  padding: var(--hd-space-6);
+  border: 2px solid var(--hd-border);
+  border-radius: var(--hd-radius-lg);
+  background: var(--hd-bg-surface);
+}
+
+.workforce-entry__last[data-tone="in"],
+.workforce-entry__last[data-tone="out"] {
+  border-color: var(--hd-success-line);
+  background: var(--hd-success-bg);
+  color: var(--hd-success-fg);
+}
+
+.workforce-entry__last[data-tone="refused"] {
+  border-color: var(--hd-danger-line);
+  background: var(--hd-danger-bg);
+  color: var(--hd-danger-fg);
+}
+
+.workforce-entry__name {
+  font-size: clamp(2.5rem, 8vh, 5rem);
+  font-weight: var(--hd-font-weight-semibold);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.workforce-entry__way {
+  font-size: clamp(1.5rem, 4vh, 2.5rem);
+}
+
+.workforce-entry__box {
+  display: grid;
+  gap: var(--hd-space-2);
+  width: min(100%, 24rem);
+  color: var(--hd-text-2);
+}

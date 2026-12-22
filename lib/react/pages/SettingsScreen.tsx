@@ -7,17 +7,20 @@ import {
   LicenseSettingsSection,
   SampleSettings,
   useCompanySettings,
-  useMessageTextSettings,
 } from "@handijitcom/app-kit/program-react";
 import { SettingsPage, useNavigation } from "@handijitcom/app-kit/react";
-import {
-  ALL_RECORDS,
-  isImported,
-  MESSAGE_TEXTS,
-} from "@handijitcom/engine-workforce-and-hr";
+import { ALL_RECORDS, isImported } from "@handijitcom/engine-workforce-and-hr";
 import type { FC } from "react";
 
 import type { Route, SettingsSection } from "../routes";
+import {
+  DepartmentSettings,
+  LeaveTypeSettings,
+  ReaderSettings,
+  ShiftSettings,
+  usePrivacySettings,
+  useRuleSettings,
+} from "./settings-sections";
 
 type SettingsScreenProps = {
   readonly bridge: ProgramBridge;
@@ -33,20 +36,44 @@ const SettingsScreen: FC<SettingsScreenProps> = ({
 }) => {
   const navigation = useNavigation<Route>();
   const company = useCompanySettings();
-  const messages = useMessageTextSettings({ texts: MESSAGE_TEXTS });
+  const rules = useRuleSettings();
+  const privacy = usePrivacySettings();
   return (
     <SettingsPage<SettingsSection>
       sections={[
         { id: "company", label: "Firma", ...company },
-        ...(MESSAGE_TEXTS.length === 0
-          ? []
-          : [
-              {
-                id: "messages" as const,
-                label: "Mesaj metinleri",
-                ...messages,
-              },
-            ]),
+        {
+          id: "readers",
+          label: "Okuma yöntemleri ve okuyucular",
+          description:
+            "Terminalin dosyasını siz alırsınız ya da program klasörü izler; giriş ekranı bu bilgisayardır.",
+          content: <ReaderSettings />,
+        },
+        {
+          id: "shifts",
+          label: "Vardiya türleri",
+          description: "Çalışma saatleri, mola ve toleranslar.",
+          content: <ShiftSettings />,
+        },
+        {
+          id: "leave-types",
+          label: "İzin türleri ve puantaj kodları",
+          description: "Puantajda izin gününe yazılan harf buradan gelir.",
+          content: <LeaveTypeSettings />,
+        },
+        {
+          id: "departments",
+          label: "Departmanlar",
+          content: <DepartmentSettings />,
+        },
+        { id: "rules", label: "Hesap kuralları", ...rules },
+        {
+          id: "privacy",
+          label: "KVKK",
+          description:
+            "Aydınlatma kayıtları, okumaları saklama süresi ve imha.",
+          ...privacy,
+        },
         {
           id: "import",
           label: HAS_IMPORT ? "İçe ve dışa aktarma" : "Dışa aktarma",

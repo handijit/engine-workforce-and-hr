@@ -3,6 +3,10 @@ import { defineRecord } from "@handijitcom/engine-kit";
 
 import { DAY_CODES } from "../rules/day";
 
+/** What a leave's and a notice's files are kept under. */
+const LEAVE_ENTITY = "workforce.leave";
+const NOTICE_ENTITY = "workforce.notice";
+
 const LEAVE_UNITS = Object.freeze([
   { value: "day", label: "Gün" },
   { value: "hour", label: "Saat" },
@@ -255,7 +259,9 @@ export {
   ENTITLEMENT,
   ENTITLEMENT_SOURCES,
   LEAVE,
+  LEAVE_ENTITY,
   LEAVE_TYPE,
   LEAVE_UNITS,
   NOTICE,
+  NOTICE_ENTITY,
 };

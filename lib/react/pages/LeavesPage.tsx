@@ -1,0 +1,289 @@
+import { todayIso } from "@handijitcom/app-kit";
+import { ListPage, useNavigation } from "@handijitcom/app-kit/react";
+import {
+  loadTiles,
+  useEngine,
+  useLoad,
+} from "@handijitcom/app-kit/program-react";
+import {
+  periodDays,
+  periodOf,
+  shiftDay,
+} from "@handijitcom/engine-workforce-and-hr";
+import { DataTable, Select, StatusBadge } from "@handijitcom/ui";
+import type { ReactElement } from "react";
+import { useState } from "react";
+
+import type { BalanceRow, LeaveRow } from "../answers";
+import { LeaveDialog } from "../dialogs/leave";
+import { DepartmentSelect } from "../fields";
+import {
+  countText,
+  dayText,
+  LIST_LIMIT,
+  useNamed,
+  useNew,
+  useSettled,
+} from "../kit";
+import type { Named, Page } from "../kit";
+import { LeaveDrawer, leaveLength } from "../parts/leave-drawer";
+import type { LeavesTab, Route } from "../routes";
+
+const TABS = [
+  { id: "month", label: "Bu ay" },
+  { id: "next", label: "Gelecek" },
+  { id: "balances", label: "Bakiyeler" },
+  { id: "all", label: "Tümü" },
+] as const satisfies readonly {
+  readonly id: LeavesTab;
+  readonly label: string;
+}[];
+
+const EMPTY: Readonly<Record<LeavesTab, string>> = {
+  month: "Bu ay izinli yok.",
+  next: "Gelecek aylara yazılmış izin yok.",
+  balances: "Henüz personel yok.",
+  all: "Henüz izin yok.",
+};
+
+const EVERY = "every";
+const LAST_DAY = "9999-12-31";
+
+/** The days a tab's leaves touch; none is every leave. */
+const rangeOf = (tab: LeavesTab): Readonly<Record<string, unknown>> => {
+  const month = periodDays(periodOf(todayIso()));
+  if (tab === "month") return { range: month };
+  return tab === "next"
+    ? { range: { from: shiftDay(month.to, 1), to: LAST_DAY } }
+    : {};
+};
+
+/** İzinler: who is away and when, and what is left to everybody. */
+const LeavesPage = ({
+  tab = "month",
+}: {
+  readonly tab?: LeavesTab;
+}): ReactElement => {
+  const { call } = useEngine();
+  const navigation = useNavigation<Route>();
+  const types = useNamed("leave.type");
+  const [search, setSearch] = useState("");
+  const settled = useSettled(search.trim());
+  const [type, setType] = useState<string | null>(null);
+  const [department, setDepartment] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [writing, setWriting] = useState<Named | "anybody" | null>(null);
+  const isBalances = tab === "balances";
+  const listOf = (
+    id: LeavesTab,
+    input: Readonly<Record<string, unknown>>
+  ): Promise<Page<unknown>> =>
+    id === "balances"
+      ? call("leave.balances", { ...input, department })
+      : call("leave.leave:list", {
+          ...input,
+          filters: {
+            ...rangeOf(id),
+            ...(type === null ? {} : { type: [type] }),
+          },
+        });
+  const page = useLoad(
+    () =>
+      listOf(tab, {
+        ...(settled === "" ? {} : { search: settled }),
+        limit: LIST_LIMIT,
+      }),
+    [tab, settled, type, department]
+  );
+  const counts = useLoad(
+    () =>
+      loadTiles(
+        Object.fromEntries(
+          TABS.map(({ id }) => [
+            id,
+            async () => (await listOf(id, { limit: 1 })).total,
+          ])
+        ) as Record<LeavesTab, () => Promise<number>>
+      ),
+    [type, department]
+  );
+  const reload = (): void => {
+    page.reload();
+    counts.reload();
+  };
+  const loaded = page.data;
+  const write = { label: "İzin yaz", onClick: () => setWriting("anybody") };
+  useNew(write.onClick);
+  return (
+    <>
+      <ListPage
+        title="İzinler"
+        primaryAction={write}
+        actions={
+          isBalances ? (
+            <DepartmentSelect value={department} onChange={setDepartment} />
+          ) : (
+            <Select
+              label="İzin türü"
+              options={[
+                { value: EVERY, label: "Bütün izin türleri" },
+                ...types.map(({ id, name }) => ({ value: id, label: name })),
+              ]}
+              value={type ?? EVERY}
+              onChange={(next) => setType(next === EVERY ? null : next)}
+            />
+          )
+        }
+        tabs={{
+          items: TABS.map(({ id, label }) => ({
+            id,
+            label,
+            count: counts.data?.[id] ?? null,
+          })),
+          activeId: tab,
+          onChange: (id) => {
+            setSearch("");
+            navigation.replace({ view: "leaves", tab: id as LeavesTab });
+          },
+        }}
+        search={{
+          value: search,
+          onChange: setSearch,
+          placeholder: "Personelin adı",
+        }}
+        footer={{
+          count: countText(loaded, isBalances ? "personel" : "izin"),
+          hint: isBalances
+            ? "Satıra tıklayınca o personele izin yazılır."
+            : "Satıra tıklayınca izin açılır.",
+        }}
+        isLoading={page.isLoading && loaded === null}
+        error={page.error}
+        onRetry={page.reload}
+        isEmpty={loaded?.rows.length === 0}
+        isFiltered={settled !== "" || (isBalances ? department : type) !== null}
+        onClearFilter={() => {
+          setSearch("");
+          setType(null);
+          setDepartment(null);
+        }}
+        empty={{
+          title: EMPTY[tab],
+          ...(isBalances ? {} : { action: write }),
+        }}
+        testId="leaves"
+      >
+        {isBalances ? (
+          <DataTable<BalanceRow>
+            label="Yıllık izin bakiyeleri"
+            rows={(loaded?.rows ?? []) as readonly BalanceRow[]}
+            getRowKey={({ staff }) => staff}
+            onRowActivate={({ name, staff }) => setWriting({ id: staff, name })}
+            columns={[
+              {
+                key: "name",
+                label: "Personel",
+                isAlwaysVisible: true,
+                render: ({ name }) => name,
+              },
+              {
+                key: "department",
+                label: "Departman",
+                render: (row) => row.department ?? "–",
+              },
+              {
+                key: "right",
+                label: "Hak edilen",
+                isNumeric: true,
+                render: ({ right }) => String(right),
+              },
+              {
+                key: "used",
+                label: "Kullanılan",
+                isNumeric: true,
+                render: ({ used }) => String(used),
+              },
+              {
+                key: "left",
+                label: "Kalan",
+                isNumeric: true,
+                render: ({ left }) =>
+                  left < 0 ? (
+                    <StatusBadge tone="danger">{String(left)}</StatusBadge>
+                  ) : (
+                    String(left)
+                  ),
+              },
+              {
+                key: "next",
+                label: "Sıradaki hak",
+                render: ({ next }) =>
+                  `${dayText(next.accruedOn)}: ${String(next.days)} gün`,
+              },
+            ]}
+          />
+        ) : (
+          <DataTable<LeaveRow>
+            label="İzinler"
+            rows={(loaded?.rows ?? []) as readonly LeaveRow[]}
+            getRowKey={({ id }) => id}
+            onRowActivate={({ id }) => setOpen(id)}
+            columns={[
+              {
+                key: "staff",
+                label: "Personel",
+                isAlwaysVisible: true,
+                render: (row) => row.staff_name,
+              },
+              {
+                key: "type",
+                label: "İzin türü",
+                render: (row) => row.type_name,
+              },
+              {
+                key: "from",
+                label: "Başlangıç",
+                render: (row) => dayText(row.starts_on),
+              },
+              {
+                key: "to",
+                label: "Bitiş",
+                render: (row) => dayText(row.ends_on),
+              },
+              { key: "length", label: "Süre", render: leaveLength },
+              {
+                key: "document",
+                label: "Belge",
+                render: (row) =>
+                  row.lacks_document ? (
+                    <StatusBadge tone="warning">Belge bekliyor</StatusBadge>
+                  ) : (
+                    "–"
+                  ),
+              },
+            ]}
+          />
+        )}
+      </ListPage>
+      {open !== null && (
+        <LeaveDrawer
+          id={open}
+          onClose={() => setOpen(null)}
+          onChanged={reload}
+        />
+      )}
+      {writing !== null && (
+        <LeaveDialog
+          person={writing === "anybody" ? null : writing}
+          onClose={() => setWriting(null)}
+          onDone={() => {
+            setWriting(null);
+            reload();
+          }}
+        />
+      )}
+    </>
+  );
+};
+
+export { LeavesPage };
