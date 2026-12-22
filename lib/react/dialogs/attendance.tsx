@@ -15,12 +15,7 @@ import type { DayRow } from "../answers";
 import { MomentField, SegmentField, StaffField, TextField } from "../fields";
 import { dayText, labelIn, useRun } from "../kit";
 import type { Named } from "../kit";
-import {
-  ActionDialog,
-  ReasonDialog,
-  reasonProblem,
-  useChanged,
-} from "./action";
+import { ActionDialog, ReasonDialog, reasonProblem } from "./action";
 
 type Way = "in" | "out";
 const WAYS = [
@@ -54,13 +49,11 @@ const ManualDialog = ({
   const [time, setTime] = useState("");
   const [reason, setReason] = useState("");
   const planned = way === "in" ? row.plannedStart : row.plannedEnd;
-  const isChanged = useChanged(way, day, time, reason);
   return (
     <ActionDialog
       title={way === "in" ? "Giriş ekle" : "Çıkış ekle"}
       description={`${row.name} · ${dayText(row.day)}`}
       submitLabel="Kaydet"
-      isDirty={isChanged}
       fields={["day", "time", "way", "reason"]}
       onClose={onClose}
       check={() => ({
@@ -261,7 +254,6 @@ const AssignCardDialog = ({
       title="Kartı personele bağla"
       description={`Kart no ${code}. Bekleyen okumaları seçtiğiniz personelin günlerine geçer.`}
       submitLabel="Bağla"
-      isDirty={person !== null}
       fields={["staff"]}
       onClose={onClose}
       check={() => ({

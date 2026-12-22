@@ -13,7 +13,6 @@ type ActionDialogProps = {
   readonly title: string;
   readonly description?: ReactNode;
   readonly submitLabel: string;
-  readonly isDirty?: boolean;
   /** What is missing before the engine is asked, by field; nothing is sent while there is any. */
   readonly check?: () => Problems;
   /** Writes; a refusal is said under its field, or at the foot when it has none here. */
@@ -36,7 +35,6 @@ const ActionDialog = ({
   description,
   fields = [],
   footerNote,
-  isDirty = true,
   onClose,
   onSubmit,
   submitLabel,
@@ -71,7 +69,6 @@ const ActionDialog = ({
       isOpen
       title={title}
       submitLabel={submitLabel}
-      isDirty={isDirty}
       isSubmitting={isSaving}
       error={error}
       onClose={onClose}
@@ -109,7 +106,6 @@ const ReasonDialog = ({
       title={title}
       description={description}
       submitLabel={submitLabel}
-      isDirty={reason !== ""}
       fields={["reason"]}
       onClose={onClose}
       check={() => ({ reason: reasonProblem(reason) })}
@@ -155,14 +151,4 @@ const AskFirst = ({
   />
 );
 
-/**
- * Whether anything in a dialog differs from what it opened with: closing it then asks first. Every
- * value the user can change is given, a day with a ready answer too.
- */
-const useChanged = (...values: readonly unknown[]): boolean => {
-  const now = JSON.stringify(values);
-  const [first] = useState(now);
-  return now !== first;
-};
-
-export { ActionDialog, AskFirst, ReasonDialog, reasonProblem, useChanged };
+export { ActionDialog, AskFirst, ReasonDialog, reasonProblem };

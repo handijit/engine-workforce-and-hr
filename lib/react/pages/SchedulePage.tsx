@@ -3,7 +3,7 @@ import {
   ContentCard,
   Page,
   useNavigation,
-  useUnsavedWork,
+  LeaveQuestion,
   WholeNumberInput,
   WriteButton,
 } from "@handijitcom/app-kit/react";
@@ -80,7 +80,6 @@ const ScheduleForm = ({
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setSaving] = useState(false);
   const isDirty = form !== saved;
-  useUnsavedWork(isDirty && !isSaving);
   const cycle = Math.min(MOST_DAYS, Math.max(0, Number(form.cycle)));
   const isWeekly = cycle === 7;
   const days = Array.from({ length: cycle }, (_, index) => form.days[index]);
@@ -146,6 +145,7 @@ const ScheduleForm = ({
       }
     >
       <div className="workforce-stack">
+        <LeaveQuestion isDirty={isDirty && !isSaving} />
         {error !== null && <Alert tone="danger">{error}</Alert>}
         <ContentCard title="Düzen">
           <FormGrid>

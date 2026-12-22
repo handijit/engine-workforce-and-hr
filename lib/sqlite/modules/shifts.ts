@@ -20,9 +20,9 @@ import {
   weekStart,
   workforceError,
 } from "@handijitcom/engine-workforce-and-hr";
-import { HOLIDAY_COVERAGE, listHolidays } from "@handijitcom/tr-codes";
 import { z } from "zod";
 
+import { listMissingHolidayYears, suggestHolidays } from "../holidays";
 import { day, id, ids, nothing, period } from "../input";
 import { recountLeaves } from "../leave-days";
 import { readPlans } from "../planner";
@@ -412,60 +412,41 @@ const holidayRecord = (world: WorkforceWorld): RecordService =>
     },
   });
 
-/** The noon an eve's holiday begins (2429 art. 1-2). */
-const EVE_FROM = "13:00";
-
-type Suggested = {
-  readonly day: string;
-  readonly name: string;
-  readonly kind: "official" | "half_day";
-  readonly halfFrom: string | null;
-  /** The day is a holiday in the file already. */
-  readonly isKept: boolean;
-};
-
-/** A year's official and religious holidays, a day that is two of them once and whole. */
-const suggestHolidays = (
-  { data }: WorkforceWorld,
-  year: number
-): readonly Suggested[] => {
-  if (
-    year < Number(HOLIDAY_COVERAGE.from.slice(0, 4)) ||
-    year > Number(HOLIDAY_COVERAGE.to.slice(0, 4))
-  )
-    throw workforceError(
-      "INVALID",
-      "Bu yılın resmî tatil takvimi programda yok; günleri elle ekleyin.",
-      "year"
-    );
-  const kept = new Set(
-    (
-      data.db
-        .prepare(
-          "SELECT day FROM workforce_holiday WHERE day LIKE ? AND deleted_at IS NULL"
-        )
-        .all(`${String(year)}-%`) as { day: string }[]
-    ).map((row) => row.day)
-  );
-  const days = new Map<string, Suggested>();
-  for (const { date, halfDay, name } of listHolidays(year)) {
-    const before = days.get(date);
-    const isHalf = halfDay && before?.kind !== "official";
-    days.set(date, {
-      day: date,
-      name: before === undefined ? name : `${before.name}, ${name}`,
-      kind: isHalf ? "half_day" : "official",
-      halfFrom: isHalf ? EVE_FROM : null,
-      isKept: kept.has(date),
-    });
-  }
-  return [...days.values()];
-};
-
 /** `shifts`: the shift types, the patterns, who follows which, single days and holidays. */
 const shiftsModule = (world: WorkforceWorld): OperationTable => {
   const { bridge, clock, data, operations, periods } = world;
   const holidays = createStore(data, WORKFORCE_TABLE.holiday);
+
+  // The holidays of a year are added by the user: this year's, those of a leave that is written
+  // already, and in December those of the year to come.
+  world.hooks.todayItems.push((today) => {
+    const hasStaff =
+      data.db
+        .prepare(
+          "SELECT 1 FROM employee_staff WHERE deleted_at IS NULL LIMIT 1"
+        )
+        .get() !== undefined;
+    if (!hasStaff) return [];
+    const { last } = data.db
+      .prepare(
+        "SELECT max(ends_on) AS last FROM workforce_leave WHERE unit = 'day' AND deleted_at IS NULL"
+      )
+      .get() as { last: string | null };
+    const ahead = shiftDay(today, 31);
+    return listMissingHolidayYears(
+      world,
+      today,
+      last !== null && last > ahead ? last : ahead
+    ).map((year) => ({
+      group: "holidays",
+      id: `holidays:${String(year)}`,
+      record: String(year),
+      title: `${String(year)} resmî tatilleri eklenmedi`,
+      text: "Eklenmeden tatil günleri iş günü sayılır; izinler ve puantaj yanlış çıkar.",
+      tone: "warning",
+    }));
+  });
+
   return {
     ...bridge(SHIFT_TYPE, shiftTypeRecord(world)),
     ...bridge(SCHEDULE, scheduleRecord(world)),

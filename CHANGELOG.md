@@ -6,6 +6,40 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-22
+
+### Added
+
+- A leave that touches a year whose official holidays were never added says so and adds them in one
+  press; the days are counted again. Bugün asks for this year's, for those of a year a leave is
+  written in and, in December, for the coming year's. `leave.count` answers `holidaysMissing`,
+  `shifts.holidays.suggest` answers `isClosed`: a day of an approved month is not offered.
+- A test that the channel list, the data process and the screens agree (`auditEngineChannels`), one
+  that no dialog drops what is typed (`auditDialogs`), and one that takes every kind of list, and a
+  terminal's readings, from a CSV and an Excel file to its end and back.
+
+### Fixed
+
+- A reading written on an earlier day (`clock.at`, as the sample does) took the person out of today:
+  their row was cleared and not worked out again. No day after the moment written stays in the file, and
+  each is worked out again for everybody when it comes. The sample shows all of its 25 people on
+  Bugün.
+- The sample adds the holidays of every year its leaves touch: 1 January was counted as a working day.
+- The sample's entry screen is used today too; in the evening it stood on Bugün as a reader that brings
+  nothing.
+- The card of a person whose creation was undone stayed theirs, and the next file that held it was
+  refused as a whole. The card is free again and its readings are unknown until it is given.
+- "Geri al" after an import of cards did nothing: a card without a reading can be removed now, one with
+  a reading still cannot.
+- An import taken back from its message left the open list as it was.
+- A pattern being written was dropped without a word by the menu, Back and Vazgeç.
+- Every dialog asks before what was entered is dropped, also when the window closes.
+
+### Changed
+
+- "Başka gün ekle" of Tatiller is "Yeni tatil".
+- Requires @handijitcom/app-kit ^8.4.1, @handijitcom/engine-kit ^2.13.0 and @handijitcom/ui ^4.19.2.
+
 ## [1.0.0] - 2026-12-22
 
 ### Added

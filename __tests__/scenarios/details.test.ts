@@ -109,9 +109,6 @@ describe("the forms", () => {
     expect(
       office.refusal("staff.credential.replace", { id: card.id, reason: "" })
     ).toBe("INVALID");
-    expect(office.refusal("staff.credential:remove", versionOf(card))).toBe(
-      "BLOCKED"
-    );
     const before = office.rows("staff.credential").length;
     office.save("staff.credential", {
       staff: person.id,
@@ -279,6 +276,23 @@ describe("the lists", () => {
 });
 
 describe("the readings", () => {
+  it("of a card whose person was taken back are nobody's again", () => {
+    const office = createOffice("2026-04-08");
+    const reader = office.terminal();
+    office.take(reader, line("7001", "2026-04-07", "08:00"));
+    const person = office.person("Ayşe Demir");
+    office.call("punches.unknown.assign", { code: "7001", staff: person.id });
+    // The card was no step of its own: the person goes.
+    office.call("core.undo");
+    expect(
+      office.take(reader, line("7001", "2026-04-08", "08:00"), "2.csv")
+    ).toMatchObject({ added: 1, unknown: 1 });
+    const other = office.person("Berk Kaya");
+    expect(
+      office.call("punches.unknown.assign", { code: "7001", staff: other.id })
+    ).toMatchObject({ assigned: 1 });
+  });
+
   it("say what is wrong with a file, and forget the oldest one read", () => {
     const office = createOffice("2026-04-08");
     const person = office.person("Ayşe Demir");

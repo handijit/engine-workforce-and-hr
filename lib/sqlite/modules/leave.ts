@@ -29,6 +29,7 @@ import {
 import type { Right } from "@handijitcom/engine-workforce-and-hr";
 import { z } from "zod";
 
+import { listMissingHolidayYears } from "../holidays";
 import { day, id, nothing, time } from "../input";
 import { readPlans } from "../planner";
 import { WORKFORCE_TABLE } from "../schema";
@@ -395,6 +396,11 @@ const leaveModule = (world: WorkforceWorld): OperationTable => {
           return {
             days,
             overlap: isReady ? overlapOf(world, ask) : null,
+            /** The years of the leave whose official holidays were never added. */
+            holidaysMissing:
+              isReady && ask.unit === "day"
+                ? listMissingHolidayYears(world, ask.from, ask.to)
+                : [],
             left: balance === null ? null : balance.left + own,
             after: balance === null ? null : balance.left + own - days,
           };

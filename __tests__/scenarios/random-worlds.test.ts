@@ -118,6 +118,22 @@ const STEPS: Step[] = [
     },
   },
   {
+    name: "a scan on an earlier day",
+    run: (world, draw) => {
+      const [on, card] = [
+        shiftDay(someDay(world, draw()), -1),
+        pick(CARDS, draw()),
+      ];
+      // Before the file was made it knows nobody's days.
+      if (today(world) <= START) return "no day before";
+      return world.engine.clock.at(
+        on < START ? START : on,
+        someTime(draw()),
+        () => ask(world, "punches.screen.scan", { code: card })
+      );
+    },
+  },
+  {
     name: "a file",
     run: (world, draw) => {
       const lines = Array.from({ length: 12 }, () =>
@@ -359,6 +375,30 @@ const INVARIANTS: Invariant<World>[] = [
     },
   },
   {
+    name: "today knows everybody, and nothing is known of tomorrow",
+    check: (world) => {
+      world.host.call("dashboard.today");
+      const on = today(world);
+      const missing = all<{ name: string }>(
+        world,
+        `SELECT name FROM employee_staff s WHERE deleted_at IS NULL AND hired_on <= ?
+          AND (left_on IS NULL OR left_on >= ?) AND NOT EXISTS (
+            SELECT 1 FROM workforce_day d WHERE d.staff_id = s.id AND d.day = ?)`,
+        on,
+        on,
+        on
+      ).map(({ name }) => `${name} is not in ${on}`);
+      const ahead = all<{ day: string }>(
+        world,
+        `SELECT DISTINCT day FROM workforce_day WHERE day > ? AND NOT EXISTS (
+          SELECT 1 FROM workforce_period p WHERE p.period = substr(day, 1, 7)
+            AND p.status IN ('approved', 'locked') AND p.deleted_at IS NULL)`,
+        on
+      ).map(({ day }) => `${day} is worked out on ${on}`);
+      return [...missing, ...ahead];
+    },
+  },
+  {
     name: "a card is one person's, and nobody's who left (3.4.4)",
     check: (world) => [
       ...none(
@@ -457,9 +497,10 @@ describe("random worlds (engine document section 3.4)", () => {
     expect(
       checkWorlds({
         seeds: Array.from({ length: 200 }, (_, index) => index + 1),
-        length: 16,
+        length: 18,
         draws: 40,
-        ops: STEPS.map(({ name }) => name),
+        // A month is opened only after one was closed: drawn twice as often.
+        ops: [...STEPS.map(({ name }) => name), "a month opened"],
         run,
       })
     ).toEqual([]);

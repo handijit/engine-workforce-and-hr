@@ -41,6 +41,8 @@ const routeOf = (group: string, record: string): Route => {
       return { view: "staff", id: record };
     case "period":
       return { view: "timesheet", period: record };
+    case "holidays":
+      return { view: "schedules", tab: "holidays", year: Number(record) };
     case "retention":
       return { view: "staff-list", tab: "privacy" };
     default:

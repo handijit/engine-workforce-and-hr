@@ -38,7 +38,7 @@ type Toned = Choice & { readonly tone: Tone };
 /** The most rows a list draws; past it the search narrows. */
 const LIST_LIMIT = 200;
 
-/** What a picked file is until it is taken (`punches.import.read`). */
+/** What a picked file is until it is taken, as the picker answers it. */
 type OpenedFile = {
   readonly token: string;
   readonly fileName: string;

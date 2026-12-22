@@ -9,7 +9,7 @@ import type { CardRow } from "../answers";
 import { MomentField, SegmentField, TextField } from "../fields";
 import { useRun } from "../kit";
 import type { Named } from "../kit";
-import { ActionDialog, useChanged } from "./action";
+import { ActionDialog } from "./action";
 
 type PersonDialogProps = {
   readonly person: Named;
@@ -30,13 +30,11 @@ const CardDialog = ({
   const [kind, setKind] = useState<"card" | "qr">("card");
   const [code, setCode] = useState("");
   const isCard = kind === "card";
-  const isChanged = useChanged(kind, code);
   return (
     <ActionDialog
       title="Kart ver"
       description={person.name}
       submitLabel={isCard ? "Kartı ver" : "QR ver ve yazdır"}
-      isDirty={isChanged}
       fields={["code", "kind"]}
       onClose={onClose}
       check={() => ({
@@ -101,13 +99,11 @@ const ReplaceCardDialog = ({
   const [reason, setReason] = useState<ReplaceReason>("lost");
   const [code, setCode] = useState("");
   const isCard = card.kind === "card";
-  const isChanged = useChanged(reason, code);
   return (
     <ActionDialog
       title={isCard ? "Kartı yenile" : "QR kodunu yenile"}
       description={`${person.name} · ${card.code}. Eskisi hemen geçersiz olur.`}
       submitLabel={isCard ? "Yenile" : "Yenile ve yazdır"}
-      isDirty={isChanged}
       fields={["code"]}
       onClose={onClose}
       check={() => ({
@@ -166,7 +162,6 @@ const NoticeDialog = ({
   const [givenOn, setGivenOn] = useState(todayIso());
   const [isPrinted, setPrinted] = useState(true);
   const [note, setNote] = useState("");
-  const isChanged = useChanged(givenOn, isPrinted, note);
   return (
     <ActionDialog
       title="Aydınlatma metni ver"
@@ -176,7 +171,6 @@ const NoticeDialog = ({
           : `${String(people.length)} personel`
       }
       submitLabel={isPrinted ? "Yazdır ve kaydet" : "Kaydet"}
-      isDirty={isChanged}
       fields={["givenOn", "note"]}
       onClose={onClose}
       check={() => ({
@@ -235,7 +229,6 @@ const EmploymentDialog = ({
   const { ask } = useRun();
   const [day, setDay] = useState(todayIso());
   const field = isLeaving ? "leftOn" : "hiredOn";
-  const isChanged = useChanged(day);
   return (
     <ActionDialog
       title={isLeaving ? "İşten çıkış" : "Yeniden işe giriş"}
@@ -245,7 +238,6 @@ const EmploymentDialog = ({
           : `${person.name}. Eski kayıtları yerinde kalır; yeni kart ve çalışma düzeni verin.`
       }
       submitLabel={isLeaving ? "Çıkışı kaydet" : "İşe girişi kaydet"}
-      isDirty={isChanged}
       fields={[field]}
       onClose={onClose}
       check={() => ({ [field]: day === "" ? "Günü seçin." : undefined })}

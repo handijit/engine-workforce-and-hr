@@ -133,7 +133,16 @@ describe("the people", () => {
         kind: "card",
       })
     ).toBe("INVALID");
-    expect(office.refusal("staff.credential:remove", versionOf(saved))).toBe(
+    // A card nobody was read by goes (an import is taken back so); one with a reading stays.
+    office.call("staff.credential:remove", versionOf(saved));
+    expect(office.rows("staff.credential", {}, "3001")).toEqual([]);
+    const read = office.save("staff.credential", {
+      staff: person.id,
+      kind: "card",
+      code: "3002",
+    });
+    office.call("punches.screen.scan", { code: "3002" });
+    expect(office.refusal("staff.credential:remove", versionOf(read))).toBe(
       "BLOCKED"
     );
     const qr = office.call<{ id: string }>("staff.credential.issue", {

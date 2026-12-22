@@ -1,7 +1,8 @@
 import { todayIso } from "@handijitcom/app-kit";
 import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
 import { LEAVE_UNITS } from "@handijitcom/engine-workforce-and-hr";
-import { Alert } from "@handijitcom/ui";
+import { WriteButton } from "@handijitcom/app-kit/react";
+import { Alert, FormGridItem, UISize, UIVariant } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
@@ -14,9 +15,10 @@ import {
   StaffField,
   TextField,
 } from "../fields";
-import { LIST_LIMIT, useRun } from "../kit";
+import { act, LIST_LIMIT, useRun } from "../kit";
 import type { Named, Page } from "../kit";
 import { ActionDialog } from "./action";
+import { useAddHolidays } from "./schedules";
 
 type LeaveType = Named & { readonly annual: boolean };
 type Count = {
@@ -24,6 +26,7 @@ type Count = {
   readonly overlap: string | null;
   readonly left: number | null;
   readonly after: number | null;
+  readonly holidaysMissing: readonly number[];
 };
 const FIELDS = [
   "staff",
@@ -72,13 +75,9 @@ const LeaveDialog = ({
   const [fromTime, setFromTime] = useState(leave?.from_time ?? "");
   const [toTime, setToTime] = useState(leave?.to_time ?? "");
   const [note, setNote] = useState(leave?.note ?? "");
-  const [isTouched, setTouched] = useState(false);
-  const touch =
-    <Value,>(set: (value: Value) => void) =>
-    (value: Value): void => {
-      setTouched(true);
-      set(value);
-    };
+  const addHolidays = useAddHolidays();
+  // The lists behind count their days again once holidays were added.
+  const [hasAdded, setAdded] = useState(false);
   const types = useLoad(
     () =>
       call<Page<LeaveType>>("leave.type:list", {
@@ -114,13 +113,13 @@ const LeaveDialog = ({
         : Promise.resolve(null),
     [person?.id, type, from, lastDay, unit, fromTime, toTime]
   );
+  const missing = count.data?.holidaysMissing ?? [];
   return (
     <ActionDialog
       title={leave === null ? "İzin yaz" : "İzni değiştir"}
       submitLabel="Kaydet"
-      isDirty={isTouched}
       fields={FIELDS}
-      onClose={onClose}
+      onClose={hasAdded ? onDone : onClose}
       check={() => ({
         staff: person === null ? "Personeli seçin." : undefined,
         type: type === null ? "İzin türünü seçin." : undefined,
@@ -161,7 +160,7 @@ const LeaveDialog = ({
             isRequired
             error={problem("staff")}
             value={person}
-            onChange={touch(setPerson)}
+            onChange={setPerson}
           />
           <ChoiceField
             label="İzin türü"
@@ -170,13 +169,13 @@ const LeaveDialog = ({
             error={problem("type")}
             options={optionsOf(rows)}
             value={type}
-            onChange={touch(setType)}
+            onChange={setType}
           />
           <SegmentField<"day" | "hour">
             label="Süre"
             options={LEAVE_UNITS}
             value={unit}
-            onChange={touch(setUnit)}
+            onChange={setUnit}
           />
           <MomentField
             label={isHour ? "Gün" : "Başlangıç"}
@@ -185,7 +184,7 @@ const LeaveDialog = ({
             error={problem("starts_on") ?? count.data?.overlap ?? undefined}
             value={from}
             onChange={(next) => {
-              touch(setFrom)(next);
+              setFrom(next);
               if (to < next) setTo(next);
             }}
           />
@@ -198,7 +197,7 @@ const LeaveDialog = ({
                 isRequired
                 error={problem("from_time")}
                 value={fromTime}
-                onChange={touch(setFromTime)}
+                onChange={setFromTime}
               />
               <MomentField
                 label="Saat sonu"
@@ -207,7 +206,7 @@ const LeaveDialog = ({
                 isRequired
                 error={problem("to_time")}
                 value={toTime}
-                onChange={touch(setToTime)}
+                onChange={setToTime}
               />
             </>
           ) : (
@@ -218,7 +217,7 @@ const LeaveDialog = ({
               error={problem("ends_on")}
               min={from}
               value={to}
-              onChange={touch(setTo)}
+              onChange={setTo}
             />
           )}
           <TextField
@@ -226,8 +225,35 @@ const LeaveDialog = ({
             maxLength={500}
             error={problem("note")}
             value={note}
-            onChange={touch(setNote)}
+            onChange={setNote}
           />
+          {missing.length > 0 && (
+            <FormGridItem span={12}>
+              <Alert
+                tone="warning"
+                variant="inline"
+                action={
+                  <WriteButton
+                    type="button"
+                    variant={UIVariant.SECONDARY}
+                    size={UISize.XSMALL}
+                    onClick={() =>
+                      void act(async () => {
+                        for (const year of missing)
+                          await addHolidays(year, count.reload);
+                        setAdded(true);
+                        count.reload();
+                      })
+                    }
+                  >
+                    Tatilleri ekle
+                  </WriteButton>
+                }
+              >
+                {`${missing.join(" ve ")} resmî tatilleri eklenmedi; tatil günleri de izin sayılır.`}
+              </Alert>
+            </FormGridItem>
+          )}
           {(count.data?.after ?? 0) < 0 && (
             <Alert tone="warning" variant="inline">
               Yıllık izin bakiyesi eksiye düşer.

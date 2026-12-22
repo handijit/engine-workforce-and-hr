@@ -170,9 +170,23 @@ const createDays = (
           ORDER BY passed_at LIMIT 1), '9999'),
         coalesce((SELECT min(created_at) FROM data_company), '9999')) AS at`
   );
-  const lastDay = db.prepare("SELECT max(day) AS day FROM workforce_day");
+  const lastDay = db.prepare(
+    "SELECT max(day) AS day FROM workforce_day WHERE day <= ?"
+  );
+  const aheadDays = db.prepare(
+    "SELECT DISTINCT day FROM workforce_day WHERE day > ? ORDER BY day"
+  );
+  const clearDay = db.prepare("DELETE FROM workforce_day WHERE day = ?");
+  const waitFor = db.prepare(
+    "INSERT OR IGNORE INTO workforce_day_queue (staff_id, from_day, to_day) VALUES ('', ?, ?)"
+  );
+  // A change of a day may move the readings of its neighbours, so tomorrow's is today's work; a
+  // later one waits for its day.
   const queued = db.prepare(
-    "SELECT staff_id, from_day, to_day FROM workforce_day_queue"
+    "SELECT staff_id, from_day, to_day FROM workforce_day_queue WHERE from_day <= ?"
+  );
+  const forget = db.prepare(
+    "DELETE FROM workforce_day_queue WHERE from_day <= ?"
   );
   const instant = (minute: number | null): string | null =>
     minute === null ? null : instantOf(minute);
@@ -248,6 +262,31 @@ const createDays = (
     return days.length;
   };
 
+  /** The open days after today, while a moment of an earlier day is written (`clock.at`). */
+  const daysAhead = (today: string): readonly string[] => {
+    const days = aheadDays.all(today) as { day: string }[];
+    if (days.length === 0) return [];
+    const closed = new Set(periods.closed());
+    return days
+      .map(({ day }) => day)
+      .filter((day) => !closed.has(periodOf(day)));
+  };
+
+  /**
+   * Takes the days after today out of the file, for everybody at once, and notes them: each is
+   * worked out again when it comes. Left in, a day would be missing for those it was cleared for,
+   * and wrong for the others.
+   */
+  const dropAhead = (today: string): void => {
+    const ahead = daysAhead(today);
+    const last = ahead.at(-1);
+    if (last === undefined) return;
+    for (const day of ahead) clearDay.run(day);
+    // Settling looks a day before what is noted.
+    const from = shiftDay(today, 2);
+    waitFor.run(from, last > from ? last : from);
+  };
+
   /**
    * Works out each person's ranges. The days kept are those from the month a person came, or the
    * file's first day, to the month they left, up to today; the days of closed months stay as they
@@ -255,6 +294,7 @@ const createDays = (
    */
   const run = (asked: ReadonlyMap<string, readonly Range[]>): Settled => {
     const today = clock.today();
+    dropAhead(today);
     const closed = periods.closed();
     const plans = readPlans(data);
     const people = new Map(
@@ -291,19 +331,24 @@ const createDays = (
     return { days };
   };
 
-  const isWaiting = db.prepare("SELECT 1 FROM workforce_day_queue LIMIT 1");
+  const isWaiting = db.prepare(
+    "SELECT 1 FROM workforce_day_queue WHERE from_day <= ? LIMIT 1"
+  );
   return {
     isBehind: () => {
-      if (isWaiting.get() !== undefined) return true;
-      const { day } = lastDay.get() as { day: string | null };
-      return day !== null && day < clock.today();
+      const today = clock.today();
+      if (isWaiting.get(shiftDay(today, 1)) !== undefined) return true;
+      const { day } = lastDay.get(today) as { day: string | null };
+      return (day !== null && day < today) || daysAhead(today).length > 0;
     },
     rebuild: (staffIds, from, to) =>
       data.transaction(() =>
         run(new Map((staffIds ?? [""]).map((id) => [id, [{ from, to }]])))
       ),
     settle: () => {
-      const rows = queued.all() as {
+      const today = clock.today();
+      const tomorrow = shiftDay(today, 1);
+      const rows = queued.all(tomorrow) as {
         staff_id: string;
         from_day: string;
         to_day: string;
@@ -311,22 +356,20 @@ const createDays = (
       const asked = new Map<string, Range[]>();
       for (const { from_day, staff_id, to_day } of rows) {
         const ranges = asked.get(staff_id) ?? [];
-        // A change of a day may move the readings of its neighbours.
         ranges.push({
           from: shiftDay(from_day, -1),
           to: shiftDay(to_day, 1),
         });
         asked.set(staff_id, ranges);
       }
-      const { day: last } = lastDay.get() as { day: string | null };
-      const today = clock.today();
+      const { day: last } = lastDay.get(today) as { day: string | null };
       if (last !== null && last < today)
         asked.set("", [
           ...(asked.get("") ?? []),
           { from: shiftDay(last, 1), to: today },
         ]);
       return data.transaction(() => {
-        db.exec("DELETE FROM workforce_day_queue");
+        forget.run(tomorrow);
         return run(asked);
       });
     },

@@ -27,7 +27,12 @@ type Route =
       readonly id: string;
       readonly tab?: StaffPageTab;
     }
-  | { readonly view: "schedules"; readonly tab?: SchedulesTab }
+  | {
+      readonly view: "schedules";
+      readonly tab?: SchedulesTab;
+      /** The year whose official holidays are asked about at once. */
+      readonly year?: number;
+    }
   | { readonly view: "schedule"; readonly id: string | null }
   | { readonly view: "leaves"; readonly tab?: LeavesTab }
   | {

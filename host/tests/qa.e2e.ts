@@ -168,7 +168,7 @@ const routes = ({ hasDialogs }: { readonly hasDialogs: boolean }) =>
     {
       name: "Tatiller",
       open: opening("Çalışma düzeni", "Tatiller"),
-      dialogs: [dialog("Resmî tatilleri ekle"), dialog("Başka gün ekle")],
+      dialogs: [dialog("Resmî tatilleri ekle"), dialog("Yeni tatil")],
     },
     {
       name: "Vardiya türleri",
@@ -394,13 +394,22 @@ const TERMS = DEFAULT_TERMS.filter(
  * Where the home page's boxes lead: a box is a count and its list is a filter of "Giriş çıkış", so
  * the label does not name the screen. The counts follow the weekday the sample is made on.
  */
-const TARGETS = Object.fromEntries(
-  Array.from({ length: 40 }, (_, count) => String(count)).flatMap((count) => [
-    [`Gelen ${count} Listeyi gör →`, "Giriş çıkış"],
-    [`İzinli ${count} Listeyi gör →`, "Giriş çıkış"],
-    [`${count} gün düzeltme bekliyor`, "Düzeltmeler"],
-  ])
-);
+const TARGETS = Object.fromEntries([
+  // What may wait on Bugün, by the hour and the season the test runs at.
+  ["Ana kapı: kayıt gelmiyor", "Ayarlar"],
+  ["Giriş ekranı: kayıt gelmiyor", "Ayarlar"],
+  [
+    `${String(new Date().getFullYear() + 1)} resmî tatilleri eklenmedi`,
+    "Çalışma düzeni",
+  ],
+  ...Array.from({ length: 40 }, (_, count) => String(count)).flatMap(
+    (count) => [
+      [`Gelen ${count} Listeyi gör →`, "Giriş çıkış"],
+      [`İzinli ${count} Listeyi gör →`, "Giriş çıkış"],
+      [`${count} gün düzeltme bekliyor`, "Düzeltmeler"],
+    ]
+  ),
+]);
 
 const HELP = {
   open: (page: QaPage): Promise<void> =>

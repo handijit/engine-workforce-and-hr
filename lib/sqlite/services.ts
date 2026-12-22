@@ -59,10 +59,10 @@ const createHolds = (data: DataContext): WorkforceServices["holds"] => {
         AND c.created_at < mine.created_at AND c.deleted_at IS NULL LIMIT 1`
   );
   return ({ credential, local, subject }) => {
-    const person = staff.get(subject.id) as {
-      hired_on: string;
-      left_on: string | null;
-    };
+    const person = staff.get(subject.id) as
+      { hired_on: string; left_on: string | null } | undefined;
+    // Somebody whose card was taken back reads nothing.
+    if (person === undefined) return false;
     if (local.date < person.hired_on) return false;
     if (person.left_on !== null && local.date > person.left_on) return false;
     return (

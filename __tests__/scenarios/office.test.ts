@@ -47,6 +47,7 @@ describe("S05: leave over an eve and a feast", () => {
     expect(office.call("leave.count", ask)).toEqual({
       days: 8,
       overlap: null,
+      holidaysMissing: [2026],
       left: 14,
       after: 6,
     });
@@ -140,7 +141,13 @@ describe("S05: leave over an eve and a feast", () => {
         to: "2026-05-14",
         unit: "hour",
       })
-    ).toEqual({ days: 0, overlap: null, left: null, after: null });
+    ).toEqual({
+      days: 0,
+      overlap: null,
+      holidaysMissing: [],
+      left: null,
+      after: null,
+    });
     office.call("leave.leave:remove", {
       id: later.id,
       version: later.version + 1,

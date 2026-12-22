@@ -20,7 +20,7 @@ import {
 } from "../fields";
 import { labelIn, useNamed, useRun } from "../kit";
 import type { Named } from "../kit";
-import { ActionDialog, useChanged } from "./action";
+import { ActionDialog } from "./action";
 
 type Shared = {
   readonly onClose: () => void;
@@ -38,7 +38,6 @@ const AssignDialog = ({
   const [schedule, setSchedule] = useState<string | null>(null);
   const [startsOn, setStartsOn] = useState(todayIso());
   const [endsOn, setEndsOn] = useState("");
-  const isChanged = useChanged(schedule, startsOn, endsOn);
   return (
     <ActionDialog
       title="Çalışma düzeni ver"
@@ -48,7 +47,6 @@ const AssignDialog = ({
           : `${String(people.length)} personel`
       }
       submitLabel="Düzeni ver"
-      isDirty={isChanged}
       fields={["schedule", "startsOn", "endsOn"]}
       onClose={onClose}
       check={() => ({
@@ -119,12 +117,10 @@ const OverrideDialog = ({
   const [range, setRange] = useState({ start: day, end: day });
   const [shift, setShift] = useState<string | null>(null);
   const [reason, setReason] = useState("");
-  const isChanged = useChanged(person?.id, range, shift, reason);
   return (
     <ActionDialog
       title="Tek gün değişikliği"
       submitLabel="Kaydet"
-      isDirty={isChanged}
       fields={["staff", "from", "to", "shiftType", "reason"]}
       onClose={onClose}
       check={() => ({
@@ -210,6 +206,31 @@ type Suggested = {
   readonly kind: string;
   readonly halfFrom: string | null;
   readonly isKept: boolean;
+  readonly isClosed: boolean;
+};
+
+/** Adds every official day of a year that is not in the file yet, in one step. */
+const useAddHolidays = (): ((
+  year: number,
+  onUndone: () => void
+) => Promise<void>) => {
+  const { call } = useEngine();
+  const { ask } = useRun();
+  return async (year, onUndone) => {
+    const days = await call<readonly Suggested[]>("shifts.holidays.suggest", {
+      year,
+    });
+    await ask(
+      "shifts.holidays.accept",
+      {
+        year,
+        days: days
+          .filter(({ isClosed, isKept }) => !isKept && !isClosed)
+          .map(({ day }) => day),
+      },
+      { done: `${String(year)} resmî tatilleri eklendi.`, onUndone }
+    );
+  };
 };
 
 /** Resmî tatilleri ekle: the year's official days, each ticked until the user says otherwise. */
@@ -230,14 +251,15 @@ const HolidaysDialog = ({
     [year]
   );
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
-  const open = (load.data ?? []).filter(({ isKept }) => !isKept);
+  const open = (load.data ?? []).filter(
+    ({ isClosed, isKept }) => !isKept && !isClosed
+  );
   const days = open.map(({ day }) => day).filter((day) => !left.has(day));
   return (
     <ActionDialog
       title={`${String(year)} resmî tatilleri`}
       description="Eklenen günler herkes için tatildir; yarım günün saatini sonra değiştirebilirsiniz."
       submitLabel={`${String(days.length)} günü ekle`}
-      isDirty={left.size > 0}
       footerNote={other}
       onClose={onClose}
       check={() => ({
@@ -261,7 +283,7 @@ const HolidaysDialog = ({
           )}
           {load.data !== null && open.length === 0 && (
             <Alert tone="info" variant="inline">
-              Bu yılın resmî tatilleri zaten ekli.
+              Bu yılın resmî tatilleri zaten ekli; onaylı aylara gün eklenmez.
             </Alert>
           )}
           <div className="workforce-checks">
@@ -295,4 +317,4 @@ const HolidaysDialog = ({
   );
 };
 
-export { AssignDialog, HolidaysDialog, OverrideDialog };
+export { AssignDialog, HolidaysDialog, OverrideDialog, useAddHolidays };

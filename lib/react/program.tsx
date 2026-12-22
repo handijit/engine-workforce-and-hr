@@ -69,6 +69,8 @@ const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
     () => createHelpScreenOf([...items, SETTINGS_ITEM]),
     [items]
   );
+  /** The screens that show what an import wrote read it again, taken back from wherever it is. */
+  const drawAnew = useCallback(() => setImports((count) => count + 1), []);
   const [isEntering, setEntering] = useState(false);
   const enter = useCallback(() => setEntering(true), []);
   const leave = useCallback(() => setEntering(false), []);
@@ -114,21 +116,21 @@ const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
       case "attendance":
         return <AttendancePage key={imports} {...route} />;
       case "punch-import":
-        return <PunchImportPage />;
+        return <PunchImportPage onUndone={drawAnew} />;
       case "issues":
-        return <IssuesPage {...route} />;
+        return <IssuesPage key={imports} {...route} />;
       case "staff-list":
         return <StaffListPage key={imports} {...route} />;
       case "staff":
-        return <StaffPage key={route.id} {...route} />;
+        return <StaffPage key={`${route.id} ${String(imports)}`} {...route} />;
       case "schedules":
         return <SchedulesPage {...route} />;
       case "schedule":
         return <SchedulePage key={route.id} id={route.id} />;
       case "leaves":
-        return <LeavesPage {...route} />;
+        return <LeavesPage key={imports} {...route} />;
       case "timesheet":
-        return <TimesheetPage {...route} />;
+        return <TimesheetPage key={imports} {...route} />;
       case "reports":
         return <ReportsScreen />;
       case "report":
@@ -137,7 +139,7 @@ const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
         return (
           <ImportPage
             onDone={(outcome) => {
-              if (outcome !== "cancelled") setImports((count) => count + 1);
+              if (outcome !== "cancelled") drawAnew();
             }}
           />
         );

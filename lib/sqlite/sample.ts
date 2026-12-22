@@ -54,6 +54,8 @@ const PEOPLE: Readonly<Record<string, readonly Person[]>> = {
   ],
 };
 const SPAN_DAYS = 61;
+/** How many days ahead the last leave ends. */
+const LAST_LEAVE = 16;
 const DAY_MINUTES = 1440;
 /** The rotating pattern: a week of each shift, its weekend free. */
 const ROTATION = ["S", "A", "G"] as const;
@@ -113,10 +115,11 @@ const workforceSample: SampleScript<SampleClock> = (
 
   for (const setup of ["shifts.setup", "leave.setup", "devices.setup"])
     call(setup);
-  const [first, last] = [from, today].map((day) =>
+  // Every year a reading or a leave of the sample touches.
+  const years = [from, today, shiftDay(today, LAST_LEAVE)].map((day) =>
     Math.min(Number(day.slice(0, 4)), Number(HOLIDAY_COVERAGE.to.slice(0, 4)))
-  ) as [number, number];
-  const holidays = acceptHolidays(call, [...new Set([first, last])]);
+  );
+  const holidays = acceptHolidays(call, [...new Set(years)]);
   const shifts = idsBy("shifts.shift-type", "code");
   const types = idsBy("leave.type", "code");
   const schedules: Readonly<Record<Pattern, string>> = {
@@ -179,7 +182,7 @@ const workforceSample: SampleScript<SampleClock> = (
     [6, "RAPOR", 29, 28],
     [16, "MAZERET", 12, 12],
     [20, "GOREV", 8, 7],
-    [0, "YILLIK", -10, -16],
+    [0, "YILLIK", -10, -LAST_LEAVE],
   ];
   for (const [person, type, start, end] of leaves) {
     save("leave.leave", {
@@ -207,13 +210,16 @@ const workforceSample: SampleScript<SampleClock> = (
     index,
     day: shiftDay(from, index),
   })).filter(({ day }) => weekdayOf(day) <= 5 && !holidays.has(day));
-  // The last working day of those with a QR card is read by the entry screen.
-  const { day: screened } = workdays.findLast(({ day }) => day < today) as {
+  // Those with a QR card are read by the entry screen on the last working day, and today.
+  const { day: last } = workdays.findLast(({ day }) => day < today) as {
     day: string;
   };
+  const screened = [last, today].filter((each) =>
+    workdays.some(({ day }) => day === each)
+  );
   for (const { day, index } of workdays) {
     people.forEach(({ person: [, , , pattern, isQr] }, person) => {
-      if (isQr === true && day === screened) return;
+      if (isQr === true && screened.includes(day)) return;
       const code: ShiftCode =
         pattern === "fixed"
           ? "S"
@@ -249,17 +255,17 @@ const workforceSample: SampleScript<SampleClock> = (
     token: file.token,
     mapping: file.mapping,
   });
-  for (const time of ["07:56", "17:04"])
-    on(
-      screened,
-      () => {
-        people.forEach(({ person: [, , , , isQr] }, person) => {
-          if (isQr === true)
-            call("punches.screen.scan", { code: cards[person] });
-        });
-      },
-      time
-    );
+  const scan = (): void => {
+    people.forEach(({ person: [, , , , isQr] }, person) => {
+      if (isQr === true) call("punches.screen.scan", { code: cards[person] });
+    });
+  };
+  for (const day of screened)
+    for (const [minute, time] of [
+      [476, "07:56"],
+      [1024, "17:04"],
+    ] as const)
+      if (dayStart(day) + minute <= now) on(day, scan, time);
 };
 
 export type { SampleClock };

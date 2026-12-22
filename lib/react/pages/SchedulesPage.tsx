@@ -104,8 +104,11 @@ type Dialog =
 /** Çalışma düzeni: the patterns, who follows which, single days, the holidays, the shift types. */
 const SchedulesPage = ({
   tab: open = "patterns",
+  year: asked,
 }: {
   readonly tab?: SchedulesTab;
+  /** Opens with that year's official holidays, ready to add. */
+  readonly year?: number;
 }): ReactElement => {
   // The lists under the shift types stay where they were left.
   const [last, setLast] = useState<ListTab>("patterns");
@@ -117,7 +120,9 @@ const SchedulesPage = ({
   const settled = useSettled(search.trim());
   const [department, setDepartment] = useState<string | null>(null);
   const [chosen, setChosen] = useState<ReadonlyMap<string, Named>>(new Map());
-  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [dialog, setDialog] = useState<Dialog | null>(
+    asked === undefined ? null : { kind: "suggest" }
+  );
   const [round, setRound] = useState(0);
   const year = Number(todayIso().slice(0, 4));
   const { channel } = TABS.find(
@@ -160,7 +165,11 @@ const SchedulesPage = ({
       ),
     [round]
   );
-  const close = (): void => setDialog(null);
+  const close = (): void => {
+    setDialog(null);
+    // Coming back to the page later does not open the year again.
+    if (asked !== undefined) navigation.replace({ view: "schedules", tab });
+  };
   const changed = (): void => {
     close();
     setChosen(new Map());
@@ -271,7 +280,7 @@ const SchedulesPage = ({
               variant={UIVariant.SECONDARY}
               onClick={() => setDialog({ kind: "holiday", row: null })}
             >
-              Başka gün ekle
+              Yeni tatil
             </WriteButton>
           ) : undefined
         }
@@ -501,14 +510,19 @@ const SchedulesPage = ({
         <OverrideDialog onClose={close} onDone={changed} />
       )}
       {dialog?.kind === "suggest" && (
-        <SuggestYear year={year} onClose={close} onDone={changed} />
+        <SuggestYear
+          year={year}
+          {...(asked === undefined ? {} : { asked })}
+          onClose={close}
+          onDone={changed}
+        />
       )}
       {dialog?.kind === "holiday" && (
         <ProgramRecordDialog
           record="holiday"
           row={dialog.row}
           fields={["day", "name", "kind", "half_from"]}
-          title={dialog.row === null ? "Tatil ekle" : "Tatili değiştir"}
+          title={dialog.row === null ? "Yeni tatil" : "Tatili değiştir"}
           onClose={close}
           onSaved={changed}
         />
@@ -535,16 +549,21 @@ const SchedulesPage = ({
 
 /** In December the days asked about are those of the year to come. */
 const SuggestYear = ({
+  asked: given = null,
   onClose,
   onDone,
   year,
 }: {
+  /** The year to show; none picks this year, or in December the first one that is missing. */
+  readonly asked?: number | null;
   readonly year: number;
   readonly onClose: () => void;
   readonly onDone: () => void;
 }): ReactElement => {
   const isDecember = todayIso().slice(5, 7) === "12";
-  const [asked, setAsked] = useState<number | null>(isDecember ? null : year);
+  const [asked, setAsked] = useState<number | null>(
+    given ?? (isDecember ? null : year)
+  );
   const { call } = useEngine();
   const kept = useLoad(
     () =>

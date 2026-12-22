@@ -311,16 +311,24 @@ const credentialRecord = (world: WorkforceWorld): RecordService => {
         label,
       }).id;
     },
-    remove: () => {
-      throw workforceError(
-        "BLOCKED",
-        "Kart silinmez; kullanılmayacaksa “Pasif yap” deyin."
-      );
+    remove: ({ id: credentialId, version }) => {
+      if (
+        data.db
+          .prepare(
+            "SELECT 1 FROM entrycontrol_pass WHERE credential_id = ? LIMIT 1"
+          )
+          .get(credentialId) !== undefined
+      )
+        throw workforceError(
+          "BLOCKED",
+          "Okuması olan kart silinmez; kullanılmayacaksa “Pasif yap” deyin."
+        );
+      entry.credentials.remove(credentialId as CredentialId, version);
     },
   };
 };
 
-/** Switches off the cards of the people whose last day is over (engine document section 3.4). */
+/** Switches off the cards of the people whose last day is over, or who are not in the file any more. */
 const stopLeavers = ({
   clock,
   data,
@@ -331,7 +339,7 @@ const stopLeavers = ({
       `SELECT c.id, c.version, c.kind FROM entrycontrol_credential c
         JOIN employee_staff s ON s.id = c.contact_id
         WHERE c.contact_type = '${STAFF_TYPE}' AND c.active = 1 AND c.deleted_at IS NULL
-          AND s.left_on < ?`
+          AND (s.left_on < ? OR s.deleted_at IS NOT NULL)`
     )
     .all(clock.today()) as {
     id: CredentialId;

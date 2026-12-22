@@ -37,7 +37,12 @@ const KIND_TEXT = {
 } as const;
 
 /** Okumaları al: the reader, its file, what the file brings, and the readings taken. */
-const PunchImportPage = (): ReactElement => {
+const PunchImportPage = ({
+  onUndone,
+}: {
+  /** The readings were taken back from the message, on whichever screen it stood. */
+  readonly onUndone: () => void;
+}): ReactElement => {
   const { call } = useEngine();
   const load = useLoad(
     () => call<readonly ReaderStatus[]>("devices.status"),
@@ -57,13 +62,15 @@ const PunchImportPage = (): ReactElement => {
       onFinish={() => undefined}
     />
   ) : (
-    <PunchImportWizard readers={readers} />
+    <PunchImportWizard readers={readers} onUndone={onUndone} />
   );
 };
 
 const PunchImportWizard = ({
+  onUndone,
   readers,
 }: {
+  readonly onUndone: () => void;
   readonly readers: readonly ReaderStatus[];
 }): ReactElement => {
   const { call } = useEngine();
@@ -95,6 +102,7 @@ const PunchImportWizard = ({
         id,
       });
       toast.success(`${String(undone)} okuma geri alındı.`);
+      onUndone();
     });
   return (
     <Wizard

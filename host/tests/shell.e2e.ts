@@ -67,6 +67,45 @@ test("the lists and the rules are changed on their own pages", async () => {
     await expect(minutes).toHaveValue("5");
   });
 
+  await test.step("so is a pattern before its page is left", async () => {
+    await menu(page, "Çalışma düzeni");
+    await row(page, /Hafta içi sabah/).click();
+    const name = field(page, "Ad");
+    await name.fill("Yaz düzeni");
+    await menu(page, "Personel");
+    await button(dialog(page), /kal|vazgeç/i)
+      .first()
+      .click();
+    await expect(name).toHaveValue("Yaz düzeni");
+    await menu(page, "Personel");
+    await button(dialog(page), /kaydetmeden|çık/i)
+      .first()
+      .click();
+    await expect(row(page, /Ayşe Demir/)).toBeVisible();
+  });
+
+  await test.step("a leave in a year without its holidays adds them at once", async () => {
+    await menu(page, "İzinler");
+    await button(page, "İzin yaz").click();
+    const box = dialog(page);
+    await box.getByRole("combobox", { name: /Personel/ }).click();
+    await page.keyboard.type("Nalan Kara");
+    await page.keyboard.press("Enter");
+    // 1 January is a holiday: a Monday in 2029.
+    await field(box, "Başlangıç").fill("2029-01-01");
+    await field(box, "Bitiş").fill("2029-01-05");
+    await expect(box.getByText(/2029 resmî tatilleri eklenmedi/)).toBeVisible();
+    await expect(box.getByText(/^5 iş günü/)).toBeVisible();
+    await button(box, "Tatilleri ekle").click();
+    await expect(box.getByText(/^4 iş günü/)).toBeVisible();
+    await expect(box.getByText(/resmî tatilleri eklenmedi/)).toHaveCount(0);
+    await button(box, "Vazgeç").click();
+    await button(dialog(page), /kaydetmeden|çık/i)
+      .first()
+      .click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
   await test.step("a department goes only when nobody is in it", async () => {
     await menu(page, "Personel");
     await tab(page, "Departmanlar");
@@ -215,7 +254,7 @@ test("the program is read-only while its license is not valid", async () => {
   await greyed("Değişiklik yaz");
   await tab(page, "Tatiller");
   await greyed("Resmî tatilleri ekle");
-  await greyed("Başka gün ekle");
+  await greyed("Yeni tatil");
   await tab(page, "Vardiya türleri");
   await greyed("Yeni vardiya türü");
   await menu(page, "İzinler");
