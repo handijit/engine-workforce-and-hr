@@ -156,11 +156,14 @@ const DayDrawer = ({
             <div className="workforce-line">
               <DayBadge state={row.state} />
               <span>{dayText(row.day)}</span>
-              {row.open.map((issue) => (
-                <StatusBadge key={issue} tone="warning">
-                  {labelIn(ISSUES, issue)}
-                </StatusBadge>
-              ))}
+              {row.open
+                // A single reading is what the day's own state says.
+                .filter((issue) => issue !== "single_punch")
+                .map((issue) => (
+                  <StatusBadge key={issue} tone="warning">
+                    {labelIn(ISSUES, issue)}
+                  </StatusBadge>
+                ))}
             </div>
             {data.isClosed && (
               <Alert tone="info" variant="inline">

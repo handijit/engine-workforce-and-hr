@@ -358,6 +358,18 @@ const TERMS = DEFAULT_TERMS.filter(
   ({ pattern }) => !new RegExp(pattern).test("kart")
 );
 
+/**
+ * Where the home page's boxes lead: a box is a count and its list is a filter of "Giriş çıkış", so
+ * the label does not name the screen. The counts follow the weekday the sample is made on.
+ */
+const TARGETS = Object.fromEntries(
+  Array.from({ length: 40 }, (_, count) => String(count)).flatMap((count) => [
+    [`Gelen ${count} Listeyi gör →`, "Giriş çıkış"],
+    [`İzinli ${count} Listeyi gör →`, "Giriş çıkış"],
+    [`${count} gün düzeltme bekliyor`, "Düzeltmeler"],
+  ])
+);
+
 const HELP = {
   open: (page: QaPage): Promise<void> =>
     asPage(page).getByText("Yardım", { exact: true }).first().click(),
@@ -392,6 +404,7 @@ const run = async (
     defineQa({
       app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
       terms: TERMS,
+      targets: TARGETS,
       ...definition,
     }),
     {
