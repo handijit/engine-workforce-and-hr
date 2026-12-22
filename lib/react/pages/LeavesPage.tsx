@@ -24,6 +24,7 @@ import {
   useNamed,
   useNew,
   useSettled,
+  useTabPage,
 } from "../kit";
 import type { Named, Page } from "../kit";
 import { LeaveDrawer, leaveLength } from "../parts/leave-drawer";
@@ -87,13 +88,14 @@ const LeavesPage = ({
             ...(type === null ? {} : { type: [type] }),
           },
         });
-  const page = useLoad(
+  const page = useTabPage(
+    tab,
     () =>
       listOf(tab, {
         ...(settled === "" ? {} : { search: settled }),
         limit: LIST_LIMIT,
       }),
-    [tab, settled, type, department]
+    [settled, type, department]
   );
   const counts = useLoad(
     () =>
@@ -111,7 +113,7 @@ const LeavesPage = ({
     page.reload();
     counts.reload();
   };
-  const loaded = page.data;
+  const loaded = page.page;
   const write = { label: "İzin yaz", onClick: () => setWriting("anybody") };
   useNew(write.onClick);
   return (
@@ -157,7 +159,7 @@ const LeavesPage = ({
             ? "Satıra tıklayınca o personele izin yazılır."
             : "Satıra tıklayınca izin açılır.",
         }}
-        isLoading={page.isLoading && loaded === null}
+        isLoading={page.isLoading}
         error={page.error}
         onRetry={page.reload}
         isEmpty={loaded?.rows.length === 0}

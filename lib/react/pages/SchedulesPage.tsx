@@ -38,6 +38,7 @@ import {
   useNew,
   useRun,
   useSettled,
+  useTabPage,
 } from "../kit";
 import type { Named, Page } from "../kit";
 import type { Route, SchedulesTab } from "../routes";
@@ -116,7 +117,8 @@ const SchedulesPage = ({
   const { channel } = TABS.find(
     ({ id }) => id === tab
   ) as (typeof TABS)[number];
-  const page = useLoad(
+  const page = useTabPage(
+    tab,
     () =>
       call<Page<Listed>>(`${channel}:list`, {
         ...(settled === "" ? {} : { search: settled }),
@@ -130,7 +132,7 @@ const SchedulesPage = ({
           : {}),
         limit: LIST_LIMIT,
       }),
-    [tab, settled, department, round]
+    [settled, department, round]
   );
   const counts = useLoad(
     () =>
@@ -216,7 +218,7 @@ const SchedulesPage = ({
       Sil
     </WriteButton>
   );
-  const loaded = page.data;
+  const loaded = page.page;
   const rowsOf = <Row,>(): readonly Row[] =>
     (loaded?.rows ?? []) as unknown as readonly Row[];
   return (
@@ -262,7 +264,7 @@ const SchedulesPage = ({
             ? { hint: "Personeli işaretleyip hepsine birden düzen verin." }
             : {}),
         }}
-        isLoading={page.isLoading && loaded === null}
+        isLoading={page.isLoading}
         error={page.error}
         onRetry={page.reload}
         isEmpty={loaded?.rows.length === 0}

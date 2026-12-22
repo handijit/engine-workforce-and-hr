@@ -2,7 +2,9 @@ import { dayText, weekdayOf } from "@handijitcom/engine-workforce-and-hr";
 import type { ReactElement } from "react";
 
 import type { DayRow } from "../answers";
-import { clockText, DayBadge, WEEKDAYS } from "../kit";
+import { clockText, DayBadge } from "../kit";
+
+const HEADS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"] as const;
 
 /** Aylık takvim: a person's month, each day a button that opens it. */
 const MonthCalendar = ({
@@ -13,9 +15,9 @@ const MonthCalendar = ({
   readonly onOpen: (day: string) => void;
 }): ReactElement => (
   <div className="workforce-month">
-    {WEEKDAYS.map((name) => (
+    {HEADS.map((name) => (
       <span key={name} className="workforce-month__head" aria-hidden>
-        {name.slice(0, 3)}
+        {name}
       </span>
     ))}
     {days.map((row, index) => (
@@ -37,7 +39,7 @@ const MonthCalendar = ({
         <span className="workforce-month__times">
           {row.firstIn === null && row.lastOut === null
             ? (row.shift ?? "")
-            : `${clockText(row.firstIn)}–${clockText(row.lastOut)}`}
+            : [row.firstIn, row.lastOut].map(clockText).join(" / ")}
         </span>
       </button>
     ))}

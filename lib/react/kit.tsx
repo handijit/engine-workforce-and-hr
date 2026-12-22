@@ -19,13 +19,7 @@ import type {
   DayState,
   Tone,
 } from "@handijitcom/engine-workforce-and-hr";
-import {
-  FormGridItem,
-  ReadOnlyValue,
-  StatusBadge,
-  toast,
-} from "@handijitcom/ui";
-import type { FormGridSpan } from "@handijitcom/ui";
+import { StatusBadge, toast } from "@handijitcom/ui";
 import type { ReactElement, ReactNode } from "react";
 import {
   createContext,
@@ -190,23 +184,43 @@ const DayBadge = ({ state }: { readonly state: DayState }): ReactElement => (
   <Badge of={DAY_STATES} value={state} />
 );
 
-/** A fact of a card: its name over its value, "–" when there is none. */
-const Fact = ({
-  label,
+/** The facts of a card or a drawer, side by side as far as they fit. */
+const Facts = ({
   children,
-  span = 4,
+}: {
+  readonly children: ReactNode;
+}): ReactElement => <dl className="workforce-facts">{children}</dl>;
+
+/** A fact: its name over its value, "–" when there is none; a wide one has its own line. */
+const Fact = ({
+  children,
+  isWide = false,
+  label,
 }: {
   readonly label: string;
   readonly children: ReactNode;
-  readonly span?: FormGridSpan;
+  readonly isWide?: boolean;
 }): ReactElement => (
-  <FormGridItem span={span}>
-    <ReadOnlyValue
-      label={label}
-      value={children === null || children === "" ? "–" : children}
-    />
-  </FormGridItem>
+  <div
+    className={
+      isWide
+        ? "workforce-facts__fact workforce-facts__fact--wide"
+        : "workforce-facts__fact"
+    }
+  >
+    <dt>{label}</dt>
+    <dd>{children === null || children === "" ? "–" : children}</dd>
+  </div>
 );
+
+/** The colours of a reader's state. */
+const READER_STATES: readonly Toned[] = [
+  { value: "waiting", label: "Kayıt bekleniyor", tone: "warning" },
+  { value: "current", label: "Güncel", tone: "success" },
+  { value: "silent", label: "Kayıt gelmiyor", tone: "danger" },
+  { value: "error", label: "Kayıt gelmiyor", tone: "danger" },
+  { value: "unused", label: "Kullanılmıyor", tone: "neutral" },
+];
 
 /** "12 personel", or how many of them are drawn when the list is longer. */
 const countText = (page: Page<unknown> | null, noun: string): string => {
@@ -311,6 +325,33 @@ const useSettled = (value: string): string => {
   return settled;
 };
 
+/**
+ * A list's page read for one tab. While the next tab loads there is nothing to draw: the rows of
+ * the tab before are of another kind.
+ */
+const useTabPage = <Row,>(
+  tab: string,
+  read: () => Promise<Page<Row>>,
+  deps: readonly unknown[]
+): {
+  readonly page: Page<Row> | null;
+  readonly isLoading: boolean;
+  readonly error: string | null;
+  readonly reload: () => void;
+} => {
+  const load = useLoad(
+    async () => ({ tab, page: await read() }),
+    [tab, ...deps]
+  );
+  const page = load.data?.tab === tab ? load.data.page : null;
+  return {
+    page,
+    isLoading: page === null && load.error === null,
+    error: load.error,
+    reload: load.reload,
+  };
+};
+
 /** The names of a small list record (departments, shift types), for a choice. */
 const useNamed = (
   record: string,
@@ -349,15 +390,18 @@ export {
   dayText,
   DeskContext,
   Fact,
+  Facts,
   labelIn,
   LIST_LIMIT,
   minutesText,
   monthText,
+  READER_STATES,
   sayFailure,
   useDesk,
   useNamed,
   useNew,
   useRun,
   useSettled,
+  useTabPage,
   WEEKDAYS,
 };

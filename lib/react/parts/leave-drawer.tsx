@@ -4,14 +4,14 @@ import {
   durationText,
   LEAVE_ENTITY,
 } from "@handijitcom/engine-workforce-and-hr";
-import { Alert, Button, Drawer, FormGrid, UIVariant } from "@handijitcom/ui";
+import { Alert, Button, Drawer, UIVariant } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
 import type { LeaveRow } from "../answers";
 import { AskFirst } from "../dialogs/action";
 import { LeaveDialog } from "../dialogs/leave";
-import { dayText, Fact, useRun } from "../kit";
+import { dayText, Fact, Facts, useRun } from "../kit";
 import { Files } from "./files";
 
 /** How long a leave is: its working days, or its hours. */
@@ -87,23 +87,15 @@ const LeaveDrawer = ({
                 Bu izin türü belge ister; belgeyi aşağıdan ekleyin.
               </Alert>
             )}
-            <FormGrid>
-              <Fact label="İzin türü" span={6}>
-                {leave.type_name}
-              </Fact>
-              <Fact label="Süre" span={6}>
-                {leaveLength(leave)}
-              </Fact>
-              <Fact label="Başlangıç" span={6}>
-                {dayText(leave.starts_on)}
-              </Fact>
-              <Fact label="Bitiş" span={6}>
-                {dayText(leave.ends_on)}
-              </Fact>
-              <Fact label="Not" span={12}>
+            <Facts>
+              <Fact label="İzin türü">{leave.type_name}</Fact>
+              <Fact label="Süre">{leaveLength(leave)}</Fact>
+              <Fact label="Başlangıç">{dayText(leave.starts_on)}</Fact>
+              <Fact label="Bitiş">{dayText(leave.ends_on)}</Fact>
+              <Fact label="Not" isWide>
                 {leave.note}
               </Fact>
-            </FormGrid>
+            </Facts>
             <Files
               key={leave.id}
               type={LEAVE_ENTITY}

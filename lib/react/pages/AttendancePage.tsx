@@ -98,7 +98,7 @@ const AttendancePage = ({
             : { label: "Giriş ekranını aç", onClick: desk.openEntryScreen }
         }
         actions={
-          <div className="workforce-line">
+          <div className="workforce-line workforce-line--tools">
             <Button
               variant={UIVariant.SECONDARY}
               size={UISize.MEDIUM}

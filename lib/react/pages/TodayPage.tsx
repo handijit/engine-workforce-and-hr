@@ -1,6 +1,7 @@
 import { COMPANY_CHANNELS } from "@handijitcom/engine-kit";
 import { formatDay } from "@handijitcom/app-kit";
 import {
+  ContentCard,
   HomePage,
   StartChecklist,
   useNavigation,
@@ -12,10 +13,11 @@ import {
   useLoad,
   useSeen,
 } from "@handijitcom/app-kit/program-react";
+import { Button, UISize, UIVariant } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 
 import type { Today } from "../answers";
-import { useDesk } from "../kit";
+import { Badge, READER_STATES, useDesk } from "../kit";
 import type { Page } from "../kit";
 import type { DayTab, Route } from "../routes";
 
@@ -157,6 +159,32 @@ const TodayPage = (): ReactElement => {
         text: "Bekleyen iş yok.",
         tip: "Düzeltilecek günler, tanınmayan kartlar ve onay bekleyen puantaj burada görünür.",
       }}
+      aside={
+        <ContentCard
+          title="Okuyucular"
+          actions={
+            // Without files it is the page's main action already.
+            hasFiles ? (
+              <Button
+                variant={UIVariant.SECONDARY}
+                size={UISize.SMALL}
+                onClick={desk.openEntryScreen}
+              >
+                Giriş ekranı (F9)
+              </Button>
+            ) : undefined
+          }
+        >
+          <ul className="workforce-readers">
+            {readers.map(({ id, name, state }) => (
+              <li key={id}>
+                <span>{name}</span>
+                <Badge of={READER_STATES} value={state} />
+              </li>
+            ))}
+          </ul>
+        </ContentCard>
+      }
       {...(isStarting
         ? {
             checklist: (

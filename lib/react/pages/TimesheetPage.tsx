@@ -6,7 +6,11 @@ import {
   WriteButton,
 } from "@handijitcom/app-kit/react";
 import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
-import { periodOf, shiftPeriod } from "@handijitcom/engine-workforce-and-hr";
+import {
+  DAY_CODES,
+  periodOf,
+  shiftPeriod,
+} from "@handijitcom/engine-workforce-and-hr";
 import type { PeriodTotals } from "@handijitcom/engine-workforce-and-hr";
 import {
   Alert,
@@ -34,6 +38,14 @@ const STATUSES: readonly Toned[] = [
   { value: "calculated", label: "Hesaplandı", tone: "info" },
   { value: "approved", label: "Onaylı", tone: "success" },
   { value: "locked", label: "Kilitli", tone: "neutral" },
+];
+
+/** The program's own letters; the leave types bring theirs. */
+const DAY_LETTERS = [
+  { letter: DAY_CODES.worked, name: "Çalıştı" },
+  { letter: DAY_CODES.weeklyOff, name: "Hafta tatili" },
+  { letter: DAY_CODES.holiday, name: "Resmî tatil" },
+  { letter: DAY_CODES.absent, name: "Gelmedi" },
 ];
 
 type Row = Timesheet["rows"][number];
@@ -125,7 +137,7 @@ const TimesheetPage = ({
         ? {}
         : { actions: <Steps sheet={sheet} onDone={load.reload} /> })}
       toolbar={
-        <div className="workforce-line">
+        <div className="workforce-line workforce-line--tools">
           <Button
             variant={UIVariant.SECONDARY}
             size={UISize.MEDIUM}
@@ -165,9 +177,9 @@ const TimesheetPage = ({
         </div>
       }
       footer={
-        sheet === null || sheet.letters.length === 0 ? undefined : (
+        sheet === null ? undefined : (
           <p className="workforce-hint">
-            {sheet.letters
+            {[...DAY_LETTERS, ...sheet.letters]
               .map(({ letter, name }) => `${letter}: ${name}`)
               .join(" · ")}
           </p>

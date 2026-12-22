@@ -25,7 +25,6 @@ import {
   DataTable,
   DateField,
   Drawer,
-  FormGrid,
   StatusBadge,
   UISize,
   UIVariant,
@@ -54,6 +53,7 @@ import {
 import {
   dayText,
   Fact,
+  Facts,
   labelIn,
   LIST_LIMIT,
   minutesText,
@@ -569,14 +569,12 @@ const StaffPage = ({
               testId="notice-drawer"
             >
               <div className="workforce-stack">
-                <FormGrid>
-                  <Fact label="Verildiği gün" span={6}>
+                <Facts>
+                  <Fact label="Verildiği gün">
                     {dayText(dialog.notice.given_on)}
                   </Fact>
-                  <Fact label="Not" span={6}>
-                    {dialog.notice.note}
-                  </Fact>
-                </FormGrid>
+                  <Fact label="Not">{dialog.notice.note}</Fact>
+                </Facts>
                 <Files type={NOTICE_ENTITY} id={dialog.notice.id} />
               </div>
             </Drawer>
@@ -605,7 +603,7 @@ const SummaryTab = ({
       </Alert>
     )}
     <ContentCard title="Çalışma">
-      <FormGrid>
+      <Facts>
         <Fact label="Çalışma düzeni">{person.schedule_name ?? "Yok"}</Fact>
         <Fact label="Kart / QR">{person.method ?? "Yok"}</Fact>
         <Fact label="Haftalık çalışma">
@@ -616,7 +614,7 @@ const SummaryTab = ({
           {dayText(person.leave_seniority_from ?? person.hired_on)}
         </Fact>
         <Fact label="İşten çıkış">{dayText(person.left_on)}</Fact>
-      </FormGrid>
+      </Facts>
     </ContentCard>
     {balance !== null && (
       <ContentCard title="Yıllık izin">
@@ -624,14 +622,14 @@ const SummaryTab = ({
       </ContentCard>
     )}
     <ContentCard title="Kişi bilgileri">
-      <FormGrid>
+      <Facts>
         <Fact label="T.C. kimlik no">{person.tckn}</Fact>
         <Fact label="Doğum tarihi">{dayText(person.birth_date)}</Fact>
         <Fact label="Telefon">{person.phone}</Fact>
-        <Fact label="Not" span={12}>
+        <Fact label="Not" isWide>
           {person.note}
         </Fact>
-      </FormGrid>
+      </Facts>
     </ContentCard>
   </>
 );
@@ -641,14 +639,14 @@ const BalanceFacts = ({
 }: {
   readonly balance: Balance;
 }): ReactElement => (
-  <FormGrid>
-    <Fact label="Hak edilen" span={3}>{`${String(right)} gün`}</Fact>
-    <Fact label="Kullanılan" span={3}>{`${String(used)} gün`}</Fact>
-    <Fact label="Kalan" span={3}>{`${String(left)} gün`}</Fact>
-    <Fact label="Sonraki hak" span={3}>
+  <Facts>
+    <Fact label="Hak edilen">{`${String(right)} gün`}</Fact>
+    <Fact label="Kullanılan">{`${String(used)} gün`}</Fact>
+    <Fact label="Kalan">{`${String(left)} gün`}</Fact>
+    <Fact label="Sonraki hak">
       {`${dayText(next.accruedOn)}, ${String(next.days)} gün`}
     </Fact>
-  </FormGrid>
+  </Facts>
 );
 
 /** The month a tab shows. */
@@ -697,29 +695,17 @@ const CalendarTab = ({
       </ContentCard>
       {totals !== undefined && (
         <ContentCard title="Ayın toplamı">
-          <FormGrid>
-            <Fact label="Çalıştığı gün" span={3}>
-              {String(totals.workedDays)}
-            </Fact>
-            <Fact label="Çalışma" span={3}>
-              {minutesText(totals.workedMin)}
-            </Fact>
-            <Fact label="Fazla çalışma" span={3}>
-              {minutesText(totals.overtimeMin)}
-            </Fact>
-            <Fact label="Tatilde çalışma" span={3}>
+          <Facts>
+            <Fact label="Çalıştığı gün">{String(totals.workedDays)}</Fact>
+            <Fact label="Çalışma">{minutesText(totals.workedMin)}</Fact>
+            <Fact label="Fazla çalışma">{minutesText(totals.overtimeMin)}</Fact>
+            <Fact label="Tatilde çalışma">
               {minutesText(totals.holidayWorkMin)}
             </Fact>
-            <Fact label="Gece" span={3}>
-              {minutesText(totals.nightMin)}
-            </Fact>
-            <Fact label="Geç kalma" span={3}>
-              {minutesText(totals.lateMin)}
-            </Fact>
-            <Fact label="Devamsız gün" span={3}>
-              {String(totals.absent)}
-            </Fact>
-            <Fact label="İzinli gün" span={3}>
+            <Fact label="Gece">{minutesText(totals.nightMin)}</Fact>
+            <Fact label="Geç kalma">{minutesText(totals.lateMin)}</Fact>
+            <Fact label="Devamsız gün">{String(totals.absent)}</Fact>
+            <Fact label="İzinli gün">
               {String(
                 Object.values(totals.leaves).reduce(
                   (sum, days) => sum + days,
@@ -727,7 +713,7 @@ const CalendarTab = ({
                 )
               )}
             </Fact>
-          </FormGrid>
+          </Facts>
         </ContentCard>
       )}
       {open !== null && (

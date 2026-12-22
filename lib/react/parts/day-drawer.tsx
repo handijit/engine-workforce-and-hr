@@ -12,7 +12,6 @@ import {
   Button,
   DataTable,
   Drawer,
-  FormGrid,
   StatusBadge,
   UISize,
   UIVariant,
@@ -34,6 +33,7 @@ import {
   DayBadge,
   dayText,
   Fact,
+  Facts,
   labelIn,
   minutesText,
 } from "../kit";
@@ -156,13 +156,11 @@ const DayDrawer = ({
             <div className="workforce-line">
               <DayBadge state={row.state} />
               <span>{dayText(row.day)}</span>
-              {row.issues
-                .filter((issue) => !row.accepted.includes(issue))
-                .map((issue) => (
-                  <StatusBadge key={issue} tone="warning">
-                    {labelIn(ISSUES, issue)}
-                  </StatusBadge>
-                ))}
+              {row.open.map((issue) => (
+                <StatusBadge key={issue} tone="warning">
+                  {labelIn(ISSUES, issue)}
+                </StatusBadge>
+              ))}
             </div>
             {data.isClosed && (
               <Alert tone="info" variant="inline">
@@ -175,17 +173,17 @@ const DayDrawer = ({
                 {row.note}
               </Alert>
             )}
-            <FormGrid>
-              <Fact label="Vardiya" span={12}>
+            <Facts>
+              <Fact label="Vardiya" isWide>
                 {shiftText(row)}
               </Fact>
               {data.holiday !== null && (
-                <Fact label="Tatil" span={12}>
+                <Fact label="Tatil" isWide>
                   {data.holiday}
                 </Fact>
               )}
               {data.leaves.length > 0 && (
-                <Fact label="İzin" span={12}>
+                <Fact label="İzin" isWide>
                   {data.leaves.map(({ name }) => name).join(", ")}
                 </Fact>
               )}
@@ -196,11 +194,11 @@ const DayDrawer = ({
               <Fact label="Erken">{minutesText(row.earlyMin)}</Fact>
               <Fact label="Gece">{minutesText(row.nightMin)}</Fact>
               {row.overtimeMin > 0 && (
-                <Fact label="Fazla çalışma" span={12}>
+                <Fact label="Fazla çalışma" isWide>
                   {`${minutesText(row.overtimeMin)}; puantaja geçen ${minutesText(row.countedOvertimeMin)}`}
                 </Fact>
               )}
-            </FormGrid>
+            </Facts>
             {isOpen && (
               <div className="workforce-line">
                 {row.overtimeMin > 0 && (

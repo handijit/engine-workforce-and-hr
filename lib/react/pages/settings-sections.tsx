@@ -37,10 +37,11 @@ import {
   dayText,
   labelIn,
   monthText,
+  READER_STATES,
   useDesk,
   useRun,
 } from "../kit";
-import type { Named, Toned } from "../kit";
+import type { Named } from "../kit";
 
 const used = <
   Row extends { readonly active: boolean },
@@ -55,14 +56,6 @@ const nameColumn = <Row extends Named>(): DataTableColumn<Row> => ({
   isAlwaysVisible: true,
   render: ({ name }) => name,
 });
-
-const READER_STATES: readonly Toned[] = [
-  { value: "waiting", label: "Kayıt bekleniyor", tone: "warning" },
-  { value: "current", label: "Güncel", tone: "success" },
-  { value: "silent", label: "Kayıt gelmiyor", tone: "danger" },
-  { value: "error", label: "Kayıt gelmiyor", tone: "danger" },
-  { value: "unused", label: "Kullanılmıyor", tone: "neutral" },
-];
 
 type TakenFile = {
   readonly id: string;

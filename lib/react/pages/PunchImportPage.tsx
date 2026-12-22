@@ -15,7 +15,7 @@ import { useState } from "react";
 
 import type { PunchCount, ReaderStatus } from "../answers";
 import { ChoiceField } from "../fields";
-import { act, Fact, sayFailure, useDesk, useRun } from "../kit";
+import { act, Fact, Facts, sayFailure, useDesk, useRun } from "../kit";
 import type { OpenedFile } from "../kit";
 import type { Route } from "../routes";
 
@@ -309,20 +309,12 @@ const PreviewStep = ({
   readonly count: PunchCount;
 }): ReactElement => (
   <div className="workforce-stack">
-    <FormGrid>
-      <Fact label="Dosyadaki satır" span={3}>
-        {String(count.rows)}
-      </Fact>
-      <Fact label="Alınacak okuma" span={3}>
-        {String(count.added)}
-      </Fact>
-      <Fact label="Daha önce alınmış" span={3}>
-        {String(count.duplicates)}
-      </Fact>
-      <Fact label="Okunamayan satır" span={3}>
-        {String(count.errorCount)}
-      </Fact>
-    </FormGrid>
+    <Facts>
+      <Fact label="Dosyadaki satır">{String(count.rows)}</Fact>
+      <Fact label="Alınacak okuma">{String(count.added)}</Fact>
+      <Fact label="Daha önce alınmış">{String(count.duplicates)}</Fact>
+      <Fact label="Okunamayan satır">{String(count.errorCount)}</Fact>
+    </Facts>
     {count.closed > 0 && (
       <Alert tone="warning">
         {`${String(count.closed)} okuma puantajı onaylı bir aya ait; alınmayacak.`}
