@@ -418,7 +418,7 @@ describe("S04: a missing reading", () => {
       reason: REASON,
     });
     expect(waiting()).toEqual([]);
-    office.call("core.undo");
+    office.undo();
     expect(waiting()).toEqual([["2026-04-02", "off_shift"]]);
   });
 

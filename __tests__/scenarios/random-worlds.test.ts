@@ -314,7 +314,11 @@ const STEPS: Step[] = [
   },
   {
     name: "undo",
-    run: (world) => ask(world, "core.undo"),
+    run: (world) =>
+      ask(world, "core.undo", {
+        step:
+          world.host.call<{ step: number } | null>("core.undo.peek")?.step ?? 0,
+      }),
   },
 ];
 

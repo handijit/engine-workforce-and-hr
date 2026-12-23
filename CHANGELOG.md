@@ -6,6 +6,22 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-23
+
+### Fixed
+
+- "Geri al" on a message takes back the act the message is about. When something else was written after
+  it, the later act was taken back instead; now neither is, and the message says why.
+- An act that wrote nothing offers no "Geri al".
+- A message taken back from another screen has that screen read again.
+- A file whose readings were all there already offers no "Geri al".
+
+### Changed
+
+- `core.undo` needs the `step` that `core.undo.peek` answers with the label.
+- Requires @handijitcom/app-kit ^8.13.2, @handijitcom/ui ^4.22.5, @handijitcom/domain-employee ^1.7.0,
+  @handijitcom/domain-party ^1.14.3 and @handijitcom/document-theme ^1.6.2.
+
 ## [1.0.3] - 2026-12-23
 
 ### Fixed

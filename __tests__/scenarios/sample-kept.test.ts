@@ -239,7 +239,7 @@ const CASES: readonly Case[] = [
       office.person("Vazgeçilen", {
         department: office.rows("staff.department")[0]?.id,
       });
-      office.call("core.undo");
+      office.undo();
     },
     stay: [],
   },

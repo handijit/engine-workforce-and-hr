@@ -66,10 +66,12 @@ describe("the people", () => {
     expect(
       office.rows("staff.employee", {}, "berk").map((row) => row["method"])
     ).toEqual([null]);
-    office.call("core.undo");
+    office.undo();
     expect(office.rows("staff.employee", {}, "berk")).toEqual([]);
     // The next one back is the removal above it.
-    expect(office.call("core.undo.peek")).toBe("Berk silindi");
+    expect(office.call("core.undo.peek")).toMatchObject({
+      label: "Berk silindi",
+    });
   });
 
   it("changes a person's pattern from today on", () => {
@@ -376,7 +378,7 @@ describe("the patterns", () => {
     );
     expect(days()).toBe(7);
     office.call("shifts.holiday:remove", versionOf(half));
-    office.call("core.undo");
+    office.undo();
     expect(
       office.rows("shifts.holiday", { day: { from: "2026-04-01", to: null } })
     ).toHaveLength(1);

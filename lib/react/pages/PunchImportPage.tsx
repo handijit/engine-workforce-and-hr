@@ -124,7 +124,10 @@ const PunchImportWizard = ({
               ? []
               : [`${String(taken.unknown)} okumanın kartı tanınmadı.`]),
           ].join(" "),
-          { action: { label: "Geri al", onClick: () => undo(taken.id) } }
+          // A file whose readings were all there already brought nothing to take back.
+          taken.added === 0
+            ? {}
+            : { action: { label: "Geri al", onClick: () => undo(taken.id) } }
         );
         navigation.replace(
           taken.unknown === 0

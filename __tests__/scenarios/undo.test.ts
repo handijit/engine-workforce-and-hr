@@ -131,8 +131,54 @@ it.each(Object.entries(CASES))("%s is taken back", (_, { before, run }) => {
   const was = seen(office);
   run(office);
   expect(seen(office)).not.toEqual(was);
-  office.call("core.undo");
+  office.undo();
   expect(seen(office)).toEqual(was);
+});
+
+it("takes back its own act and no later one", () => {
+  const office = createWorked();
+  const { call, card, refusal, rows, staff } = office;
+  call("staff.credential.stop", { id: card });
+  const { step } = call<{ step: number }>("core.undo.peek");
+  // Written after it, with no "Geri al" of its own: both stay.
+  office.person("Berk");
+  const both = seen(office);
+  expect(refusal("core.undo", { step })).toBe("WRONG_STATUS");
+  expect(refusal("core.undo")).toBe("INVALID");
+  expect(seen(office)).toEqual(both);
+
+  // The refusal cost the later act nothing, and once that is taken back the first can be.
+  office.undo();
+  expect(rows("staff.employee")).toHaveLength(1);
+  call("core.undo", { step });
+  expect(rows("staff.credential")).toMatchObject([{ state: "active" }]);
+
+  // A reading is no step: what was done before it goes back and the reading stays.
+  call("staff.credential.stop", { id: card });
+  call("punches.manual.add", {
+    staff,
+    day: "2026-04-02",
+    time: "17:00",
+    way: "out",
+    reason: "Kartını unuttu",
+  });
+  const day = plain(office.day(staff, "2026-04-02"));
+  office.undo();
+  expect(rows("staff.credential")).toMatchObject([{ state: "active" }]);
+  expect(plain(office.day(staff, "2026-04-02"))).toEqual(day);
+});
+
+it("of a file takes back that file's readings and nothing written after it", () => {
+  const office = createWorked();
+  const { call, take, terminal } = office;
+  const [first] = call<{ id: string }[]>("punches.import.list");
+  const berk = office.person("Berk");
+  take(terminal("Arka kapı"), line(berk["card_code"], DAY, "09:00", "18:00"));
+  const after = plain(office.day(berk.id, DAY));
+  expect(call("punches.import.undo", { id: first?.id })).toEqual({ undone: 3 });
+  expect(office.day(office.staff, DAY)["workedMin"]).toBe(0);
+  expect(plain(office.day(berk.id, DAY))).toEqual(after);
+  expect(call("punches.import.list")).toHaveLength(1);
 });
 
 const LIB = resolve(import.meta.dirname, "../../lib");

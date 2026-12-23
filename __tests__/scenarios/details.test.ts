@@ -115,7 +115,7 @@ describe("the forms", () => {
       kind: "card",
       code: "778",
     });
-    office.call("core.undo");
+    office.undo();
     expect(office.rows("staff.credential")).toHaveLength(before);
   });
 
@@ -283,7 +283,7 @@ describe("the readings", () => {
     const person = office.person("Ayşe Demir");
     office.call("punches.unknown.assign", { code: "7001", staff: person.id });
     // The card was no step of its own: the person goes.
-    office.call("core.undo");
+    office.undo();
     expect(
       office.take(reader, line("7001", "2026-04-08", "08:00"), "2.csv")
     ).toMatchObject({ added: 1, unknown: 1 });

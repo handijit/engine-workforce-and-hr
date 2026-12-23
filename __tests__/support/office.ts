@@ -51,6 +51,8 @@ type Office = TestWorld & {
   };
   readonly day: (staff: string, day: string) => Record<string, unknown>;
   readonly leaveType: (code: string) => string;
+  /** Takes the last step back, as "Geri al" does while its message is the last. */
+  readonly undo: () => string;
 };
 
 const HEADER = "Kart No;Tarih;Saat";
@@ -143,6 +145,11 @@ const createOffice = (
         staff,
         day,
       }).row,
+    undo: () => {
+      const last = world.call<{ step: number }>("core.undo.peek");
+      return world.call<{ label: string }>("core.undo", { step: last.step })
+        .label;
+    },
     leaveType: (code) =>
       rows("leave.type").find((row) => row["code"] === code)?.id as string,
   };

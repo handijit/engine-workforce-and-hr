@@ -53,18 +53,26 @@ const coreModule = ({
     terms: program.terms,
   }),
   ...operationTable(operations, "core", {
-    /** What Geri al would take back; null when there is nothing. */
+    /** The step Geri al would take back now, by its number; null when there is none. */
     "core.undo.peek": operation({
       input: nothing,
-      run: () => undo.peek()?.label ?? null,
-    }),
-    "core.undo": operation({
-      input: nothing,
-      write: true,
       run: () => {
-        const step = undo.undo();
-        if (step === null)
-          throw workforceError("NOT_FOUND", "Geri alınacak bir işlem yok.");
+        const step = undo.peek();
+        return step === null ? null : { step: step.to, label: step.label };
+      },
+    }),
+    // `step` is the one the message offered: what was written after it is not taken back for it.
+    "core.undo": operation({
+      input: z.object({ step: z.number().int() }),
+      write: true,
+      run: ({ step: asked }) => {
+        const step = undo.peek();
+        if (step?.to !== asked)
+          throw workforceError(
+            "WRONG_STATUS",
+            "Ardından başka bir değişiklik yapıldı; bu işlem artık geri alınmaz."
+          );
+        undo.undo();
         return { label: step.label };
       },
     }),

@@ -83,7 +83,7 @@ describe("a closed month", () => {
     );
     // Every step from before the approval is off the stack.
     expect(office.call("core.undo.peek")).toBeNull();
-    expect(office.refusal("core.undo")).toBe("NOT_FOUND");
+    expect(office.refusal("core.undo", { step: 1 })).toBe("WRONG_STATUS");
     expect(
       office.read("SELECT id FROM workforce_leave WHERE deleted_at IS NULL")
     ).toEqual([{ id: leave.id }]);
@@ -108,8 +108,10 @@ describe("a closed month", () => {
     periods.update(period?.id as never, period?.version as never, {
       status: "approved",
     });
-    expect(office.call("core.undo.peek")).not.toBeNull();
-    expect(office.refusal("core.undo")).toBe("PERIOD_LOCKED");
+    const step = office.call<{ step: number }>("core.undo.peek");
+    expect(office.refusal("core.undo", { step: step.step })).toBe(
+      "PERIOD_LOCKED"
+    );
     expect(
       office.read("SELECT id FROM workforce_leave WHERE deleted_at IS NULL")
     ).toHaveLength(2);
@@ -161,7 +163,7 @@ describe("a closed month", () => {
       schedule: office.rows("shifts.schedule")[0]?.id,
       startsOn: "2026-04-02",
     });
-    office.call("core.undo");
+    office.undo();
     const assignments = store(office, "workforce_schedule_assignment");
     const [row] = assignments.list() as { id: string; version: number }[];
     const end = (ends_on: string) =>
@@ -185,6 +187,6 @@ describe("a closed month", () => {
       ends_on: "2026-04-03",
       unit: "day",
     });
-    office.call("core.undo");
+    office.undo();
   });
 });
