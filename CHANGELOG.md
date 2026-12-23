@@ -6,12 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-23
+
 ### Fixed
 
 - A person is found by the phone, however it is typed ("0532 555 12 34", "05325551234", its last four
   digits), in the staff list and in the program's search; the phone was not searched at all.
-- What each package's newest version puts right: "Geri al" on a narrow notice, a notice over an
-  open dialog's buttons, an import that is taken back leaving the open list.
+- What each package's newest version puts right: a notice over an open dialog's buttons, an import that
+  is taken back leaving the open list.
 
 ### Changed
 
