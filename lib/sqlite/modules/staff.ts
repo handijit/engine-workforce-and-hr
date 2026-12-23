@@ -147,8 +147,8 @@ const employeeRecord = (world: WorkforceWorld): RecordService => {
         schedule_name: schedule?.name ?? null,
       };
     },
-    // A person is found by the name, the number, the T.C. number and the card.
-    search: `(t.search || ' ' || p.tax_number || ' ' || coalesce((SELECT group_concat(workforce_fold(c.code), ' ') ${CARDS}), ''))`,
+    // A person is found by the name, the number, the T.C. number, the phone and the card.
+    search: `(t.search || ' ' || p.tax_number || ' ' || ltrim(p.phone_e164, '+') || ' ' || coalesce((SELECT group_concat(workforce_fold(c.code), ' ') ${CARDS}), ''))`,
     name: "t.name_sort",
     sorts: { code: "CAST(t.code AS INTEGER), t.code_key" },
     filters: { active: "(t.status = 'active')", department: "t.department_id" },

@@ -132,7 +132,7 @@ const StaffListPage = ({
         search={{
           value: search,
           onChange: setSearch,
-          placeholder: "Ad, sicil no, T.C. kimlik no ya da kart no",
+          placeholder: "Ad, telefon, sicil, T.C. kimlik ya da kart no",
         }}
         footer={{ count: countText(page.data, lower("staff")) }}
         isLoading={page.isLoading && page.data === null}

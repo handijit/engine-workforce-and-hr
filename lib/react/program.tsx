@@ -164,7 +164,7 @@ const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
       search={
         <ProgramSearch<Route>
           routeOf={routeOf}
-          placeholder="Personel, sicil no ya da kart no ara"
+          placeholder="Personel, telefon, sicil ya da kart no ara"
           kindLabels={{ employee: program.term("staff") }}
         />
       }

@@ -6,6 +6,18 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A person is found by the phone, however it is typed ("0532 555 12 34", "05325551234", its last four
+  digits), in the staff list and in the program's search; the phone was not searched at all.
+- What each package's newest version puts right: "Geri al" on a narrow notice, a notice over an
+  open dialog's buttons, an import that is taken back leaving the open list.
+
+### Changed
+
+- Requires @handijitcom/app-kit ^8.12.2, @handijitcom/engine-kit ^2.22.0, @handijitcom/ui ^4.22.4 and
+  @handijitcom/electron ^2.6.0.
+
 ## [1.0.2] - 2026-12-22
 
 ### Fixed

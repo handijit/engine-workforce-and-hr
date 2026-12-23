@@ -21,7 +21,7 @@ const shellModule = (world: WorkforceWorld): OperationTable => {
     ...searchOps(operations, {
       sources: [
         {
-          // By the name, the number, the T.C. number or the card's number.
+          // By the name, the number, the T.C. number, the phone or the card's number.
           module: EMPLOYEE.module,
           find: (text, limit) =>
             world
