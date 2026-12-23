@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   button,
+  cameRow,
   closeDrawer,
   dialog,
   field,
@@ -207,7 +208,7 @@ test("the program is read-only while its license is not valid", async () => {
     page.getByRole("button", { name: "Şimdi yedek al" })
   ).toBeEnabled();
   // The engine's own writes. By its words: a greyed button may draw its reason beside them.
-  const greyed = (name: string) =>
+  const greyed = (name: string | RegExp) =>
     expect(
       page.getByRole("button").filter({ hasText: name }).first()
     ).toBeDisabled();
@@ -221,8 +222,8 @@ test("the program is read-only while its license is not valid", async () => {
   };
   await menu(page, "Giriş çıkış");
   await greyed("Okumaları al");
-  await row(page, /Ayşe Demir/).click();
-  await greyed("Çıkış ekle");
+  await (await cameRow(page)).click();
+  await greyed(/^(Giriş|Çıkış) ekle/);
   await greyed("Günün vardiyasını değiştir");
   await greyed("Geçersiz say");
   await closeDrawer(page);

@@ -79,3 +79,18 @@ export const openPunchFile = async (page: Page): Promise<void> => {
 /** Escape closes a message first; the drawer's own button closes the drawer. */
 export const closeDrawer = (page: Page): Promise<void> =>
   dialog(page).getByRole("button", { name: "Kapat" }).first().click();
+
+/**
+ * Ayşe Demir's row in Giriş çıkış on the last day she came: before a shift begins today has no
+ * reading, a Sunday neither.
+ */
+export const cameRow = async (page: Page): Promise<Locator> => {
+  const came = row(page, /Ayşe Demir/);
+  for (let back = 0; back < 7; back += 1) {
+    await came.waitFor();
+    if (/\d\d:\d\d/.test(await came.innerText())) break;
+    await button(page, "Önceki gün").click();
+    await page.waitForTimeout(300);
+  }
+  return came;
+};

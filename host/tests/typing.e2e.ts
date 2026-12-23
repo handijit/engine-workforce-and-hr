@@ -4,7 +4,7 @@
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
-import { button, dialog, menu, row, settings, tab } from "./drive";
+import { button, cameRow, dialog, menu, row, settings, tab } from "./drive";
 import { launchHost, passFirstStart } from "./launch";
 
 type Computer = {
@@ -91,7 +91,10 @@ const CASES: readonly Case[] = [
   },
   {
     name: "Okumayı geçersiz say",
-    go: at("Giriş çıkış", "Tümü", /Ayşe Demir/),
+    go: async (page) => {
+      await at("Giriş çıkış", "Tümü")(page);
+      await (await cameRow(page)).click();
+    },
     open: press("Geçersiz say"),
   },
   {
