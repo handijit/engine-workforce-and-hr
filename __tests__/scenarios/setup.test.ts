@@ -558,7 +558,7 @@ describe("the readers and their files", () => {
       mapping: { code: 2, date: 0, time: 1 },
     });
     expect(
-      office.call<{ errors: number }[]>("punches.import.list")
+      office.call<{ rows: unknown[] }>("punches.import.list", {}).rows
     ).toMatchObject([{ errors: 0 }, { errors: 2, reader: "Kapı" }]);
     expect(
       office.refusal("punches.import.commit", {

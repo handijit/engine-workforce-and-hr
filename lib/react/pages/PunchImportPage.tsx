@@ -1,5 +1,10 @@
 import { formatDateTime } from "@handijitcom/app-kit";
-import { ContentCard, useNavigation, Wizard } from "@handijitcom/app-kit/react";
+import {
+  ContentCard,
+  MoreRows,
+  useNavigation,
+  Wizard,
+} from "@handijitcom/app-kit/react";
 import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
 import {
   Alert,
@@ -29,6 +34,9 @@ const COLUMNS = [
   { key: "direction", label: "Yön", isRequired: false },
 ] as const;
 const NONE = "none";
+/** The rows of the preview's lists, and how many more each press brings. */
+const FIRST_ROWS = 20;
+const NEXT_ROWS = 200;
 
 const KIND_TEXT = {
   card_terminal: "Kartlı terminal",
@@ -315,66 +323,103 @@ const FileStep = ({
   </div>
 );
 
+/** The first rows of a long list the file brought, and the rest when asked for. */
+const useFirst = <Row,>(
+  all: readonly Row[]
+): { readonly rows: readonly Row[]; readonly onMore: () => void } => {
+  const [most, setMost] = useState(FIRST_ROWS);
+  return {
+    rows: all.slice(0, most),
+    onMore: () => setMost((count) => count + NEXT_ROWS),
+  };
+};
+
 const PreviewStep = ({
   count,
 }: {
   readonly count: PunchCount;
-}): ReactElement => (
-  <div className="workforce-stack">
-    <Facts>
-      <Fact label="Dosyadaki satır">{String(count.rows)}</Fact>
-      <Fact label="Alınacak okuma">{String(count.added)}</Fact>
-      <Fact label="Daha önce alınmış">{String(count.duplicates)}</Fact>
-      <Fact label="Okunamayan satır">{String(count.errorCount)}</Fact>
-    </Facts>
-    {count.closed > 0 && (
-      <Alert tone="warning">
-        {`${String(count.closed)} okuma puantajı onaylı bir aya ait; alınmayacak.`}
-      </Alert>
-    )}
-    {count.unknownCodes.length > 0 && (
-      <ContentCard title="Tanınmayan kartlar">
-        <p>
-          Bu okumalar da alınır; kartı bir personele bağlayınca onun gününe
-          geçer.
-        </p>
-        <DataTable<PunchCount["unknownCodes"][number]>
-          label="Tanınmayan kartlar"
-          density="compact"
-          rows={count.unknownCodes.slice(0, 20)}
-          getRowKey={({ code }) => code}
-          columns={[
-            { key: "code", label: "Kart no", render: ({ code }) => code },
-            {
-              key: "count",
-              label: "Okuma",
-              isNumeric: true,
-              render: (row) => String(row.count),
-            },
-          ]}
-        />
-      </ContentCard>
-    )}
-    {count.errors.length > 0 && (
-      <ContentCard title="Okunamayan satırlar">
-        <DataTable<PunchCount["errors"][number]>
-          label="Okunamayan satırlar"
-          density="compact"
-          rows={count.errors.slice(0, 20)}
-          getRowKey={({ row }) => String(row)}
-          columns={[
-            {
-              key: "row",
-              label: "Satır",
-              isNumeric: true,
-              render: ({ row }) => String(row),
-            },
-            { key: "message", label: "Neden", render: (row) => row.message },
-          ]}
-        />
-      </ContentCard>
-    )}
-  </div>
-);
+}): ReactElement => {
+  const cards = useFirst(count.unknownCodes);
+  const errors = useFirst(count.errors);
+  return (
+    <div className="workforce-stack">
+      <Facts>
+        <Fact label="Dosyadaki satır">{String(count.rows)}</Fact>
+        <Fact label="Alınacak okuma">{String(count.added)}</Fact>
+        <Fact label="Daha önce alınmış">{String(count.duplicates)}</Fact>
+        <Fact label="Okunamayan satır">{String(count.errorCount)}</Fact>
+      </Facts>
+      {count.closed > 0 && (
+        <Alert tone="warning">
+          {`${String(count.closed)} okuma puantajı onaylı bir aya ait; alınmayacak.`}
+        </Alert>
+      )}
+      {count.unknownCodes.length > 0 && (
+        <ContentCard title="Tanınmayan kartlar">
+          <p>
+            Bu okumalar da alınır; kartı bir personele bağlayınca onun gününe
+            geçer.
+          </p>
+          <DataTable<PunchCount["unknownCodes"][number]>
+            label="Tanınmayan kartlar"
+            density="compact"
+            rows={cards.rows}
+            getRowKey={({ code }) => code}
+            columns={[
+              { key: "code", label: "Kart no", render: ({ code }) => code },
+              {
+                key: "count",
+                label: "Okuma",
+                isNumeric: true,
+                render: (row) => String(row.count),
+              },
+            ]}
+          />
+          {cards.rows.length < count.unknownCodeCount && (
+            <MoreRows
+              onMore={
+                cards.rows.length < count.unknownCodes.length
+                  ? cards.onMore
+                  : undefined
+              }
+            >
+              {`${String(count.unknownCodeCount)} kart, ilk ${String(cards.rows.length)} satır`}
+            </MoreRows>
+          )}
+        </ContentCard>
+      )}
+      {count.errors.length > 0 && (
+        <ContentCard title="Okunamayan satırlar">
+          <DataTable<PunchCount["errors"][number]>
+            label="Okunamayan satırlar"
+            density="compact"
+            rows={errors.rows}
+            getRowKey={({ row }) => String(row)}
+            columns={[
+              {
+                key: "row",
+                label: "Satır",
+                isNumeric: true,
+                render: ({ row }) => String(row),
+              },
+              { key: "message", label: "Neden", render: (row) => row.message },
+            ]}
+          />
+          {errors.rows.length < count.errorCount && (
+            <MoreRows
+              onMore={
+                errors.rows.length < count.errors.length
+                  ? errors.onMore
+                  : undefined
+              }
+            >
+              {`${String(count.errorCount)} satır, ilk ${String(errors.rows.length)} satır`}
+            </MoreRows>
+          )}
+        </ContentCard>
+      )}
+    </div>
+  );
+};
 
 export { PunchImportPage };

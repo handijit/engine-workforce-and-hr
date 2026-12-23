@@ -13,7 +13,11 @@ import type {
   PointId,
 } from "@handijitcom/domain-entry-control";
 import { codeKey } from "@handijitcom/domain-entry-control";
-import { operation, operationTable } from "@handijitcom/engine-kit/sqlite";
+import {
+  operation,
+  operationTable,
+  readPage,
+} from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import {
   dayOf,
@@ -50,8 +54,17 @@ import { activeCards, issueCard, needStaff } from "./staff";
 
 /** How many picked files wait for their wizard. */
 const KEPT_FILES = 3;
-/** How many of a file's bad rows are told one by one. */
-const TOLD_ERRORS = 200;
+/** How many of a file's bad rows and unknown cards are told one by one. */
+const TOLD_ERRORS = 2_000;
+
+/** A card nobody holds, with the readings it has. */
+type UnknownCard = {
+  readonly code: string;
+  readonly count: number;
+  readonly firstAt: string;
+  readonly lastAt: string;
+  readonly readers: string;
+};
 
 type RowError = { readonly row: number; readonly message: string };
 
@@ -68,6 +81,7 @@ type PunchCount = {
   readonly errorCount: number;
   readonly errors: readonly RowError[];
   /** The numbers nobody holds, the most read first. */
+  readonly unknownCodeCount: number;
   readonly unknownCodes: readonly {
     readonly code: string;
     readonly count: number;
@@ -218,6 +232,7 @@ const punchesModule = (world: WorkforceWorld): OperationTable => {
         row: (rows[row] as { line: number }).line,
         message,
       })),
+      unknownCodeCount: unknownCodes.length,
       unknownCodes: unknownCodes.slice(0, TOLD_ERRORS),
     };
   };
@@ -308,8 +323,37 @@ const punchesModule = (world: WorkforceWorld): OperationTable => {
     return pass;
   };
 
+  /** Every card nobody holds, the last read first; one read in two spellings is one card. */
+  const unknownCards = (): readonly UnknownCard[] => {
+    const cards = new Map<string, UnknownCard>();
+    for (const row of data.db
+      .prepare(
+        `SELECT p.presented_code AS code, count(*) AS count, min(p.passed_at) AS firstAt,
+            max(p.passed_at) AS lastAt, group_concat(DISTINCT o.name) AS readers
+          FROM entrycontrol_pass p JOIN entrycontrol_point o ON o.id = p.point_id
+          WHERE p.decision = 'allow' AND p.reversed_by IS NULL AND p.reverses_id IS NULL
+            AND p.subject_id IS NULL
+          GROUP BY p.presented_code ORDER BY lastAt DESC, p.presented_code`
+      )
+      .all() as UnknownCard[]) {
+      const key = codeKey(row.code);
+      const seen = cards.get(key);
+      cards.set(
+        key,
+        seen === undefined
+          ? row
+          : {
+              ...seen,
+              count: seen.count + row.count,
+              firstAt: seen.firstAt < row.firstAt ? seen.firstAt : row.firstAt,
+            }
+      );
+    }
+    return [...cards.values()];
+  };
+
   hooks.todayItems.push(() => {
-    const codes = entry.passes.unknown({ limit: TOLD_ERRORS });
+    const codes = unknownCards();
     return codes.length === 0
       ? []
       : [
@@ -365,17 +409,21 @@ const punchesModule = (world: WorkforceWorld): OperationTable => {
       },
     }),
     "punches.import.list": operation({
-      input: nothing,
-      run: () =>
-        data.db
-          .prepare(
-            `SELECT i.id, i.file_name AS fileName, i.imported_at AS at, o.name AS reader,
-                i.rows, i.added, i.duplicates, i.unknown, i.closed,
-                json_array_length(i.errors_json) AS errors
-              FROM workforce_punch_import i JOIN entrycontrol_point o ON o.id = i.point_id
-              WHERE i.deleted_at IS NULL ORDER BY i.imported_at DESC, i.id DESC LIMIT 50`
-          )
-          .all(),
+      input: z.object({
+        offset: z.number().int().min(0).default(0),
+        limit: z.number().int().min(1).max(500).default(50),
+      }),
+      run: ({ limit, offset }) =>
+        readPage<Record<string, unknown>>(data.db, {
+          select: `i.id, i.file_name AS fileName, i.imported_at AS at, o.name AS reader,
+            i.rows, i.added, i.duplicates, i.unknown, i.closed,
+            json_array_length(i.errors_json) AS errors`,
+          from: "workforce_punch_import i JOIN entrycontrol_point o ON o.id = i.point_id",
+          where: { sql: "i.deleted_at IS NULL", params: [] },
+          orderBy: "i.imported_at DESC, i.id DESC",
+          offset,
+          limit,
+        }),
     }),
     /** Takes a file back: every reading it brought gets its reversing row. */
     "punches.import.undo": operation({
@@ -610,18 +658,7 @@ const punchesModule = (world: WorkforceWorld): OperationTable => {
     }),
     "punches.unknown.list": operation({
       input: nothing,
-      run: () => {
-        const readers = data.db.prepare(
-          `SELECT group_concat(DISTINCT o.name) AS names FROM entrycontrol_pass p
-            JOIN entrycontrol_point o ON o.id = p.point_id
-            WHERE p.presented_code = ? AND p.subject_id IS NULL
-              AND p.reversed_by IS NULL AND p.reverses_id IS NULL`
-        );
-        return entry.passes.unknown({ limit: 500 }).map((unknown) => ({
-          ...unknown,
-          readers: (readers.get(unknown.code) as { names: string }).names,
-        }));
-      },
+      run: unknownCards,
     }),
     /** Gives a person the card nobody held, with the readings it already has. */
     "punches.unknown.assign": operation({

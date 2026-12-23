@@ -1,5 +1,9 @@
 import { todayIso } from "@handijitcom/app-kit";
-import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
+import {
+  readAll,
+  useEngine,
+  useLoad,
+} from "@handijitcom/app-kit/program-react";
 import { LEAVE_UNITS } from "@handijitcom/engine-workforce-and-hr";
 import { WriteButton } from "@handijitcom/app-kit/react";
 import { Alert, FormGridItem, UISize, UIVariant } from "@handijitcom/ui";
@@ -15,8 +19,8 @@ import {
   StaffField,
   TextField,
 } from "../fields";
-import { act, LIST_LIMIT, useRun } from "../kit";
-import type { Named, Page } from "../kit";
+import { act, useRun } from "../kit";
+import type { Named } from "../kit";
 import { ActionDialog } from "./action";
 import { useAddHolidays } from "./schedules";
 
@@ -80,13 +84,12 @@ const LeaveDialog = ({
   const [hasAdded, setAdded] = useState(false);
   const types = useLoad(
     () =>
-      call<Page<LeaveType>>("leave.type:list", {
+      readAll<LeaveType>(call, "leave.type:list", {
         filters: { active: true },
-        limit: LIST_LIMIT,
       }),
     []
   );
-  const rows = types.data?.rows ?? [];
+  const rows = types.data ?? [];
   // Yearly leave is what is written most.
   const type = chosen ?? rows.find(({ annual }) => annual)?.id ?? null;
   const isHour = unit === "hour";

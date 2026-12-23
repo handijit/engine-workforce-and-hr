@@ -4,7 +4,7 @@ import {
   TableCard,
   WriteButton,
 } from "@handijitcom/app-kit/react";
-import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
+import { ListCount, useMoreList } from "@handijitcom/app-kit/program-react";
 import { DataTable, UISize, UIVariant } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
@@ -22,16 +22,16 @@ type TakenFile = {
 
 /** Giriş çıkış › Alınan dosyalar: what came from the terminals, each file's readings taken back. */
 const TakenFiles = (): ReactElement => {
-  const { call } = useEngine();
   const { ask } = useRun();
-  const files = useLoad(
-    () => call<readonly TakenFile[]>("punches.import.list"),
-    []
-  );
+  const files = useMoreList<TakenFile>("punches.import.list");
   const [undoing, setUndoing] = useState<TakenFile | null>(null);
   return (
     <>
-      <TableCard>
+      <TableCard
+        footer={
+          files.more !== undefined && <ListCount list={files} noun="dosya" />
+        }
+      >
         <PatternState
           isLoading={files.data === null}
           error={files.error}
@@ -39,7 +39,7 @@ const TakenFiles = (): ReactElement => {
         >
           <DataTable<TakenFile>
             label="Alınan dosyalar"
-            rows={files.data ?? []}
+            rows={files.data?.rows ?? []}
             emptyMessage="Henüz alınan dosya yok."
             getRowKey={({ id }) => id}
             columns={[

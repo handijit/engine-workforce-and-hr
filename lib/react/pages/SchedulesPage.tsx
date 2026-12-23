@@ -5,6 +5,7 @@ import {
   WriteButton,
 } from "@handijitcom/app-kit/react";
 import {
+  ListCount,
   loadTiles,
   ProgramRecordDialog,
   useEngine,
@@ -31,10 +32,8 @@ import {
 } from "../dialogs/schedules";
 import { DepartmentSelect } from "../fields";
 import {
-  countText,
   dayText,
   labelIn,
-  LIST_LIMIT,
   useNew,
   useRun,
   useSettled,
@@ -123,28 +122,21 @@ const SchedulesPage = ({
   const [dialog, setDialog] = useState<Dialog | null>(
     asked === undefined ? null : { kind: "suggest" }
   );
-  const [round, setRound] = useState(0);
   const year = Number(todayIso().slice(0, 4));
   const { channel } = TABS.find(
     ({ id }) => id === tab
   ) as (typeof TABS)[number];
-  const page = useTabPage(
-    tab,
-    () =>
-      call<Page<Listed>>(`${channel}:list`, {
-        ...(settled === "" ? {} : { search: settled }),
-        ...(tab === "people"
-          ? {
-              filters: {
-                active: true,
-                ...(department === null ? {} : { department: [department] }),
-              },
-            }
-          : {}),
-        limit: LIST_LIMIT,
-      }),
-    [settled, department, round]
-  );
+  const page = useTabPage<Listed>(tab, `${channel}:list`, {
+    ...(settled === "" ? {} : { search: settled }),
+    ...(tab === "people"
+      ? {
+          filters: {
+            active: true,
+            ...(department === null ? {} : { department: [department] }),
+          },
+        }
+      : {}),
+  });
   const counts = useLoad(
     () =>
       loadTiles(
@@ -163,7 +155,7 @@ const SchedulesPage = ({
           ])
         ) as Record<ListTab, () => Promise<number>>
       ),
-    [round]
+    []
   );
   const close = (): void => {
     setDialog(null);
@@ -173,7 +165,8 @@ const SchedulesPage = ({
   const changed = (): void => {
     close();
     setChosen(new Map());
-    setRound((value) => value + 1);
+    page.reload();
+    counts.reload();
   };
   const actions = {
     patterns: {
@@ -238,7 +231,7 @@ const SchedulesPage = ({
       Sil
     </WriteButton>
   );
-  const loaded = page.page;
+  const loaded = page.data;
   const rowsOf = <Row,>(): readonly Row[] =>
     (loaded?.rows ?? []) as unknown as readonly Row[];
   const tabs = [
@@ -291,7 +284,7 @@ const SchedulesPage = ({
           placeholder: SEARCH[tab],
         }}
         footer={{
-          count: countText(loaded, NOUNS[tab]),
+          count: <ListCount list={page} noun={NOUNS[tab]} />,
           ...(tab === "people"
             ? { hint: "Personeli işaretleyip hepsine birden düzen verin." }
             : {}),

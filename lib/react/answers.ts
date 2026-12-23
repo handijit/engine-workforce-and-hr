@@ -101,6 +101,7 @@ type PunchCount = {
     readonly row: number;
     readonly message: string;
   }[];
+  readonly unknownCodeCount: number;
   readonly unknownCodes: readonly {
     readonly code: string;
     readonly count: number;

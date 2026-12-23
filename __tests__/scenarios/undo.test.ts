@@ -171,14 +171,16 @@ it("takes back its own act and no later one", () => {
 it("of a file takes back that file's readings and nothing written after it", () => {
   const office = createWorked();
   const { call, take, terminal } = office;
-  const [first] = call<{ id: string }[]>("punches.import.list");
+  const files = () =>
+    call<{ rows: { id: string }[] }>("punches.import.list", {}).rows;
+  const [first] = files();
   const berk = office.person("Berk");
   take(terminal("Arka kapı"), line(berk["card_code"], DAY, "09:00", "18:00"));
   const after = plain(office.day(berk.id, DAY));
   expect(call("punches.import.undo", { id: first?.id })).toEqual({ undone: 3 });
   expect(office.day(office.staff, DAY)["workedMin"]).toBe(0);
   expect(plain(office.day(berk.id, DAY))).toEqual(after);
-  expect(call("punches.import.list")).toHaveLength(1);
+  expect(files()).toHaveLength(1);
 });
 
 const LIB = resolve(import.meta.dirname, "../../lib");

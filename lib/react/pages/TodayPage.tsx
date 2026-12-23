@@ -21,9 +21,6 @@ import { Badge, READER_STATES, useDesk } from "../kit";
 import type { Page } from "../kit";
 import type { DayTab, Route } from "../routes";
 
-/** How many waiting lines Bugün draws; the most pressing stand first. */
-const WAITING = 8;
-
 const BADGES = {
   danger: { label: "Sorun", tone: "danger" },
   warning: { label: "Bekliyor", tone: "warning" },
@@ -145,18 +142,14 @@ const TodayPage = (): ReactElement => {
         tile("late", "Geç kalan", "danger"),
         tile("leave", "İzinli", "neutral"),
       ]}
-      nextUp={items.slice(0, WAITING).map((item) => ({
+      nextUp={items.map((item) => ({
         id: item.id,
         title: item.title,
         meta: item.text,
         status: BADGES[item.tone],
         onOpen: () => navigation.navigate(routeOf(item.group, item.record)),
       }))}
-      nextUpTitle={
-        items.length > WAITING
-          ? `Bekleyenler (${String(items.length)}, ilk ${String(WAITING)})`
-          : "Bekleyenler"
-      }
+      nextUpTitle="Bekleyenler"
       emptyNextUp={{
         text: "Bekleyen iş yok.",
         tip: "Düzeltilecek günler, tanınmayan kartlar ve onay bekleyen puantaj burada görünür.",

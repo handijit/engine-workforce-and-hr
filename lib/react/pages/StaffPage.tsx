@@ -7,9 +7,12 @@ import {
   WriteButton,
 } from "@handijitcom/app-kit/react";
 import {
+  ListCount,
   ProgramRecordDialog,
+  readAll,
   useEngine,
   useLoad,
+  useMoreList,
 } from "@handijitcom/app-kit/program-react";
 import {
   CREDENTIAL_STATES,
@@ -55,12 +58,10 @@ import {
   Fact,
   Facts,
   labelIn,
-  LIST_LIMIT,
   minutesText,
   monthText,
   useRun,
 } from "../kit";
-import type { Page } from "../kit";
 import {
   DayDrawer,
   PUNCH_SOURCES,
@@ -156,14 +157,12 @@ const StaffPage = ({
   const load = useLoad(async () => {
     const [person, cards, balance, notices, limits] = await Promise.all([
       call<StaffRow>("staff.employee:get", id),
-      call<Page<CardRow>>("staff.credential:list", {
+      readAll<CardRow>(call, "staff.credential:list", {
         filters: { staff: [id] },
-        limit: LIST_LIMIT,
       }),
       call<Balance | null>("leave.balance", { staff: id }),
-      call<Page<NoticeRow>>("consent.notice:list", {
+      readAll<NoticeRow>(call, "consent.notice:list", {
         filters: { staff: [id] },
-        limit: LIST_LIMIT,
       }),
       call<readonly Limit[]>("attendance.limits", {
         day: todayIso(),
@@ -172,9 +171,9 @@ const StaffPage = ({
     ]);
     return {
       person,
-      cards: cards.rows,
+      cards,
       balance,
-      notices: notices.rows,
+      notices,
       limits,
     };
   }, [id, round]);
@@ -811,16 +810,12 @@ const LeavesTab = ({
   readonly onAddRight: () => void;
   readonly onChanged: () => void;
 }): ReactElement => {
-  const { call } = useEngine();
   const [open, setOpen] = useState<string | null>(null);
-  const load = useLoad(async () => {
-    const query = { filters: { staff: [staff] }, limit: LIST_LIMIT };
-    const [leaves, rights] = await Promise.all([
-      call<Page<LeaveRow>>("leave.leave:list", query),
-      call<Page<EntitlementRow>>("leave.entitlement:list", query),
-    ]);
-    return { leaves: leaves.rows, rights: rights.rows };
-  }, [staff, round]);
+  const query = { filters: { staff: [staff] } };
+  const leaves = useMoreList<LeaveRow>("leave.leave:list", query, [round]);
+  const rights = useMoreList<EntitlementRow>("leave.entitlement:list", query, [
+    round,
+  ]);
   return (
     <>
       {balance !== null && (
@@ -840,12 +835,15 @@ const LeavesTab = ({
             İzin yaz
           </WriteButton>
         }
+        footer={
+          leaves.more !== undefined && <ListCount list={leaves} noun="izin" />
+        }
       >
         <DataTable<LeaveRow>
           label="İzinler"
-          rows={load.data?.leaves ?? []}
+          rows={leaves.data?.rows ?? []}
           getRowKey={({ id }) => id}
-          error={load.error}
+          error={leaves.error}
           emptyMessage="Henüz izin yazılmadı."
           onRowActivate={({ id }) => setOpen(id)}
           columns={[
@@ -880,11 +878,19 @@ const LeavesTab = ({
             Hak ekle
           </WriteButton>
         }
-        footer="Yasal hakkı program her yıl kendisi yazar; farkı elle bir satırla düzeltin."
+        footer={
+          <>
+            Yasal hakkı program her yıl kendisi yazar; farkı elle bir satırla
+            düzeltin.
+            {rights.more !== undefined && (
+              <ListCount list={rights} noun="hak" />
+            )}
+          </>
+        }
       >
         <DataTable<EntitlementRow>
           label="Yıllık izin hakları"
-          rows={load.data?.rights ?? []}
+          rows={rights.data?.rows ?? []}
           getRowKey={({ id }) => id}
           emptyMessage="Henüz izin hakkı yok."
           columns={[
@@ -913,7 +919,8 @@ const LeavesTab = ({
           id={open}
           onClose={() => setOpen(null)}
           onChanged={() => {
-            load.reload();
+            leaves.reload();
+            rights.reload();
             onChanged();
           }}
         />

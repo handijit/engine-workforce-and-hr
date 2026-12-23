@@ -1,6 +1,11 @@
 import { formatDateTime } from "@handijitcom/app-kit";
 import { ListPage, useNavigation } from "@handijitcom/app-kit/react";
-import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
+import {
+  ListCount,
+  useEngine,
+  useLoad,
+  useMoreList,
+} from "@handijitcom/app-kit/program-react";
 import { ISSUES } from "@handijitcom/engine-workforce-and-hr";
 import { DataTable, StatusBadge } from "@handijitcom/ui";
 import type { ReactElement } from "react";
@@ -9,7 +14,7 @@ import { useState } from "react";
 import type { DayRow, UnknownCard } from "../answers";
 import { AssignCardDialog } from "../dialogs/attendance";
 import { DepartmentSelect } from "../fields";
-import { clockText, dayText, labelIn } from "../kit";
+import { clockText, dayText, labelIn, useSettled } from "../kit";
 import { DayDrawer } from "../parts/day-drawer";
 import type { IssuesTab, Route } from "../routes";
 
@@ -28,7 +33,6 @@ type Waiting =
   | { readonly kind: "day"; readonly row: DayRow }
   | { readonly kind: "card"; readonly card: UnknownCard };
 
-const MOST = 500;
 const fold = (text: string): string => text.toLocaleLowerCase("tr");
 const nameOf = (each: Waiting): string =>
   each.kind === "day" ? each.row.name : `Kart ${each.card.code}`;
@@ -44,40 +48,46 @@ const IssuesPage = ({
   const [search, setSearch] = useState("");
   const [department, setDepartment] = useState<string | null>(null);
   const [open, setOpen] = useState<Waiting | null>(null);
-  const load = useLoad(async () => {
-    const [days, cards] = await Promise.all([
-      call<{
-        counts: Readonly<Record<string, number>>;
-        rows: readonly DayRow[];
-      }>("attendance.issues", {
-        issue: tab === "single_punch" || tab === "off_shift" ? tab : null,
-        department,
-        limit: MOST,
-      }),
-      call<readonly UnknownCard[]>("punches.unknown.list"),
-    ]);
-    return { days, cards };
-  }, [tab, department]);
-  const { data } = load;
-  const cards = data?.cards ?? [];
+  const settled = useSettled(search.trim());
+  const days = useMoreList<
+    DayRow,
+    { readonly counts: Readonly<Record<string, number>> }
+  >("attendance.issues", {
+    issue: tab === "single_punch" || tab === "off_shift" ? tab : null,
+    department,
+    search: settled,
+  });
+  const unknown = useLoad(
+    () => call<readonly UnknownCard[]>("punches.unknown.list"),
+    []
+  );
+  const reload = (): void => {
+    days.reload();
+    unknown.reload();
+  };
+  const isRead = days.data !== null && unknown.data !== null;
+  const cards = (unknown.data ?? []).filter((card) =>
+    fold(`Kart ${card.code}`).includes(fold(settled))
+  );
   // A card belongs to no department.
   const shownCards = department === null ? cards : [];
+  const dayCounts = days.data?.counts ?? {};
   const counts: Readonly<Record<IssuesTab, number>> = {
-    single_punch: data?.days.counts["single_punch"] ?? 0,
-    off_shift: data?.days.counts["off_shift"] ?? 0,
+    single_punch: dayCounts["single_punch"] ?? 0,
+    off_shift: dayCounts["off_shift"] ?? 0,
     unknown: cards.length,
-    all: (data?.days.counts["all"] ?? 0) + shownCards.length,
+    all: (dayCounts["all"] ?? 0) + shownCards.length,
   };
   const rows: readonly Waiting[] = [
     ...(tab === "unknown"
       ? []
-      : (data?.days.rows ?? []).map((row) => ({ kind: "day", row }) as const)),
+      : (days.data?.rows ?? []).map((row) => ({ kind: "day", row }) as const)),
     ...(tab === "unknown" || tab === "all"
       ? (tab === "unknown" ? cards : shownCards).map(
           (card) => ({ kind: "card", card }) as const
         )
       : []),
-  ].filter((each) => fold(nameOf(each)).includes(fold(search.trim())));
+  ];
   return (
     <>
       <ListPage
@@ -91,7 +101,7 @@ const IssuesPage = ({
           items: TABS.map(({ id, label }) => ({
             id,
             label,
-            count: data === null ? null : counts[id],
+            count: isRead ? counts[id] : null,
           })),
           activeId: tab,
           onChange: (id) =>
@@ -103,15 +113,22 @@ const IssuesPage = ({
           placeholder: "Personel ya da kart no",
         }}
         footer={{
-          count:
-            counts[tab] > MOST
-              ? `${String(counts[tab])} kayıt; ilk ${String(MOST)} gösteriliyor`
-              : `${String(rows.length)} kayıt`,
+          count: (
+            <ListCount
+              list={{
+                data: isRead ? { rows, total: counts[tab] } : null,
+                ...(tab === "unknown" || days.more === undefined
+                  ? {}
+                  : { more: days.more }),
+              }}
+              noun="kayıt"
+            />
+          ),
           hint: "Satıra tıklayıp düzeltin ya da olduğu gibi kabul edin.",
         }}
-        isLoading={load.isLoading && data === null}
-        error={load.error}
-        onRetry={load.reload}
+        isLoading={!isRead && days.error === null && unknown.error === null}
+        error={days.error ?? unknown.error}
+        onRetry={reload}
         isEmpty={rows.length === 0}
         isFiltered={search !== "" || department !== null}
         onClearFilter={() => {
@@ -186,7 +203,7 @@ const IssuesPage = ({
           staff={open.row.staff}
           day={open.row.day}
           onClose={() => setOpen(null)}
-          onChanged={load.reload}
+          onChanged={reload}
         />
       )}
       {open?.kind === "card" && (
@@ -195,7 +212,7 @@ const IssuesPage = ({
           onClose={() => setOpen(null)}
           onDone={() => {
             setOpen(null);
-            load.reload();
+            reload();
           }}
         />
       )}

@@ -1,6 +1,7 @@
 import { todayIso } from "@handijitcom/app-kit";
 import { ListPage, useNavigation } from "@handijitcom/app-kit/react";
 import {
+  ListCount,
   loadTiles,
   ProgramRecordDialog,
   useEngine,
@@ -12,14 +13,7 @@ import { useState } from "react";
 
 import type { StaffRow } from "../answers";
 import { DepartmentSelect } from "../fields";
-import {
-  countText,
-  dayText,
-  LIST_LIMIT,
-  useNamed,
-  useNew,
-  useSettled,
-} from "../kit";
+import { dayText, useNamed, useNew, useSettled, useTabPage } from "../kit";
 import type { Page } from "../kit";
 import type { Route, StaffTab } from "../routes";
 import { PrivacyPanel } from "./privacy-panel";
@@ -65,22 +59,26 @@ const StaffListPage = ({
   const [department, setDepartment] = useState<string | null>(null);
   const [isAdding, setAdding] = useState(false);
   const schedules = useNamed("shifts.schedule");
-  const list = (filters: object, limit: number): Promise<Page<StaffRow>> =>
-    call("staff.employee:list", {
-      ...(settled === "" ? {} : { search: settled }),
-      filters: {
-        ...filters,
-        ...(department === null ? {} : { department: [department] }),
-      },
-      limit,
-    });
+  const queryOf = (filters: object) => ({
+    ...(settled === "" ? {} : { search: settled }),
+    filters: {
+      ...filters,
+      ...(department === null ? {} : { department: [department] }),
+    },
+  });
   const counts = useLoad(
     () =>
       loadTiles(
         Object.fromEntries(
           TABS.map(({ filters, id }) => [
             id,
-            async () => (await list(filters, 1)).total,
+            async () =>
+              (
+                await call<Page<StaffRow>>("staff.employee:list", {
+                  ...queryOf(filters),
+                  limit: 1,
+                })
+              ).total,
           ])
         ) as Record<ListTab, () => Promise<number>>
       ),
@@ -89,9 +87,10 @@ const StaffListPage = ({
   const { filters } = TABS.find(
     ({ id }) => id === tab
   ) as (typeof TABS)[number];
-  const page = useLoad(
-    () => list(filters, LIST_LIMIT),
-    [tab, settled, department]
+  const page = useTabPage<StaffRow>(
+    tab,
+    "staff.employee:list",
+    queryOf(filters)
   );
   const add = {
     label: `Yeni ${lower("staff")}`,
@@ -134,8 +133,10 @@ const StaffListPage = ({
           onChange: setSearch,
           placeholder: "Ad, telefon, sicil, T.C. kimlik ya da kart no",
         }}
-        footer={{ count: countText(page.data, lower("staff")) }}
-        isLoading={page.isLoading && page.data === null}
+        footer={{
+          count: <ListCount list={page} noun={lower("staff")} />,
+        }}
+        isLoading={page.isLoading}
         error={page.error}
         onRetry={page.reload}
         isEmpty={page.data?.rows.length === 0}

@@ -1,11 +1,14 @@
 import { formatDay } from "@handijitcom/app-kit";
 import type { ProgramBridge } from "@handijitcom/app-kit";
 import {
+  readAll,
   sayError,
   useEngine,
   useLoad,
+  useMoreList,
   useTakenBack,
 } from "@handijitcom/app-kit/program-react";
+import type { MoreList } from "@handijitcom/app-kit/program-react";
 import { useOnScreen, useReadOnly } from "@handijitcom/app-kit/react";
 import type { AttachmentApi } from "@handijitcom/domain-attachment";
 import {
@@ -35,9 +38,6 @@ import {
 type Page<Row> = { readonly rows: readonly Row[]; readonly total: number };
 type Named = { readonly id: string; readonly name: string };
 type Toned = Choice & { readonly tone: Tone };
-
-/** The most rows a list draws; past it the search narrows. */
-const LIST_LIMIT = 200;
 
 /** What a picked file is until it is taken, as the picker answers it. */
 type OpenedFile = {
@@ -223,14 +223,6 @@ const READER_STATES: readonly Toned[] = [
   { value: "unused", label: "Kullanılmıyor", tone: "neutral" },
 ];
 
-/** "12 personel", or how many of them are drawn when the list is longer. */
-const countText = (page: Page<unknown> | null, noun: string): string => {
-  if (page === null) return "";
-  return page.total > page.rows.length
-    ? `${String(page.total)} ${noun}; ilk ${String(page.rows.length)} gösteriliyor, aramayla daraltın`
-    : `${String(page.total)} ${noun}`;
-};
-
 type RunOptions = {
   /** What is said when it is done ("Kart verildi."). */
   readonly done?: string;
@@ -337,30 +329,19 @@ const useSettled = (value: string): string => {
 };
 
 /**
- * A list's page read for one tab. While the next tab loads there is nothing to draw: the rows of
- * the tab before are of another kind.
+ * A list read for one tab, a part of it at a time. While the next tab loads there is nothing to draw:
+ * the rows of the tab before are of another kind.
  */
 const useTabPage = <Row,>(
   tab: string,
-  read: () => Promise<Page<Row>>,
-  deps: readonly unknown[]
-): {
-  readonly page: Page<Row> | null;
-  readonly isLoading: boolean;
-  readonly error: string | null;
-  readonly reload: () => void;
-} => {
-  const load = useLoad(
-    async () => ({ tab, page: await read() }),
-    [tab, ...deps]
-  );
-  const page = load.data?.tab === tab ? load.data.page : null;
-  return {
-    page,
-    isLoading: page === null && load.error === null,
-    error: load.error,
-    reload: load.reload,
-  };
+  channel: string,
+  input: Readonly<Record<string, unknown>>
+): MoreList<Row> => {
+  const list = useMoreList<Row>(channel, input);
+  const [drawn, setDrawn] = useState(tab);
+  if (!list.isLoading && drawn !== tab) setDrawn(tab);
+  const data = drawn === tab ? list.data : null;
+  return { ...list, data, isLoading: data === null && list.error === null };
 };
 
 /** The names of a small list record (departments, shift types), for a choice. */
@@ -372,13 +353,14 @@ const useNamed = (
   const key = JSON.stringify(filters);
   const load = useLoad(
     () =>
-      call<Page<Named>>(`${record}:list`, {
-        ...(filters === undefined ? {} : { filters }),
-        limit: LIST_LIMIT,
-      }),
+      readAll<Named>(
+        call,
+        `${record}:list`,
+        filters === undefined ? {} : { filters }
+      ),
     [record, key]
   );
-  return useMemo(() => load.data?.rows ?? [], [load.data]);
+  return useMemo(() => load.data ?? [], [load.data]);
 };
 
 /** A month (`YYYY-MM`) as people say it: "Mart 2026". */
@@ -394,7 +376,6 @@ export {
   act,
   Badge,
   clockText,
-  countText,
   createDesk,
   createNewKey,
   DayBadge,
@@ -403,7 +384,6 @@ export {
   Fact,
   Facts,
   labelIn,
-  LIST_LIMIT,
   minutesText,
   monthText,
   READER_STATES,

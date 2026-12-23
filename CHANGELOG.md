@@ -6,6 +6,26 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-23
+
+### Fixed
+
+- Every file taken from a terminal is listed and can be taken back, not the last 50 alone.
+- Düzeltmeler searches every day that waits and every unknown card, not the first 500 of them, and says
+  the true count.
+- Bugün counts every card nobody holds; the count stopped at 200.
+- The preview of a file says how many unknown cards and unreadable rows there are beside the ones it
+  draws, and brings the rest.
+- The lists (people, leaves, balances, patterns, a person's leaves and rights) bring the rows past the
+  first 200 with "Daha fazla göster".
+- Bugün brings every waiting line; it drew the first 8 and had no way to the rest.
+
+### Changed
+
+- `punches.import.list` answers a page (`rows`, `total`); `attendance.issues` takes `search`.
+- Requires @handijitcom/app-kit ^8.15.0, @handijitcom/electron ^2.6.1, @handijitcom/data ^2.17.1 and
+  @handijitcom/report ^1.8.0.
+
 ## [1.0.4] - 2026-12-23
 
 ### Fixed

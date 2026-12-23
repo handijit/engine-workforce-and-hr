@@ -1,5 +1,10 @@
 import { createStore } from "@handijitcom/data/sqlite";
-import { operation, operationTable } from "@handijitcom/engine-kit/sqlite";
+import {
+  allOf,
+  operation,
+  operationTable,
+  searchClause,
+} from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import {
   dayStart,
@@ -262,27 +267,34 @@ const attendanceModule = (world: WorkforceWorld): OperationTable => {
     "attendance.issues": operation({
       input: z.object({
         issue: z.enum(ISSUE_CODES).nullable().default(null),
+        search: z.string().max(200).default(""),
         department: id.nullable().default(null),
         from: day.optional(),
         to: day.optional(),
         offset: z.number().int().min(0).default(0),
         limit: z.number().int().min(1).max(500).default(50),
       }),
-      run: ({ department, from, issue, limit, offset, to }) => {
-        const inDepartment =
+      run: ({ department, from, issue, limit, offset, search, to }) => {
+        const asked = allOf([
           department === null
+            ? { sql: "", params: [] }
+            : { sql: "t.department_id = ?", params: [department] },
+          searchClause("t.search", search),
+        ]);
+        const people =
+          asked.sql === ""
             ? null
             : new Set(
                 (
                   data.db
                     .prepare(
-                      "SELECT id FROM employee_staff WHERE department_id = ?"
+                      `SELECT t.id FROM employee_staff t WHERE ${asked.sql}`
                     )
-                    .all(department) as { id: string }[]
+                    .all(...asked.params) as { id: string }[]
                 ).map((row) => row.id)
               );
         const waiting = waitingDays(world, from, to).filter(
-          ({ staff }) => inDepartment === null || inDepartment.has(staff)
+          ({ staff }) => people === null || people.has(staff)
         );
         const rows = waiting.filter(
           ({ open }) => issue === null || open.includes(issue)

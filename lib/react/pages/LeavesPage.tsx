@@ -1,6 +1,7 @@
 import { todayIso } from "@handijitcom/app-kit";
 import { ListPage, useNavigation } from "@handijitcom/app-kit/react";
 import {
+  ListCount,
   loadTiles,
   useEngine,
   useLoad,
@@ -17,15 +18,7 @@ import { useState } from "react";
 import type { BalanceRow, LeaveRow } from "../answers";
 import { LeaveDialog } from "../dialogs/leave";
 import { DepartmentSelect } from "../fields";
-import {
-  countText,
-  dayText,
-  LIST_LIMIT,
-  useNamed,
-  useNew,
-  useSettled,
-  useTabPage,
-} from "../kit";
+import { dayText, useNamed, useNew, useSettled, useTabPage } from "../kit";
 import type { Named, Page } from "../kit";
 import { LeaveDrawer, leaveLength } from "../parts/leave-drawer";
 import type { LeavesTab, Route } from "../routes";
@@ -81,35 +74,34 @@ const LeavesPage = ({
   const [shown, setShown] = useState<string | null>(null);
   const [writing, setWriting] = useState<Named | "anybody" | null>(null);
   const isBalances = tab === "balances";
-  const listOf = (
-    id: ListTab,
-    input: Readonly<Record<string, unknown>>
-  ): Promise<Page<unknown>> =>
+  const questionOf = (id: ListTab): readonly [string, object] =>
     id === "balances"
-      ? call("leave.balances", { ...input, department })
-      : call("leave.leave:list", {
-          ...input,
-          filters: {
-            ...rangeOf(id),
-            ...(type === null ? {} : { type: [type] }),
+      ? ["leave.balances", { department }]
+      : [
+          "leave.leave:list",
+          {
+            filters: {
+              ...rangeOf(id),
+              ...(type === null ? {} : { type: [type] }),
+            },
           },
-        });
-  const page = useTabPage(
-    tab,
-    () =>
-      listOf(tab, {
-        ...(settled === "" ? {} : { search: settled }),
-        limit: LIST_LIMIT,
-      }),
-    [settled, type, department]
-  );
+        ];
+  const [channel, question] = questionOf(tab);
+  const page = useTabPage<unknown>(tab, channel, {
+    ...question,
+    ...(settled === "" ? {} : { search: settled }),
+  });
   const counts = useLoad(
     () =>
       loadTiles(
         Object.fromEntries(
           TABS.map(({ id }) => [
             id,
-            async () => (await listOf(id, { limit: 1 })).total,
+            async () => {
+              const [from, asked] = questionOf(id);
+              return (await call<Page<unknown>>(from, { ...asked, limit: 1 }))
+                .total;
+            },
           ])
         ) as Record<ListTab, () => Promise<number>>
       ),
@@ -119,7 +111,7 @@ const LeavesPage = ({
     page.reload();
     counts.reload();
   };
-  const loaded = page.page;
+  const loaded = page.data;
   const write = { label: "İzin yaz", onClick: () => setWriting("anybody") };
   useNew(open === "types" ? null : write.onClick);
   const tabs = [
@@ -171,7 +163,9 @@ const LeavesPage = ({
           placeholder: "Personelin adı",
         }}
         footer={{
-          count: countText(loaded, isBalances ? "personel" : "izin"),
+          count: (
+            <ListCount list={page} noun={isBalances ? "personel" : "izin"} />
+          ),
           hint: isBalances
             ? "Satıra tıklayınca o personele izin yazılır."
             : "Satıra tıklayınca izin açılır.",
