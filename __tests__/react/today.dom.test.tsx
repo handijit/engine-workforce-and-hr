@@ -46,9 +46,7 @@ it("brings every waiting line onto the screen", async () => {
   await screen.findByText("Personel 1");
   const drawn = () => screen.getAllByText(/^Personel \d+$/).length;
   expect(drawn()).toBe(10);
-  expect(
-    screen.getByText(`${String(WAITING)} işten ilk 10 tanesi gösteriliyor.`)
-  ).toBeTruthy();
+  expect(screen.getByText(/ilk 10 tanesi/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Daha fazla göster" }));
   expect(drawn()).toBe(WAITING);
   expect(screen.queryByText("Daha fazla göster")).toBeNull();

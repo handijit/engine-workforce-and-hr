@@ -76,12 +76,6 @@ const TABS = [
   readonly channel: string;
 }[];
 
-const NOUNS: Readonly<Record<ListTab, string>> = {
-  patterns: "düzen",
-  people: "personel",
-  overrides: "değişiklik",
-  holidays: "gün",
-};
 const SEARCH: Readonly<Record<ListTab, string>> = {
   patterns: "Düzenin adı",
   people: "Ad, sicil no ya da kart no",
@@ -284,7 +278,7 @@ const SchedulesPage = ({
           placeholder: SEARCH[tab],
         }}
         footer={{
-          count: <ListCount list={page} noun={NOUNS[tab]} />,
+          count: <ListCount list={page} />,
           ...(tab === "people"
             ? { hint: "Personeli işaretleyip hepsine birden düzen verin." }
             : {}),

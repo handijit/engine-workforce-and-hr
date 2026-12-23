@@ -28,9 +28,7 @@ const TakenFiles = (): ReactElement => {
   return (
     <>
       <TableCard
-        footer={
-          files.more !== undefined && <ListCount list={files} noun="dosya" />
-        }
+        footer={files.more !== undefined && <ListCount list={files} />}
       >
         <PatternState
           isLoading={files.data === null}

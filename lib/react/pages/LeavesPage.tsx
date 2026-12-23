@@ -163,9 +163,7 @@ const LeavesPage = ({
           placeholder: "Personelin adı",
         }}
         footer={{
-          count: (
-            <ListCount list={page} noun={isBalances ? "personel" : "izin"} />
-          ),
+          count: <ListCount list={page} />,
           hint: isBalances
             ? "Satıra tıklayınca o personele izin yazılır."
             : "Satıra tıklayınca izin açılır.",

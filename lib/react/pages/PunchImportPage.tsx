@@ -383,7 +383,7 @@ const PreviewStep = ({
                   : undefined
               }
             >
-              {`${String(count.unknownCodeCount)} kart, ilk ${String(cards.rows.length)} satır`}
+              {`${String(count.unknownCodeCount)} karttan ilk ${String(cards.rows.length)} tanesi`}
             </MoreRows>
           )}
         </ContentCard>
@@ -413,7 +413,7 @@ const PreviewStep = ({
                   : undefined
               }
             >
-              {`${String(count.errorCount)} satır, ilk ${String(errors.rows.length)} satır`}
+              {`${String(count.errorCount)} satırdan ilk ${String(errors.rows.length)} tanesi`}
             </MoreRows>
           )}
         </ContentCard>

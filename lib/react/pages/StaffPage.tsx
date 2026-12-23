@@ -835,9 +835,7 @@ const LeavesTab = ({
             İzin yaz
           </WriteButton>
         }
-        footer={
-          leaves.more !== undefined && <ListCount list={leaves} noun="izin" />
-        }
+        footer={leaves.more !== undefined && <ListCount list={leaves} />}
       >
         <DataTable<LeaveRow>
           label="İzinler"
@@ -882,9 +880,7 @@ const LeavesTab = ({
           <>
             Yasal hakkı program her yıl kendisi yazar; farkı elle bir satırla
             düzeltin.
-            {rights.more !== undefined && (
-              <ListCount list={rights} noun="hak" />
-            )}
+            {rights.more !== undefined && <ListCount list={rights} />}
           </>
         }
       >

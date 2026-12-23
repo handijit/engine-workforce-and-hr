@@ -134,7 +134,7 @@ const StaffListPage = ({
           placeholder: "Ad, telefon, sicil, T.C. kimlik ya da kart no",
         }}
         footer={{
-          count: <ListCount list={page} noun={lower("staff")} />,
+          count: <ListCount list={page} />,
         }}
         isLoading={page.isLoading}
         error={page.error}

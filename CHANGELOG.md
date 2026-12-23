@@ -16,14 +16,14 @@ All notable changes to this package are documented here. The format follows
 - Bugün counts every card nobody holds; the count stopped at 200.
 - The preview of a file says how many unknown cards and unreadable rows there are beside the ones it
   draws, and brings the rest.
-- The lists (people, leaves, balances, patterns, a person's leaves and rights) bring the rows past the
-  first 200 with "Daha fazla göster".
+- The lists (people, leaves, balances, patterns, a person's leaves and rights) show 100 rows and
+  bring the rest with "Daha fazla göster".
 - Bugün brings every waiting line; it drew the first 8 and had no way to the rest.
 
 ### Changed
 
 - `punches.import.list` answers a page (`rows`, `total`); `attendance.issues` takes `search`.
-- Requires @handijitcom/app-kit ^8.15.0, @handijitcom/electron ^2.6.1, @handijitcom/data ^2.17.1 and
+- Requires @handijitcom/app-kit ^8.15.1, @handijitcom/engine-kit ^2.23.0, @handijitcom/electron ^2.6.1, @handijitcom/data ^2.18.0 and
   @handijitcom/report ^1.8.0.
 
 ## [1.0.4] - 2026-12-23

@@ -121,7 +121,6 @@ const IssuesPage = ({
                   ? {}
                   : { more: days.more }),
               }}
-              noun="kayıt"
             />
           ),
           hint: "Satıra tıklayıp düzeltin ya da olduğu gibi kabul edin.",
