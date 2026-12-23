@@ -18,6 +18,8 @@ All notable changes to this package are documented here. The format follows
   draws, and brings the rest.
 - The lists (people, leaves, balances, patterns, a person's leaves and rights) show 100 rows and
   bring the rest with "Daha fazla göster".
+- Çalışma düzeni: the box over the people takes in or leaves out those listed and no other; it dropped
+  who was chosen in an earlier search. The line under the list says how many are chosen and not seen.
 - Bugün brings every waiting line; it drew the first 8 and had no way to the rest.
 
 ### Changed

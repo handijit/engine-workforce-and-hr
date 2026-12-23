@@ -228,6 +228,13 @@ const SchedulesPage = ({
   const loaded = page.data;
   const rowsOf = <Row,>(): readonly Row[] =>
     (loaded?.rows ?? []) as unknown as readonly Row[];
+  // The box over the column is about the people listed; who was chosen in another search stays.
+  const people = tab === "people" ? rowsOf<StaffRow>() : [];
+  const listed = people.filter(({ id }) => chosen.has(id)).length;
+  const isAllChosen = people.length > 0 && listed === people.length;
+  const unlisted = chosen.size - listed;
+  const isWhole =
+    settled === "" && department === null && page.more === undefined;
   const tabs = [
     ...TABS.map(({ id, label }) => ({
       id,
@@ -280,7 +287,12 @@ const SchedulesPage = ({
         footer={{
           count: <ListCount list={page} />,
           ...(tab === "people"
-            ? { hint: "Personeli işaretleyip hepsine birden düzen verin." }
+            ? {
+                hint:
+                  chosen.size === 0
+                    ? "Personeli işaretleyip hepsine birden düzen verin."
+                    : `${String(chosen.size)} personel seçili${unlisted === 0 ? "" : `, ${String(unlisted)} tanesi şu an listede görünmüyor`}.`,
+              }
             : {}),
         }}
         isLoading={page.isLoading}
@@ -345,25 +357,19 @@ const SchedulesPage = ({
                 title: "Seç",
                 label: (
                   <TableCheckbox
-                    label="Hepsini seç"
-                    checked={
-                      chosen.size > 0 && chosen.size === loaded?.rows.length
+                    label={
+                      isWhole ? "Hepsini seç" : "Listedekilerin hepsini seç"
                     }
-                    isIndeterminate={
-                      chosen.size > 0 && chosen.size !== loaded?.rows.length
-                    }
-                    onChange={({ target }) =>
-                      setChosen(
-                        new Map(
-                          target.checked
-                            ? rowsOf<StaffRow>().map(({ id, name }) => [
-                                id,
-                                { id, name },
-                              ])
-                            : []
-                        )
-                      )
-                    }
+                    checked={isAllChosen}
+                    disabled={people.length === 0}
+                    isIndeterminate={!isAllChosen && listed > 0}
+                    onChange={() => {
+                      const next = new Map(chosen);
+                      for (const { id, name } of people)
+                        if (isAllChosen) next.delete(id);
+                        else next.set(id, { id, name });
+                      setChosen(next);
+                    }}
                   />
                 ),
                 isPrintHidden: true,
