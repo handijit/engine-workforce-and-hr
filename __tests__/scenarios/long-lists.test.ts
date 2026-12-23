@@ -62,10 +62,25 @@ it("counts every card nobody holds", () => {
   expect(seen.unknownCodes).toHaveLength(count);
   take(reader, lines);
   // The same card in another spelling is one card.
-  take(reader, line("t5000", DAY, "17:00"));
+  take(reader, [
+    ...line("t5000", DAY, "07:00", "17:00"),
+    ...line("t5001", DAY, "16:00"),
+  ]);
   const cards = call<{ code: string; count: number }[]>("punches.unknown.list");
   expect(cards).toHaveLength(count);
-  expect(cards[0]).toMatchObject({ code: "t5000", count: 2, readers: "Kapı" });
+  const at = (time: string) =>
+    new Date(`${DAY}T${time}:00+03:00`).toISOString();
+  // From its first reading to its last, whichever spelling each came in.
+  expect(cards.slice(0, 2)).toMatchObject([
+    {
+      code: "t5000",
+      count: 3,
+      firstAt: at("07:00"),
+      lastAt: at("17:00"),
+      readers: "Kapı",
+    },
+    { code: "t5001", count: 2, firstAt: at("08:00"), lastAt: at("16:00") },
+  ]);
   expect(
     call<{ items: { group: string; title: string }[] }>(
       "dashboard.today"
