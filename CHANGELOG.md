@@ -8,7 +8,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Fixed
 
-- The general tour also tells İzinler, Raporlar and Ayarlar; a test holds its steps to the sidebar.
+- The general tour also tells İzinler, Raporlar, Ayarlar and Yardım; a test holds its steps to the sidebar.
 
 ## [1.0.5] - 2026-12-23
 

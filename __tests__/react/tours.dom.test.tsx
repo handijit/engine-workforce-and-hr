@@ -6,6 +6,8 @@ import { TOURS } from "../../lib/react/tours";
 const SIDEBAR = [
   ...Object.values(MENU).map(({ label, route }) => ({ label, route })),
   { label: "Ayarlar", route: SETTINGS_ITEM.route },
+  // Yardım opens over the screen the program starts on: it has no route of its own.
+  { label: "Yardım", route: { view: "today" } },
 ];
 
 afterEach(() => {
