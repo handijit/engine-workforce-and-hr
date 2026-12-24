@@ -108,6 +108,8 @@ const nightMinutes = ({ from, to }: Span, night: DayFacts["night"]): number => {
 type Expected = Span & {
   readonly shiftTypeId: string;
   readonly breakMin: number;
+  /** When the half holiday cut the shift short, and the break of the whole shift. */
+  readonly cut: { readonly at: number; readonly breakMin: number } | null;
   /** Hours of leave between the shift's two ends. */
   readonly awayMin: number;
   readonly lateGraceMin: number;
@@ -132,10 +134,14 @@ const expectedOf = ({
   const midnight = dayStart(day);
   let { from, to } = whole;
   let { breakMin } = shift;
+  let cut: Expected["cut"] = null;
   if (holiday !== null) {
     to = Math.min(to, midnight + timeMinutes(holiday.halfFrom as string));
     if (to <= from) return null;
-    if (to < whole.to) breakMin = Math.min(breakMin, legalBreak(to - from));
+    if (to < whole.to) {
+      cut = { at: to, breakMin };
+      breakMin = Math.min(breakMin, legalBreak(to - from));
+    }
   }
   let awayMin = 0;
   for (const { hours } of leaves) {
@@ -158,12 +164,23 @@ const expectedOf = ({
     from,
     to,
     breakMin,
+    cut,
     awayMin,
     lateGraceMin: shift.lateGraceMin,
     earlyGraceMin: shift.earlyGraceMin,
     overtimeAfterMin: shift.overtimeAfterMin,
   };
 };
+
+/**
+ * The break of a day with work expected. Work that goes on into the half holiday has the shift
+ * type's break; the minutes past the holiday's start are the first to go into it, so somebody who
+ * leaves a little late does not lose the whole break.
+ */
+const breakOf = ({ breakMin, cut }: Expected, lastOut: number): number =>
+  cut === null
+    ? breakMin
+    : Math.min(cut.breakMin, breakMin + Math.max(0, lastOut - cut.at));
 
 /** The day's status and letter when nobody was read. */
 const quietDay = (
@@ -281,7 +298,7 @@ const calculateDay = (facts: DayFacts): DayResult => {
   const span = { from: first.at, to: last.at };
   const length = span.to - span.from;
   let breakMin = legalBreak(length);
-  if (expected !== null) breakMin = expected.breakMin;
+  if (expected !== null) breakMin = breakOf(expected, span.to);
   else if (plan.kind === "shift") breakMin = plan.shift.breakMin;
   const workedMin = Math.max(0, length - breakMin - (expected?.awayMin ?? 0));
   const nightMin = nightMinutes(span, night);

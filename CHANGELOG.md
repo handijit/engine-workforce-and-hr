@@ -24,6 +24,9 @@ All notable changes to this package are documented here. The format follows
 
 ### Fixed
 
+- Somebody who works on into a half holiday (the eve of a feast, 28 October) has the shift type's break deducted
+  instead of the half day's 15 minutes: 09:00-18:00 with a break of 60 minutes is 8:00 worked and 4:15 overtime, not
+  8:45 and 5:00. Leaving when the holiday starts is worked out as before.
 - A working pattern picked by mistake can be changed again the same day; it was refused as another pattern's day.
 - A person with both a card and a QR code, or with two cards, is saved whichever of them the row shows.
 

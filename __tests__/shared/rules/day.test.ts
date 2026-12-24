@@ -225,6 +225,17 @@ describe("holidays", () => {
     ).toBe(300);
   });
 
+  it("deduct the shift's own break from work that goes on into the half day", () => {
+    const plan = planned({ startsAt: "09:00", endsAt: "18:00", breakMin: 60 });
+    const until = (time: string) =>
+      dayOfWork([`${DAY} 09:00`, `${DAY} ${time}`], { holiday: EVE, plan });
+    expect(until("18:00")).toMatchObject({ workedMin: 480, overtimeMin: 255 });
+    // Leaving at noon is the short day with its short break, and leaving a little late loses nothing.
+    expect(until("13:00")).toMatchObject({ workedMin: 225, overtimeMin: 0 });
+    expect(until("13:20")).toMatchObject({ workedMin: 225, overtimeMin: 0 });
+    expect(until("14:00")).toMatchObject({ workedMin: 240, overtimeMin: 15 });
+  });
+
   it("take the whole of a shift that starts after the eve's noon", () => {
     const plan = planned({ startsAt: "16:00", endsAt: "00:00" });
     expect(dayOfWork([], { holiday: EVE, plan })).toMatchObject({
