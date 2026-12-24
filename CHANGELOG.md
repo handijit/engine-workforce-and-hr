@@ -21,7 +21,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
-- Requires @handijitcom/app-kit ^8.18.0, @handijitcom/ui ^4.23.1, @handijitcom/electron ^2.7.0, @handijitcom/engine-kit ^2.24.0, @handijitcom/doc-template ^1.7.0, @handijitcom/document-theme ^1.8.0, @handijitcom/domain-party ^1.15.0, @handijitcom/print ^1.5.0.
+- Requires @handijitcom/app-kit ^8.18.1, @handijitcom/ui ^4.23.1, @handijitcom/electron ^2.7.0, @handijitcom/engine-kit ^2.24.0, @handijitcom/doc-template ^1.7.0, @handijitcom/document-theme ^1.8.1, @handijitcom/domain-party ^1.15.0, @handijitcom/print ^1.6.0.
 
 ## [1.0.5] - 2026-12-23
 
