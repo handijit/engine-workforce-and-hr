@@ -35,7 +35,12 @@ const WORKFORCE_MODULE: EngineModule = defineEngineModule({
   name: ENGINE.name,
   layer: "engine",
   tables: WORKFORCE_TABLES,
-  steps: [WORKFORCE_SCHEMA_V1_SQL],
+  steps: [
+    WORKFORCE_SCHEMA_V1_SQL,
+    // A half holiday's work had too short a break: the open months' are worked out again.
+    `INSERT OR IGNORE INTO workforce_day_queue (staff_id, from_day, to_day)
+      SELECT '', day, day FROM workforce_holiday WHERE kind = 'half_day' AND deleted_at IS NULL`,
+  ],
 });
 
 /** The migration chain (engine document section 3.3): it only ever grows. */

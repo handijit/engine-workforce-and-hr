@@ -200,7 +200,6 @@ const CASES: readonly Case[] = [
           reason: REASON,
         });
       expect(count(office, "workforce_day_approval")).toBeGreaterThan(0);
-      office.call("timesheet.calculate", { period: "2026-11" });
       office.call("timesheet.approve", { period: "2026-11" });
       expect(count(office, "workforce_period_line")).toBe(25);
     },

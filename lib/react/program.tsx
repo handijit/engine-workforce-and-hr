@@ -37,6 +37,17 @@ import { TodayPage } from "./pages/TodayPage";
 import type { Route } from "./routes";
 import { TOURS } from "./tours";
 
+/** Whoever works here and what is in use: the rest is offered in no form and no cell. */
+const IN_USE = { active: true } as const;
+const REF_FILTERS = {
+  assignment: { staff: IN_USE },
+  credential: { staff: IN_USE },
+  day_override: { shift_type: IN_USE, staff: IN_USE },
+  entitlement: { staff: IN_USE },
+  leave: { staff: IN_USE, type: IN_USE },
+  notice: { staff: IN_USE },
+};
+
 type WorkforceProgramProps = {
   readonly program: WorkforceProgramDefinition;
   /** The page's `window.desktop` as a client (`createClient()` of electron/renderer). */
@@ -178,6 +189,7 @@ const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
           profile={program}
           terms={program.lookup}
           records={ALL_RECORDS}
+          refFilters={REF_FILTERS}
         >
           <DeskContext value={desk}>
             {screenOf(route)}

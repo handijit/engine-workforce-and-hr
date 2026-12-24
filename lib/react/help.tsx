@@ -105,13 +105,14 @@ const HELP: readonly HelpArticle<Route>[] = [
   {
     id: "timesheet",
     title: "Ay sonu puantajı",
-    summary: "Hesapla, onayla, Excel'e aktar.",
+    summary: "Onayla, Excel'e aktar.",
     body: (
       <p>
-        Ay bitince Puantaj&apos;da &quot;Hesapla&quot;ya, düzeltme kalmayınca
-        &quot;Onayla&quot;ya tıklayın. Onaylı ayın okuma ve izinleri değişmez.
-        Değiştirmeniz gerekirse nedenini yazıp kilidi açın ve ayı yeniden
-        onaylayın. Gece saatleri ve fazla çalışma onayı Kurallar sekmesindedir.
+        Puantaj okumalardan kendiliğinden hesaplanır. Ay bitince, düzeltme
+        kalmayınca &quot;Onayla&quot;ya tıklayın. Onaylı ayın okuma ve izinleri
+        değişmez. Değiştirmeniz gerekirse nedenini yazıp kilidi açın ve ayı
+        yeniden onaylayın. Gece saatleri ve fazla çalışma onayı Kurallar
+        sekmesindedir.
       </p>
     ),
     keywords: ["puantaj", "onay", "kilit", "excel", "muhasebe"],

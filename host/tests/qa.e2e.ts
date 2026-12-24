@@ -355,7 +355,6 @@ const TASKS: readonly TaskSpec[] = [
     run: async (page) => {
       const own = asPage(page);
       await menu(own, "Puantaj");
-      await click(own, "Hesapla");
       await click(own, "Onayla");
       await click(own, "Excel'e aktar");
       await own

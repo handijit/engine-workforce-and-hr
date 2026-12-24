@@ -97,7 +97,7 @@ it.runIf(process.env["VOLUME"] === "1")(
       office.call("attendance.rebuild", { from: "2026-03-01", to: LAST })
     );
     timed("the timesheet", 15_000, () =>
-      office.call("timesheet.calculate", { period: "2026-03" })
+      office.call("timesheet.read", { period: "2026-03" })
     );
     timed("search", 150, () =>
       office.call("shell.search", { text: "personel 42" })

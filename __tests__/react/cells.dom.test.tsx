@@ -211,6 +211,29 @@ it("moves a leave by its day, refuses an end before it, and reads an hourly one"
   await screen.findByTestId("leave-drawer");
 });
 
+it("offers no leave type out of use, and keeps the name of one a leave has", async () => {
+  const office = createOffice(TODAY);
+  const [first, second, third] = office.rows("leave.type");
+  const person = office.person("Ada Kaya");
+  office.save("leave.leave", {
+    staff: person.id,
+    type: first?.id,
+    starts_on: "2026-04-06",
+    ends_on: "2026-04-07",
+    unit: "day",
+  });
+  for (const type_ of [first, second])
+    office.save("leave.type", { active: false }, type_);
+  await openProgram("İzinler", { office });
+  await openTab(/^Tümü/);
+  expect((await rowOf("Ada Kaya")).textContent).toContain(first?.["name"]);
+  await openCell("Ada Kaya", /^İzin türü/);
+  await screen.findByRole("option", { name: String(third?.["name"]) });
+  expect(
+    screen.queryByRole("option", { name: String(second?.["name"]) })
+  ).toBeNull();
+});
+
 it("changes a holiday and a single day in their lists", async () => {
   const office = createOffice(TODAY);
   const ada = office.person("Ada Kaya");

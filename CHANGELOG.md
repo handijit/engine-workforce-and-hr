@@ -19,6 +19,13 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
+- **Puantaj has one step, "Onayla".** The days are worked out by themselves, so "Hesapla" is gone, and an approval
+  closes the month, so "Kilitle" is gone too; "Kilidi aç" opens it again with a reason. A month an older file locked
+  is read as approved, one only worked out as open. The operations `timesheet.calculate` and `timesheet.lock` are
+  removed.
+- Whoever left, and a leave or shift type out of use, are offered in no form and no cell; a record that has one keeps
+  its name.
+- Requires @handijitcom/app-kit ^8.21.0, data ^2.19.0, engine-kit ^2.27.0 and ui ^4.25.0.
 - Vardiya türleri has the first and the last hour in columns of their own, Tatiller the hour a half day begins at.
 - A person's Aydınlatma kayıtları opens its papers from the row's "Belgeler".
 
@@ -26,7 +33,8 @@ All notable changes to this package are documented here. The format follows
 
 - Somebody who works on into a half holiday (the eve of a feast, 28 October) has the shift type's break deducted
   instead of the half day's 15 minutes: 09:00-18:00 with a break of 60 minutes is 8:00 worked and 4:15 overtime, not
-  8:45 and 5:00. Leaving when the holiday starts is worked out as before.
+  8:45 and 5:00. Leaving when the holiday starts is worked out as before. The open months of a file
+  are worked out again when it is opened; an approved month stays as it was approved until it is opened.
 - A working pattern picked by mistake can be changed again the same day; it was refused as another pattern's day.
 - A person with both a card and a QR code, or with two cards, is saved whichever of them the row shows.
 

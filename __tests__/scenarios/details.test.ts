@@ -332,7 +332,6 @@ describe("the readings", () => {
     expect(
       office.refusal("timesheet.approve", { period: "2026-03" })
     ).toBeTruthy();
-    office.call("timesheet.calculate", { period: "2026-03" });
     expect(office.refusal("timesheet.approve", { period: "2026-03" })).toBe(
       "BLOCKED"
     );
@@ -343,7 +342,6 @@ describe("the readings", () => {
       way: "out",
       reason: REASON,
     });
-    office.call("timesheet.calculate", { period: "2026-03" });
     office.call("timesheet.approve", { period: "2026-03" });
     expect(
       office.take(reader, [

@@ -38,9 +38,7 @@ import type { Route, TimesheetTab } from "../routes";
 
 const STATUSES: readonly Toned[] = [
   { value: "open", label: "Açık", tone: "warning" },
-  { value: "calculated", label: "Hesaplandı", tone: "info" },
   { value: "approved", label: "Onaylı", tone: "success" },
-  { value: "locked", label: "Kilitli", tone: "neutral" },
 ];
 
 /** The program's own letters; the leave types bring theirs. */
@@ -183,10 +181,7 @@ const Sheet = ({
   const chosen = useLoad(async () => {
     if (asked !== undefined) return asked;
     const before = await call<Timesheet>("timesheet.read", { period: last });
-    return before.rows.length > 0 &&
-      (before.status === "open" || before.status === "calculated")
-      ? last
-      : now;
+    return before.rows.length > 0 && before.status === "open" ? last : now;
   }, [asked]);
   const period = asked ?? chosen.data;
   const load = useLoad(
@@ -311,14 +306,12 @@ const Sheet = ({
   );
 };
 
-const sheetHint = ({ approvedAt, calculatedAt, status }: Timesheet): string => {
-  if (status === "open")
-    return "Günler okumalardan çıkar; ay bitince hesaplayın.";
-  const at = status === "calculated" ? calculatedAt : approvedAt;
-  return at === null ? "" : formatDateTime(at);
-};
+const sheetHint = ({ approvedAt }: Timesheet): string =>
+  approvedAt === null
+    ? "Günler okumalardan kendiliğinden hesaplanır; ay bitince onaylayın."
+    : formatDateTime(approvedAt);
 
-/** Hesapla → Onayla → Dışa aktar: the month's next step is the page's main button. */
+/** Onayla → Excel'e aktar: the month's next step is the page's main button. */
 const Steps = ({
   onDone,
   sheet,
@@ -330,9 +323,11 @@ const Steps = ({
   const { ask, isBusy, run } = useRun();
   const [isUnlocking, setUnlocking] = useState(false);
   const { period, status } = sheet;
-  const isClosed = status === "approved" || status === "locked";
-  const step = async (channel: string, done: string): Promise<void> => {
-    if ((await run(channel, { period }, { done })) !== undefined) onDone();
+  const isClosed = status === "approved";
+  const approve = async (): Promise<void> => {
+    const done = "Puantaj onaylandı.";
+    if ((await run("timesheet.approve", { period }, { done })) !== undefined)
+      onDone();
   };
   const toExcel = (): void =>
     void excel({ output: "timesheet", record: period });
@@ -356,16 +351,6 @@ const Steps = ({
           </Button>
         }
         items={[
-          ...(status === "calculated"
-            ? [
-                {
-                  id: "again",
-                  label: "Yeniden hesapla",
-                  onSelect: () =>
-                    void step("timesheet.calculate", "Puantaj hesaplandı."),
-                },
-              ]
-            : []),
           ...(isClosed
             ? []
             : [{ id: "excel", label: "Excel'e aktar", onSelect: toExcel }]),
@@ -397,35 +382,13 @@ const Steps = ({
           Kilidi aç
         </WriteButton>
       )}
-      {status === "approved" && (
-        <WriteButton
-          type="button"
-          variant={UIVariant.SECONDARY}
-          isLoading={isBusy}
-          onClick={() => void step("timesheet.lock", "Ay kilitlendi.")}
-        >
-          Kilitle
-        </WriteButton>
-      )}
-      {status === "open" && (
-        <WriteButton
-          type="button"
-          variant={UIVariant.PRIMARY}
-          isLoading={isBusy}
-          onClick={() =>
-            void step("timesheet.calculate", "Puantaj hesaplandı.")
-          }
-        >
-          Hesapla
-        </WriteButton>
-      )}
-      {status === "calculated" && (
+      {!isClosed && (
         <WriteButton
           type="button"
           variant={UIVariant.PRIMARY}
           isLoading={isBusy}
           {...(why === null ? {} : { disabled: true, disabledReason: why })}
-          onClick={() => void step("timesheet.approve", "Puantaj onaylandı.")}
+          onClick={() => void approve()}
         >
           Onayla
         </WriteButton>

@@ -129,9 +129,6 @@ const CASES: Readonly<
     run: ({ call, staff }) =>
       call("staff.return", { staff, hiredOn: "2026-04-03" }),
   },
-  "timesheet.calculate": {
-    run: ({ call }) => call("timesheet.calculate", { period: MONTH }),
-  },
 };
 
 it.each(Object.entries(CASES))("%s is taken back", (_, { before, run }) => {

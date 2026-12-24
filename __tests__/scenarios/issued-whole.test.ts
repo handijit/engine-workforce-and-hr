@@ -79,7 +79,6 @@ it("leaves nothing of a month approved or of readings destroyed halfway", () => 
     ["2028-05-02", "consent.retention.purge", { periods: ["2026-03"] }],
   ] as const;
   office.at("2026-05-02");
-  office.call("timesheet.calculate", { period: "2026-03" });
   for (const [day, channel, input] of steps) {
     office.at(day);
     // The new day's own upkeep runs before any operation, apart from it.

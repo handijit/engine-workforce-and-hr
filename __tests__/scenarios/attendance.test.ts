@@ -54,13 +54,6 @@ describe("S01: a month by card, from the file to the timesheet", () => {
       missingMin: 480,
     });
 
-    expect(office.refusal("timesheet.approve", { period: "2026-03" })).toBe(
-      "WRONG_STATUS"
-    );
-    expect(office.call("timesheet.calculate", { period: "2026-03" })).toEqual({
-      openIssues: 0,
-      staff: 20,
-    });
     expect(office.call("timesheet.approve", { period: "2026-03" })).toEqual({
       approvalNo: 1,
       staff: 20,
@@ -122,11 +115,11 @@ describe("S01: a month by card, from the file to the timesheet", () => {
         "shifts.holiday:save",
         { day: "2026-03-05", name: "Tatil", kind: "official" },
       ],
-      ["timesheet.calculate", { period: "2026-03" }],
+      ["timesheet.approve", { period: "2026-03" }],
     ] as const)
       expect([channel, office.refusal(channel, input)]).toEqual([
         channel,
-        channel === "timesheet.calculate" ? "WRONG_STATUS" : "PERIOD_LOCKED",
+        channel === "timesheet.approve" ? "WRONG_STATUS" : "PERIOD_LOCKED",
       ]);
 
     // Its other months go on: what is of the closed one is left out and told.
@@ -137,10 +130,6 @@ describe("S01: a month by card, from the file to the timesheet", () => {
       ])
     ).toMatchObject({ added: 1, closed: 1 });
 
-    office.call("timesheet.lock", { period: "2026-03" });
-    expect(office.refusal("timesheet.lock", { period: "2026-03" })).toBe(
-      "WRONG_STATUS"
-    );
     expect(
       office.refusal("timesheet.unlock", { period: "2026-03", reason: "yok" })
     ).toBe("INVALID");
@@ -161,7 +150,6 @@ describe("S01: a month by card, from the file to the timesheet", () => {
       ends_on: "2026-03-10",
       unit: "day",
     });
-    office.call("timesheet.calculate", { period: "2026-03" });
     expect(office.call("timesheet.approve", { period: "2026-03" })).toEqual({
       approvalNo: 2,
       staff: 20,
@@ -208,14 +196,9 @@ describe("S01: a month by card, from the file to the timesheet", () => {
   it("does not approve a month before its end, or one that has not begun", () => {
     const office = createOffice("2026-04-10");
     office.person("Ayşe Kaya", { hired_on: "2026-04-10" });
-    expect(office.refusal("timesheet.calculate", { period: "2026-05" })).toBe(
-      "INVALID"
-    );
-    office.call("timesheet.calculate", { period: "2026-04" });
-    office.call("timesheet.calculate", { period: "2026-04" });
-    expect(office.refusal("timesheet.approve", { period: "2026-04" })).toBe(
-      "BLOCKED"
-    );
+    for (const period of ["2026-04", "2026-05"])
+      expect(office.refusal("timesheet.approve", { period })).toBe("BLOCKED");
+    expect(office.read("SELECT id FROM workforce_period")).toEqual([]);
   });
 });
 

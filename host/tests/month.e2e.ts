@@ -159,7 +159,6 @@ test("a month from the terminal's file to the destruction of its readings", asyn
     await expect(
       page.getByText(/1 gün düzeltme bekliyor/).first()
     ).toBeVisible();
-    await button(page, "Hesapla").click();
     await expect(button(page, /Onayla$/)).toBeDisabled();
     await button(page, "Düzeltmelere git").click();
   });
@@ -215,10 +214,8 @@ test("a month from the terminal's file to the destruction of its readings", asyn
     await field(dialog(page), "Neden").fill("Fazla çalışma eklenecek");
     await button(dialog(page), "Kilidi aç").click();
     await expect(page.getByText("Açık", { exact: true })).toBeVisible();
-    await button(page, "Hesapla").click();
     await button(page, "Onayla").click();
-    await button(page, "Kilitle").click();
-    await expect(page.getByText("Kilitli", { exact: true })).toBeVisible();
+    await expect(page.getByText("Onaylı", { exact: true })).toBeVisible();
   });
 
   await test.step("a watched folder's file is taken by itself", async () => {

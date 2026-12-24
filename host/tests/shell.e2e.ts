@@ -268,7 +268,7 @@ test("the program is read-only while its license is not valid", async () => {
   await greyed("Dosya ekle");
   await closeDrawer(page);
   await menu(page, "Puantaj");
-  await greyed("Hesapla");
+  await greyed("Onayla");
   await expect(button(page, "Yazdır")).toBeEnabled();
   await menu(page, "Giriş çıkış");
   await tab(page, "Alınan dosyalar");

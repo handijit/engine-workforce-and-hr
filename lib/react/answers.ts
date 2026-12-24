@@ -178,7 +178,6 @@ type Timesheet = {
   readonly period: string;
   readonly title: string;
   readonly status: PeriodStatus;
-  readonly calculatedAt: string | null;
   readonly approvedAt: string | null;
   readonly isOver: boolean;
   readonly openIssues: number;

@@ -1,8 +1,17 @@
 import { shiftDay } from "./clock";
 import type { DayStatus, IssueCode } from "./day";
 
+/**
+ * What a file keeps of a month. The program writes `open` and `approved` alone; `calculated` and
+ * `locked` are of files 1.0.7 and before wrote, and are read as the open and the approved month
+ * they are.
+ */
 const PERIOD_STATUSES = ["open", "calculated", "approved", "locked"] as const;
-type PeriodStatus = (typeof PERIOD_STATUSES)[number];
+/** A month as the program knows it: its approval closes it. */
+type PeriodStatus = "open" | "approved";
+
+const periodStatus = (kept: (typeof PERIOD_STATUSES)[number]): PeriodStatus =>
+  kept === "approved" || kept === "locked" ? "approved" : "open";
 
 /** A day as a period adds it up. */
 type PeriodDay = {
@@ -85,4 +94,11 @@ const periodTotals = (days: readonly PeriodDay[]): PeriodTotals => {
 };
 
 export type { PeriodDay, PeriodStatus, PeriodTotals };
-export { PERIOD_STATUSES, periodDays, periodOf, periodTotals, shiftPeriod };
+export {
+  PERIOD_STATUSES,
+  periodDays,
+  periodOf,
+  periodStatus,
+  periodTotals,
+  shiftPeriod,
+};

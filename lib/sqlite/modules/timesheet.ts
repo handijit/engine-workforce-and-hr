@@ -7,6 +7,7 @@ import {
   daysIn,
   periodDays,
   periodOf,
+  periodStatus,
   periodTotals,
   shiftPeriod,
   workforceError,
@@ -41,7 +42,6 @@ type Timesheet = {
   readonly title: string;
   readonly status: PeriodStatus;
   readonly approvalNo: number;
-  readonly calculatedAt: string | null;
   readonly approvedAt: string | null;
   /** The month's last day is past: until then it is not approved. */
   readonly isOver: boolean;
@@ -59,8 +59,7 @@ type PeriodRow = {
   id: string;
   version: number;
   period: string;
-  status: PeriodStatus;
-  calculated_at: string | null;
+  status: Parameters<typeof periodStatus>[0];
   approved_at: string | null;
   approval_no: number;
 };
@@ -74,8 +73,8 @@ const periodRow = (
   periodStore(world).list({ where: "period = ?", params: [month] })[0] as
     PeriodRow | undefined;
 
-const isClosed = (status: PeriodStatus): boolean =>
-  status === "approved" || status === "locked";
+const isClosed = (row: PeriodRow | undefined): row is PeriodRow =>
+  row !== undefined && periodStatus(row.status) === "approved";
 
 /** The rows as the days say now. */
 const liveRows = (
@@ -140,11 +139,9 @@ const readTimesheet = (
   const { clock, data } = world;
   const { from, to } = periodDays(month);
   const row = periodRow(world, month);
-  const status = row?.status ?? "open";
-  const rows =
-    row !== undefined && isClosed(status)
-      ? approvedRows(world, row)
-      : liveRows(world, month);
+  const rows = isClosed(row)
+    ? approvedRows(world, row)
+    : liveRows(world, month);
   const only =
     department === null
       ? null
@@ -156,12 +153,11 @@ const readTimesheet = (
   return {
     period: month,
     title: periodText(month),
-    status,
+    status: isClosed(row) ? "approved" : "open",
     approvalNo: row?.approval_no ?? 0,
-    calculatedAt: row?.calculated_at ?? null,
-    approvedAt: isClosed(status) ? (row as PeriodRow).approved_at : null,
+    approvedAt: isClosed(row) ? row.approved_at : null,
     isOver: clock.today() > to,
-    openIssues: isClosed(status) ? 0 : waitingDays(world, from, to).length,
+    openIssues: isClosed(row) ? 0 : waitingDays(world, from, to).length,
     days: daysIn(from, to),
     rows:
       only === null ? rows : rows.filter((each) => each.department === only),
@@ -174,21 +170,10 @@ const readTimesheet = (
   };
 };
 
-/** `timesheet`: a month worked out, approved, locked, opened again and given away as a file. */
+/** `timesheet`: a month approved, opened again and given away as a file. */
 const timesheetModule = (world: WorkforceWorld): OperationTable => {
   const { clock, data, hooks, operations, undo } = world;
   const lines = createStore(data, WORKFORCE_TABLE.period_line);
-
-  const needPeriod = (
-    month: string,
-    allowed: readonly PeriodStatus[],
-    message: string
-  ): PeriodRow => {
-    const row = periodRow(world, month);
-    if (row === undefined || !allowed.includes(row.status))
-      throw workforceError("WRONG_STATUS", message, "period");
-    return row;
-  };
 
   hooks.todayItems.push((today) => {
     const last = shiftPeriod(periodOf(today), -1);
@@ -199,7 +184,7 @@ const timesheetModule = (world: WorkforceWorld): OperationTable => {
           "SELECT 1 FROM workforce_day WHERE day BETWEEN ? AND ? AND status <> 'not_employed' LIMIT 1"
         )
         .get(from, to) !== undefined;
-    return !hasDays || isClosed(periodRow(world, last)?.status ?? "open")
+    return !hasDays || isClosed(periodRow(world, last))
       ? []
       : [
           {
@@ -207,7 +192,7 @@ const timesheetModule = (world: WorkforceWorld): OperationTable => {
             id: `period:${last}`,
             record: last,
             title: `${periodText(last)} puantajı onay bekliyor`,
-            text: "Hesaplayıp onaylayın; onaydan sonra ayın günleri değişmez.",
+            text: "Onaylayın; onaydan sonra ayın günleri değişmez.",
             tone: "info",
           },
         ];
@@ -219,36 +204,13 @@ const timesheetModule = (world: WorkforceWorld): OperationTable => {
       run: ({ department, period: month }) =>
         readTimesheet(world, month, department),
     }),
-    "timesheet.calculate": operation({
-      input: z.object({ period }),
-      undo: "Puantaj hesaplandı",
-      run: ({ period: month }) => {
-        if (month > periodOf(clock.today()))
-          throw workforceError("INVALID", "Bu ay henüz başlamadı.", "period");
-        const row = periodRow(world, month);
-        const patch = { status: "calculated", calculated_at: clock.now() };
-        if (row === undefined)
-          periodStore(world).insert({ period: month, ...patch });
-        else if (isClosed(row.status))
-          throw workforceError(
-            "WRONG_STATUS",
-            "Onaylı ay yeniden hesaplanmaz; önce kilidi açın.",
-            "period"
-          );
-        else periodStore(world).update(row.id, row.version, patch);
-        const { openIssues, rows } = readTimesheet(world, month);
-        return { openIssues, staff: rows.length };
-      },
-    }),
     "timesheet.approve": operation({
       input: z.object({ period }),
       write: true,
       run: ({ period: month }) => {
-        const row = needPeriod(
-          month,
-          ["calculated"],
-          "Önce puantajı hesaplayın."
-        );
+        const kept = periodRow(world, month);
+        if (isClosed(kept))
+          throw workforceError("WRONG_STATUS", "Bu ay zaten onaylı.", "period");
         const sheet = readTimesheet(world, month);
         if (!sheet.isOver)
           throw workforceError(
@@ -262,6 +224,12 @@ const timesheetModule = (world: WorkforceWorld): OperationTable => {
             "BLOCKED",
             { details: { openIssues: sheet.openIssues } }
           );
+        const row =
+          kept ??
+          (periodStore(world).insert({
+            period: month,
+            status: "open",
+          }) as PeriodRow);
         const approvalNo = row.approval_no + 1;
         for (const each of sheet.rows)
           lines.insert({
@@ -283,28 +251,13 @@ const timesheetModule = (world: WorkforceWorld): OperationTable => {
         return { approvalNo, staff: sheet.rows.length };
       },
     }),
-    "timesheet.lock": operation({
-      input: z.object({ period }),
-      write: true,
-      run: ({ period: month }) => {
-        const row = needPeriod(
-          month,
-          ["approved"],
-          "Yalnız onaylı ay kilitlenir."
-        );
-        periodStore(world).update(row.id, row.version, { status: "locked" });
-        return {};
-      },
-    }),
     "timesheet.unlock": operation({
       input: z.object({ period, reason }),
       write: true,
       run: ({ period: month, reason: why }) => {
-        const row = needPeriod(
-          month,
-          ["approved", "locked"],
-          "Bu ay zaten açık."
-        );
+        const row = periodRow(world, month);
+        if (!isClosed(row))
+          throw workforceError("WRONG_STATUS", "Bu ay zaten açık.", "period");
         // Without its readings the month would be worked out as a month of absence.
         const { from, to } = periodDays(month);
         if (

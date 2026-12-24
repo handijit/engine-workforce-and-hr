@@ -283,10 +283,7 @@ const STEPS: Step[] = [
           issues: open,
           reason: REASON,
         });
-      return [
-        ask(world, "timesheet.calculate", { period }),
-        ask(world, "timesheet.approve", { period }),
-      ];
+      return ask(world, "timesheet.approve", { period });
     },
   },
   {
@@ -525,7 +522,6 @@ describe("random worlds (engine document section 3.4)", () => {
       "staff.leave",
       "staff.return",
       "timesheet.approve",
-      "timesheet.calculate",
       "timesheet.unlock",
     ]);
   }, 600_000);

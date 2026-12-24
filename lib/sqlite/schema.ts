@@ -264,6 +264,7 @@ const TABLES = {
         spec: { type: "period" },
       },
       status: choice(PERIOD_STATUSES),
+      // Of the files 1.0.7 and before wrote; nothing reads it.
       calculated_at: optionalInstant,
       approved_at: optionalInstant,
       approval_no: whole("$ >= 0", 0),

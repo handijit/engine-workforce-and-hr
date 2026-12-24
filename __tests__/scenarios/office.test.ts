@@ -441,7 +441,6 @@ describe("S09: the notice and the end of the keeping time", () => {
     expect(
       office.refusal("consent.retention.purge", { periods: ["2026-03"] })
     ).toBe("BLOCKED");
-    office.call("timesheet.calculate", { period: "2026-03" });
     office.call("timesheet.approve", { period: "2026-03" });
     const read = () =>
       office.call<{ rows: unknown }>("timesheet.read", { period: "2026-03" })
@@ -493,7 +492,6 @@ describe("S09: the notice and the end of the keeping time", () => {
       value: 1,
     });
     for (const period of ["2026-01", "2026-02", "2026-03", "2026-04"]) {
-      office.call("timesheet.calculate", { period });
       office.call("timesheet.approve", { period });
     }
     expect(
@@ -530,7 +528,6 @@ describe("the destruction of corrected readings", () => {
       key: "consent.retentionMonths",
       value: 1,
     });
-    office.call("timesheet.calculate", { period: "2026-03" });
     office.call("timesheet.approve", { period: "2026-03" });
     expect(
       office.call<{ months: object[] }>("consent.retention.list").months
@@ -671,7 +668,6 @@ describe("the printed papers and the reports", () => {
     const office = createOffice("2026-03-31");
     const person = office.person("Ayşe Kaya", { hired_on: "2026-03-30" });
     office.at("2026-04-01");
-    office.call("timesheet.calculate", { period: "2026-03" });
     office.call("timesheet.approve", { period: "2026-03" });
     const print = () =>
       office.call<{ html: string }>("outputs.render", {

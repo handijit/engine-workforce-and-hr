@@ -54,7 +54,6 @@ const approved = () => {
       .rows.find(({ day }) => day === "2026-03-21")?.open,
     reason: REASON,
   });
-  office.call("timesheet.calculate", { period: "2026-03" });
   office.call("timesheet.approve", { period: "2026-03" });
   return { office, person, leave };
 };
@@ -74,10 +73,8 @@ const refused = (work: () => unknown): string => {
 };
 
 describe("a closed month", () => {
-  it.each(["approved", "locked"])("is not reached by Geri al: %s", (status) => {
+  it("is not reached by Geri al", () => {
     const { leave, office } = approved();
-    if (status === "locked")
-      office.call("timesheet.lock", { period: "2026-03" });
     const days = office.read(
       "SELECT * FROM workforce_day ORDER BY staff_id, day"
     );
@@ -90,6 +87,45 @@ describe("a closed month", () => {
     expect(
       office.read("SELECT * FROM workforce_day ORDER BY staff_id, day")
     ).toEqual(days);
+  });
+
+  it.each(["approved", "locked"])(
+    "of an older file is read as it was closed there: %s",
+    (status) => {
+      const { office } = approved();
+      const read = () =>
+        office.call<{ status: string; rows: unknown[] }>("timesheet.read", {
+          period: "2026-03",
+        });
+      const sheet = read();
+      const periods = store(office, "workforce_period");
+      const [row] = periods.list() as { id: string; version: number }[];
+      periods.update(row?.id as never, row?.version as never, { status });
+      expect(read()).toEqual(sheet);
+      expect(sheet.status).toBe("approved");
+      expect(office.refusal("timesheet.approve", { period: "2026-03" })).toBe(
+        "WRONG_STATUS"
+      );
+      office.call("timesheet.unlock", { period: "2026-03", reason: REASON });
+      expect(read().status).toBe("open");
+      office.call("timesheet.approve", { period: "2026-03" });
+      expect(read()).toMatchObject({ status: "approved", approvalNo: 2 });
+    }
+  );
+
+  it("an older file only worked out is open, and is approved as it is", () => {
+    const { office } = approved();
+    office.call("timesheet.unlock", { period: "2026-03", reason: REASON });
+    const periods = store(office, "workforce_period");
+    const [row] = periods.list() as { id: string; version: number }[];
+    periods.update(row?.id as never, row?.version as never, {
+      status: "calculated",
+    });
+    expect(office.call("timesheet.read", { period: "2026-03" })).toMatchObject({
+      status: "open",
+      approvedAt: null,
+    });
+    office.call("timesheet.approve", { period: "2026-03" });
   });
 
   it("stops a step taken back that would change it, by whatever way it was closed", () => {
@@ -143,7 +179,6 @@ describe("a closed month", () => {
       unit: "day",
     });
     office.at("2026-04-02");
-    office.call("timesheet.calculate", { period: "2026-03" });
     office.call("timesheet.approve", { period: "2026-03" });
     office.save("shifts.holiday", {
       day: "2026-04-06",

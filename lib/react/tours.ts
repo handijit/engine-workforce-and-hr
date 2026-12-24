@@ -65,7 +65,7 @@ const TOURS: readonly GuidedTour<Route>[] = [
         target: menu("Puantaj"),
         title: "Puantaj",
         content:
-          "Ay bitince hesaplayın, onaylayın ve Excel’e aktarın. Onaylı ayın günleri değişmez.",
+          "Ay bitince onaylayın ve Excel’e aktarın. Onaylı ayın günleri değişmez.",
         route: { view: "timesheet" },
       },
       {
@@ -201,9 +201,9 @@ const TOURS: readonly GuidedTour<Route>[] = [
       {
         id: "steps",
         target: menu("Puantaj"),
-        title: "Hesapla, onayla, aktar",
+        title: "Onayla, aktar",
         content:
-          "Sıradaki adım ekranın sağ üstündedir: Hesapla, Onayla, sonra Excel’e aktar. Onaydan sonra değişmesi gereken ay nedeniyle yeniden açılır.",
+          "Sıradaki adım ekranın sağ üstündedir: Onayla, sonra Excel’e aktar. Onaydan sonra değişmesi gereken ay nedeniyle yeniden açılır.",
         route: { view: "timesheet" },
       },
     ],

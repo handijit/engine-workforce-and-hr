@@ -65,7 +65,6 @@ it("leaves the boxes out of the sheet, never of what is printed to be signed", (
 it("leaves the sheet approved and the report written before the choice as they were", () => {
   const office = createPapers();
   office.at("2026-05-02");
-  office.call("timesheet.calculate", { period: "2026-03" });
   office.call("timesheet.approve", { period: "2026-03" });
   office.at("2028-05-02");
   const { reports } = office.call<{ reports: { id: string }[] }>(
@@ -106,7 +105,6 @@ it("keeps a sheet as it is approved, one never kept only when it is handed out",
   office.print("timesheet", "2026-03");
   expect(keptCount()).toBe(0);
   office.at("2026-05-02");
-  office.call("timesheet.calculate", { period: "2026-03" });
   office.call("timesheet.approve", { period: "2026-03" });
   expect(keptCount()).toBe(1);
   // As 1.0.5 and before left an approved sheet nobody printed.
