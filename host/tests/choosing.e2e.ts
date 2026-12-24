@@ -36,9 +36,7 @@ test("choosing all of a search keeps who was chosen in another", async () => {
   const second = await rows.count();
   // The chosen are of the other search: nobody listed here is one of them.
   await expect(all).not.toBeChecked();
-  expect(await all.evaluate((box: HTMLInputElement) => box.indeterminate)).toBe(
-    false
-  );
+  await expect(all).toHaveJSProperty("indeterminate", false);
   await expect(
     page.getByText(
       `${String(first)} personel seçili, ${String(first)} tanesi şu an listede görünmüyor.`
@@ -52,9 +50,7 @@ test("choosing all of a search keeps who was chosen in another", async () => {
 
   await search.fill("");
   await expect(rows).toHaveCount(everyone);
-  expect(await all.evaluate((box: HTMLInputElement) => box.indeterminate)).toBe(
-    true
-  );
+  await expect(all).toHaveJSProperty("indeterminate", true);
   await expect(page.locator("tbody input:checked")).toHaveCount(first + second);
   await expect(
     page.getByText(`${String(first + second)} personel seçili.`)
