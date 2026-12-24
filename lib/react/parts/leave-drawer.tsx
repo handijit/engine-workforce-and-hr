@@ -26,6 +26,10 @@ const leaveLength = ({
     ? `${from ?? ""}–${to ?? ""} (${durationText(minutes ?? 0)})`
     : `${String(days)} iş günü`;
 
+/** An hourly leave is of one day: its two days change together, in its form. */
+const isHourlyDay = ({ unit }: LeaveRow, key: string): boolean =>
+  unit === "hour" && (key === "starts_on" || key === "ends_on");
+
 /** A leave at the right of its list: its facts, its form and its papers. */
 const LeaveDrawer = ({
   id,
@@ -141,4 +145,4 @@ const LeaveDrawer = ({
   );
 };
 
-export { LeaveDrawer, leaveLength };
+export { isHourlyDay, LeaveDrawer, leaveLength };

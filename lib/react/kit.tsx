@@ -290,6 +290,18 @@ const act = async (work: () => Promise<unknown>): Promise<void> => {
   }
 };
 
+/** Saves a table's cell: null when it is kept, else why not, said beside the cell. */
+const saveCell = async (
+  work: () => Promise<unknown>
+): Promise<string | null> => {
+  try {
+    await work();
+    return null;
+  } catch (error) {
+    return sayFailure(error);
+  }
+};
+
 /** A value that waits until the typing stops. */
 const useSettled = (value: string): string => {
   const [settled, setSettled] = useState(value);
@@ -358,6 +370,7 @@ export {
   minutesText,
   monthText,
   READER_STATES,
+  saveCell,
   sayFailure,
   useDesk,
   useNamed,

@@ -6,6 +6,27 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Values entered by hand are edited in their cells in every list and on a person's tabs, checked and written as the
+  form writes them: a number, a department, a working pattern, a leave's kind and days, a holiday, a single day's
+  shift and reason, a shift's hours, a reader's kind, a right written by hand. The readings, the days and the
+  timesheet worked out from them, a legal right, an issued card and a destruction record are only read.
+- A person's name opens the person, a leave's its leave, a day's its readings.
+- `qa-screens.json`: the screens this engine's window tested, for its programs to leave out (qa's `qaScopes`).
+- The test world fails an operation that writes outside one transaction (`isWatched`), through the data host's
+  `measure`.
+
+### Changed
+
+- Vardiya türleri has the first and the last hour in columns of their own, Tatiller the hour a half day begins at.
+- A person's Aydınlatma kayıtları opens its papers from the row's "Belgeler".
+
+### Fixed
+
+- A working pattern picked by mistake can be changed again the same day; it was refused as another pattern's day.
+- A person with both a card and a QR code, or with two cards, is saved whichever of them the row shows.
+
 ## [1.0.7] - 2026-12-24
 
 ### Changed

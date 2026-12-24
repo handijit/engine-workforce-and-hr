@@ -28,6 +28,7 @@ import {
   DataTable,
   DateField,
   Drawer,
+  RecordLink,
   StatusBadge,
   UISize,
   UIVariant,
@@ -68,8 +69,9 @@ import {
   PUNCH_STATES,
   punchNote,
 } from "../parts/day-drawer";
+import { useEditableColumns } from "../parts/editable";
 import { Files } from "../parts/files";
-import { LeaveDrawer, leaveLength } from "../parts/leave-drawer";
+import { isHourlyDay, LeaveDrawer, leaveLength } from "../parts/leave-drawer";
 import { MonthCalendar } from "../parts/month-calendar";
 import type { Route, StaffPageTab } from "../routes";
 
@@ -188,6 +190,9 @@ const StaffPage = ({
     close();
     setRound((value) => value + 1);
   };
+  const noticeColumns = useEditableColumns<NoticeRow>("consent.notice", {
+    onChanged: changed,
+  });
   const month = periodOf(todayIso());
   const printQr = {
     label: "QR kartı yazdır",
@@ -375,12 +380,19 @@ const StaffPage = ({
                     {
                       key: "kind",
                       label: "Tür",
+                      readOnly: "final",
                       render: ({ kind }) => (kind === "qr" ? "QR" : "Kart"),
                     },
-                    { key: "code", label: "No", render: ({ code }) => code },
+                    {
+                      key: "code",
+                      label: "No",
+                      readOnly: "final",
+                      render: ({ code }) => code,
+                    },
                     {
                       key: "state",
                       label: "Durum",
+                      readOnly: "computed",
                       render: ({ state }) => (
                         <StatusBadge tone={CARD_TONES[state]}>
                           {labelIn(CREDENTIAL_STATES, state)}
@@ -458,9 +470,9 @@ const StaffPage = ({
                   onRowActivate={(notice) =>
                     setDialog({ kind: "notice-files", notice })
                   }
-                  columns={[
+                  columns={noticeColumns([
                     {
-                      key: "given",
+                      key: "given_on",
                       label: "Verildiği gün",
                       render: (notice) => dayText(notice.given_on),
                     },
@@ -469,7 +481,26 @@ const StaffPage = ({
                       label: "Not",
                       render: ({ note }) => note ?? "–",
                     },
-                  ]}
+                    {
+                      key: "actions",
+                      srLabel: "İşlemler",
+                      align: "end",
+                      isPrintHidden: true,
+                      render: (notice) => (
+                        <Button
+                          type="button"
+                          variant={UIVariant.GHOST}
+                          size={UISize.XSMALL}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setDialog({ kind: "notice-files", notice });
+                          }}
+                        >
+                          Belgeler
+                        </Button>
+                      ),
+                    },
+                  ])}
                 />
               </TableCard>
             ),
@@ -766,29 +797,42 @@ const PunchesTab = ({
         error={load.error}
         emptyMessage="Bu ayın okuması yok."
         columns={[
-          { key: "day", label: "Gün", render: ({ day }) => dayText(day) },
-          { key: "time", label: "Saat", render: ({ time }) => time },
+          {
+            key: "day",
+            label: "Gün",
+            readOnly: "log",
+            render: ({ day }) => dayText(day),
+          },
+          {
+            key: "time",
+            label: "Saat",
+            readOnly: "log",
+            render: ({ time }) => time,
+          },
           {
             key: "way",
             label: "Yön",
+            readOnly: "log",
             render: ({ way }) => (way === "in" ? "Giriş" : "Çıkış"),
           },
           {
             key: "reader",
             label: "Okuyucu",
+            readOnly: "log",
             render: ({ reader, source }) =>
               source === "manual" ? PUNCH_SOURCES.manual : reader,
           },
           {
             key: "state",
             label: "Durum",
+            readOnly: "computed",
             render: ({ state }) => (
               <StatusBadge tone={PUNCH_STATES[state].tone}>
                 {PUNCH_STATES[state].label}
               </StatusBadge>
             ),
           },
-          { key: "note", label: "Neden", render: punchNote },
+          { key: "note", label: "Neden", readOnly: "log", render: punchNote },
         ]}
       />
     </TableCard>
@@ -816,6 +860,20 @@ const LeavesTab = ({
   const rights = useMoreList<EntitlementRow>("leave.entitlement:list", query, [
     round,
   ]);
+  const changed = (): void => {
+    leaves.reload();
+    rights.reload();
+    onChanged();
+  };
+  const leaveColumns = useEditableColumns<LeaveRow>("leave.leave", {
+    onChanged: changed,
+    isClosed: isHourlyDay,
+  });
+  const rightColumns = useEditableColumns<EntitlementRow>("leave.entitlement", {
+    onChanged: changed,
+    // The program writes the legal right; a row by hand corrects it.
+    isClosed: ({ source }) => source === "legal",
+  });
   return (
     <>
       {balance !== null && (
@@ -844,24 +902,33 @@ const LeavesTab = ({
           error={leaves.error}
           emptyMessage="Henüz izin yazılmadı."
           onRowActivate={({ id }) => setOpen(id)}
-          columns={[
+          columns={leaveColumns([
             {
               key: "type",
               label: "İzin türü",
               render: (row) => row.type_name,
             },
             {
-              key: "from",
+              key: "starts_on",
               label: "Başlangıç",
               render: (row) => dayText(row.starts_on),
             },
             {
-              key: "to",
+              key: "ends_on",
               label: "Bitiş",
               render: (row) => dayText(row.ends_on),
             },
-            { key: "length", label: "Süre", render: leaveLength },
-          ]}
+            {
+              key: "length",
+              label: "Süre",
+              readOnly: "computed",
+              render: (row) => (
+                <RecordLink onOpen={() => setOpen(row.id)}>
+                  {leaveLength(row)}
+                </RecordLink>
+              ),
+            },
+          ])}
         />
       </TableCard>
       <TableCard
@@ -889,9 +956,9 @@ const LeavesTab = ({
           rows={rights.data?.rows ?? []}
           getRowKey={({ id }) => id}
           emptyMessage="Henüz izin hakkı yok."
-          columns={[
+          columns={rightColumns([
             {
-              key: "on",
+              key: "accrued_on",
               label: "Hak günü",
               render: (row) => dayText(row.accrued_on),
             },
@@ -907,18 +974,14 @@ const LeavesTab = ({
               render: ({ source }) => labelIn(ENTITLEMENT_SOURCES, source),
             },
             { key: "note", label: "Not", render: ({ note }) => note ?? "–" },
-          ]}
+          ])}
         />
       </TableCard>
       {open !== null && (
         <LeaveDrawer
           id={open}
           onClose={() => setOpen(null)}
-          onChanged={() => {
-            leaves.reload();
-            rights.reload();
-            onChanged();
-          }}
+          onChanged={changed}
         />
       )}
     </>

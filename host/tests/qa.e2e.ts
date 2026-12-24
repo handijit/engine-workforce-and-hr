@@ -10,6 +10,8 @@ import {
   DEFAULT_TERMS,
   defineQa,
   electronHooks,
+  engineOf,
+  keepScreenList,
   runQa,
 } from "@handijitcom/qa";
 import type { QaDefinition, QaPage, TaskSpec } from "@handijitcom/qa";
@@ -27,11 +29,17 @@ import {
   dialog as box,
   field,
   menu,
-  row,
+  openLink,
+  openRow,
   settings,
   tab,
 } from "./drive";
 import { launchHost, launchReadOnlyHost, passFirstStart } from "./launch";
+
+/** The engine's own folder, and the folder of the runs' reports. */
+const ROOT = join(import.meta.dirname, "../..");
+const REPORTS = join(import.meta.dirname, "../qa-report");
+const ENGINE = engineOf(ROOT);
 
 /** qa hands its structural page; the program's page is Playwright's. */
 const asPage = (page: QaPage): Page => page as unknown as Page;
@@ -45,7 +53,7 @@ const dialog = (name: string, press: string | RegExp = name) => ({
 /** A dialog or a drawer a list's row opens. */
 const byRow = (name: string, text: RegExp) => ({
   name,
-  open: (page: QaPage) => row(asPage(page), text).click(),
+  open: (page: QaPage) => openRow(asPage(page), text),
 });
 /** A dialog under the record's "Diğer işlemler". */
 const more = (name: string) => ({
@@ -60,7 +68,7 @@ const opening =
   async (page: QaPage): Promise<void> => {
     await menu(asPage(page), item);
     await tab(asPage(page), listTab);
-    if (text !== undefined) await row(asPage(page), text).click();
+    if (text !== undefined) await openRow(asPage(page), text);
   };
 
 /** Every screen of the engine; the read-only turn opens no dialog, its ways in are greyed. */
@@ -95,7 +103,7 @@ const routes = ({ hasDialogs }: { readonly hasDialogs: boolean }) =>
         ...["Çıkış ekle", "Olduğu gibi kabul et"].map((name) => ({
           name,
           open: async (page: QaPage) => {
-            await row(asPage(page), ONE_READING).click();
+            await openRow(asPage(page), ONE_READING);
             await click(asPage(page), name);
           },
         })),
@@ -281,7 +289,7 @@ const TASKS: readonly TaskSpec[] = [
     run: async (page) => {
       const own = asPage(page);
       await menu(own, "Düzeltmeler");
-      await row(own, ONE_READING).click();
+      await openRow(own, ONE_READING);
       await click(own, "Çıkış ekle");
       await field(box(own), "Saat").fill("17:00");
       await field(box(own), "Neden").fill("Çıkış okutmayı unuttu");
@@ -333,7 +341,7 @@ const TASKS: readonly TaskSpec[] = [
       const waiting = own.getByRole("row", { name: /Tek okuma/ });
       await waiting.first().waitFor();
       for (let left = await waiting.count(); left > 0; left -= 1) {
-        await waiting.first().click();
+        await openLink(waiting.first());
         await click(own, "Olduğu gibi kabul et");
         await field(box(own), "Neden").fill("Çıkış saati bilinmiyor");
         await click(box(own), "Kabul et");
@@ -363,7 +371,7 @@ const TASKS: readonly TaskSpec[] = [
     run: async (page) => {
       const own = asPage(page);
       await menu(own, "Personel");
-      await row(own, /Zehra Bulut/).click();
+      await openRow(own, /Zehra Bulut/);
       await click(own, "QR kartı yazdır");
       await button(box(own), "Kapat").first().click();
       await own.keyboard.press("F9");
@@ -377,7 +385,7 @@ const TASKS: readonly TaskSpec[] = [
     run: async (page) => {
       const own = asPage(page);
       await menu(own, "Personel");
-      await row(own, /Çağla Taş/).click();
+      await openRow(own, /Çağla Taş/);
       await click(own, "Aydınlatma ver");
       await click(box(own), "Yazdır ve kaydet");
       await own.getByText("Aydınlatma kaydı yazıldı.").waitFor();
@@ -447,12 +455,14 @@ const run = async (
     page,
     defineQa({
       app: { name: PROGRAM.name, surface: "desktop", ...electronHooks(app) },
+      // What the read-only program shows is not all a screen has: its report counts for no list.
+      ...(isReadOnly ? {} : { engine: ENGINE }),
       terms: TERMS,
       targets: TARGETS,
       ...definition,
     }),
     {
-      out: join(import.meta.dirname, "../qa-report", name),
+      out: join(REPORTS, name),
       checks: [...checks],
     }
   );
@@ -495,3 +505,13 @@ for (let from = 0; from < ALL.length; from += GROUP) {
       checks: ["buttons"],
     }));
 }
+
+// Last: what passed above, for the programs of this engine to leave out of their own runs.
+test("QA screen list", () => {
+  keepScreenList({
+    reports: REPORTS,
+    engine: ENGINE,
+    program: PROGRAM,
+    file: join(ROOT, "qa-screens.json"),
+  });
+});

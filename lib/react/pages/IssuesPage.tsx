@@ -7,7 +7,7 @@ import {
   useMoreList,
 } from "@handijitcom/app-kit/program-react";
 import { ISSUES } from "@handijitcom/engine-workforce-and-hr";
-import { DataTable, StatusBadge } from "@handijitcom/ui";
+import { DataTable, RecordLink, StatusBadge } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
@@ -123,7 +123,7 @@ const IssuesPage = ({
               }}
             />
           ),
-          hint: "Satıra tıklayıp düzeltin ya da olduğu gibi kabul edin.",
+          hint: "Adına tıklayıp düzeltin ya da olduğu gibi kabul edin.",
         }}
         isLoading={!isRead && days.error === null && unknown.error === null}
         error={days.error ?? unknown.error}
@@ -155,11 +155,17 @@ const IssuesPage = ({
               key: "name",
               label: "Personel ya da kart",
               isAlwaysVisible: true,
-              render: nameOf,
+              readOnly: "page",
+              render: (each) => (
+                <RecordLink onOpen={() => setOpen(each)}>
+                  {nameOf(each)}
+                </RecordLink>
+              ),
             },
             {
               key: "day",
               label: "Gün",
+              readOnly: "log",
               render: (each) =>
                 each.kind === "day"
                   ? dayText(each.row.day)
@@ -168,6 +174,7 @@ const IssuesPage = ({
             {
               key: "where",
               label: "Departman ya da okuyucu",
+              readOnly: "log",
               render: (each) =>
                 each.kind === "day"
                   ? (each.row.department ?? "–")
@@ -176,6 +183,7 @@ const IssuesPage = ({
             {
               key: "punches",
               label: "Okumalar",
+              readOnly: "log",
               render: (each) =>
                 each.kind === "day"
                   ? `${clockText(each.row.firstIn)} / ${clockText(each.row.lastOut)}`
@@ -184,6 +192,7 @@ const IssuesPage = ({
             {
               key: "issue",
               label: "Sorun",
+              readOnly: "computed",
               render: (each) => (
                 <StatusBadge tone="warning">
                   {each.kind === "day"

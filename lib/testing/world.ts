@@ -13,6 +13,8 @@ import type {
 } from "@handijitcom/data/node";
 import { COMPANY_CHANNELS } from "@handijitcom/engine-kit";
 import type { Refusal } from "@handijitcom/engine-kit";
+import { watchTransactions } from "@handijitcom/engine-kit/testing";
+import type { TransactionWatch } from "@handijitcom/engine-kit/testing";
 import { defineWorkforceProgram } from "@handijitcom/engine-workforce-and-hr";
 import { createWorkforceDataHost } from "@handijitcom/engine-workforce-and-hr/sqlite";
 import type { WorkforceDataHostOptions } from "@handijitcom/engine-workforce-and-hr/sqlite";
@@ -21,6 +23,11 @@ import type { WorkforceDataHostOptions } from "@handijitcom/engine-workforce-and
 type TestWorldOptions = Partial<WorkforceDataHostOptions> & {
   /** The company the file is set up as; default "Örnek İşletme". */
   readonly company?: string;
+  /**
+   * Whether a write outside one transaction fails the test; default true. The watch slows a large
+   * file's thousands of writes.
+   */
+  readonly isWatched?: boolean;
 };
 
 /** The program a test runs when it names none: every module of the engine. */
@@ -65,14 +72,46 @@ type TestWorld = {
  */
 const createTestWorld = ({
   company = "Örnek İşletme",
+  isWatched = true,
   program = TEST_PROGRAM,
   stylesheet = "",
+  sector,
   ...options
 }: TestWorldOptions = {}): TestWorld => {
   const directory = mkdtempSync(join(tmpdir(), "engine-workforce-and-hr-"));
   let id = 0;
+  let watch: TransactionWatch | undefined;
+  /** What the watch said of the last operation: thrown here, the host would only answer a fault. */
+  let torn: unknown;
+  const measure = <T>(channel: string, work: () => T): T => {
+    if (watch === undefined) return work();
+    let done: { readonly answer: T } | undefined;
+    try {
+      return watch.measure(channel, () => {
+        done = { answer: work() };
+        return done.answer;
+      });
+    } catch (error) {
+      if (done === undefined) throw error;
+      torn = error;
+      return done.answer;
+    }
+  };
   const open = (): DataHost => {
-    const host = createWorkforceDataHost({ program, stylesheet, ...options });
+    const host = createWorkforceDataHost({
+      program,
+      stylesheet,
+      measure,
+      ...options,
+      sector: {
+        ...sector,
+        operations: (world) => {
+          const operations = sector?.operations?.(world) ?? {};
+          if (isWatched) watch = watchTransactions(world.db.raw);
+          return operations;
+        },
+      },
+    });
     const ready = host.answer(++id, {
       type: "init",
       dataDirectory: join(directory, "data"),
@@ -94,7 +133,12 @@ const createTestWorld = ({
   const answer = <T = Record<string, unknown>>(
     channel: string,
     input?: unknown
-  ): T => ask({ type: "op", channel, input, actorId: null }) as T;
+  ): T => {
+    torn = undefined;
+    const given = ask({ type: "op", channel, input, actorId: null }) as T;
+    if (torn !== undefined) throw torn as Error;
+    return given;
+  };
   const call = <T = Record<string, unknown>>(
     channel: string,
     input?: unknown

@@ -44,18 +44,26 @@ const TakenFiles = (): ReactElement => {
               {
                 key: "file",
                 label: "Dosya",
+                readOnly: "log",
                 isAlwaysVisible: true,
                 render: ({ fileName }) => fileName,
               },
-              { key: "reader", label: "Okuyucu", render: (row) => row.reader },
+              {
+                key: "reader",
+                label: "Okuyucu",
+                readOnly: "log",
+                render: (row) => row.reader,
+              },
               {
                 key: "at",
                 label: "Alındı",
+                readOnly: "log",
                 render: ({ at }) => formatDateTime(at),
               },
               {
                 key: "added",
                 label: "Okuma",
+                readOnly: "log",
                 isNumeric: true,
                 render: ({ added }) => added.toLocaleString("tr-TR"),
               },

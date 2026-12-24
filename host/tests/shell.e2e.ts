@@ -11,6 +11,8 @@ import {
   field,
   menu,
   row,
+  openLink,
+  openRow,
   settings,
   tab,
 } from "./drive";
@@ -70,7 +72,7 @@ test("the lists and the rules are changed on their own pages", async () => {
 
   await test.step("so is a pattern before its page is left", async () => {
     await menu(page, "Çalışma düzeni");
-    await row(page, /Hafta içi sabah/).click();
+    await openRow(page, /Hafta içi sabah/);
     const name = field(page, "Ad");
     await name.fill("Yaz düzeni");
     await menu(page, "Personel");
@@ -174,7 +176,7 @@ test("a person typed or clicked at once is the one picked", async () => {
   await test.step("on an unknown card", async () => {
     await menu(page, "Düzeltmeler");
     await tab(page, "Tanınmayan kart");
-    await row(page, /40777/).click();
+    await openRow(page, /40777/);
     await typed();
   });
   await app.close();
@@ -222,14 +224,14 @@ test("the program is read-only while its license is not valid", async () => {
   };
   await menu(page, "Giriş çıkış");
   await greyed("Okumaları al");
-  await (await cameRow(page)).click();
+  await openLink(await cameRow(page));
   await greyed(/^(Giriş|Çıkış) ekle/);
   await greyed("Günün vardiyasını değiştir");
   await greyed("Geçersiz say");
   await closeDrawer(page);
   await menu(page, "Düzeltmeler");
   await tab(page, "Tanınmayan kart");
-  await row(page, /40777/).click();
+  await openRow(page, /40777/);
   await greyed("Bağla");
   await page.keyboard.press("Escape");
   await menu(page, "Personel");
@@ -237,7 +239,7 @@ test("the program is read-only while its license is not valid", async () => {
   // Ctrl+N opens nothing that could not be saved.
   await page.keyboard.press("ControlOrMeta+n");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await row(page, /Ayşe Demir/).click();
+  await openRow(page, /Ayşe Demir/);
   await greyed("İzin yaz");
   await expect(button(page, "Aylık dökümü yazdır")).toBeEnabled();
   await greyedItems([
@@ -261,7 +263,7 @@ test("the program is read-only while its license is not valid", async () => {
   await menu(page, "İzinler");
   await greyed("İzin yaz");
   await tab(page, "Tümü");
-  await row(page, /Canan Kaya/).click();
+  await openRow(page, /Canan Kaya/);
   await greyed("Değiştir");
   await greyed("Dosya ekle");
   await closeDrawer(page);

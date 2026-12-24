@@ -14,6 +14,7 @@ import {
   menu,
   openPunchFile,
   row,
+  openRow,
   settings,
   tab,
 } from "./drive";
@@ -95,7 +96,7 @@ const KINDS: readonly Kind[] = [
     ],
     open: async (page) => {
       await menu(page, "Personel");
-      await row(page, /Çağla Taş/).click();
+      await openRow(page, /Çağla Taş/);
       await tab(page, "Kart ve QR");
     },
     seen: /55002/,
@@ -120,7 +121,7 @@ const KINDS: readonly Kind[] = [
     ],
     open: async (page) => {
       await menu(page, "Personel");
-      await row(page, /Nalan Kara/).click();
+      await openRow(page, /Nalan Kara/);
       await tab(page, "İzinler");
     },
     seen: /05\.01\.2026.*11/,

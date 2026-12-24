@@ -6,6 +6,7 @@ import {
   Button,
   DataTable,
   DateField,
+  RecordLink,
   Select,
   UISize,
   UIVariant,
@@ -190,7 +191,7 @@ const AttendancePage = ({
         ]}
         footer={{
           count: `${String(rows.length)} personel`,
-          hint: "Satıra tıklayınca o günün okumaları açılır.",
+          hint: "Personelin adına tıklayınca o günün okumaları açılır.",
         }}
         isLoading={load.isLoading && load.data === null}
         error={load.error}
@@ -214,45 +215,55 @@ const AttendancePage = ({
               key: "name",
               label: "Personel",
               isAlwaysVisible: true,
-              render: ({ name }) => name,
+              readOnly: "page",
+              render: (row) => (
+                <RecordLink onOpen={() => setOpen(row)}>{row.name}</RecordLink>
+              ),
             },
             {
               key: "department",
               label: "Departman",
+              readOnly: "page",
               render: ({ department: unit }) => unit ?? "–",
             },
             {
               key: "shift",
               label: "Vardiya",
+              readOnly: "computed",
               render: ({ shift }) => shift ?? "–",
             },
             {
               key: "in",
               label: "Giriş",
+              readOnly: "computed",
               isNumeric: true,
               render: ({ firstIn }) => clockText(firstIn),
             },
             {
               key: "out",
               label: "Çıkış",
+              readOnly: "computed",
               isNumeric: true,
               render: ({ lastOut }) => clockText(lastOut),
             },
             {
               key: "worked",
               label: "Çalıştı",
+              readOnly: "computed",
               isNumeric: true,
               render: ({ workedMin }) => minutesText(workedMin),
             },
             {
               key: "late",
               label: "Geç",
+              readOnly: "computed",
               isNumeric: true,
               render: ({ lateMin }) => minutesText(lateMin),
             },
             {
               key: "state",
               label: "Durum",
+              readOnly: "computed",
               render: ({ state }) => <DayBadge state={state} />,
             },
           ]}

@@ -18,6 +18,7 @@ import {
   DataTable,
   DateField,
   Menu,
+  RecordLink,
   StatusTabs,
   UISize,
   UIVariant,
@@ -77,24 +78,32 @@ const TOTALS: readonly {
   { key: "absent", label: "Gelmedi", text: (each) => days(each.absent) },
 ];
 
-const columnsOf = (sheet: Timesheet): DataTableColumn<Row>[] => [
+const columnsOf = (
+  sheet: Timesheet,
+  onOpen: (row: Row) => void
+): DataTableColumn<Row>[] => [
   {
     key: "name",
     label: "Personel",
     isAlwaysVisible: true,
     isSticky: true,
-    render: ({ name }) => name,
+    readOnly: "page",
+    render: (row) => (
+      <RecordLink onOpen={() => onOpen(row)}>{row.name}</RecordLink>
+    ),
   },
   ...sheet.days.map((day, index): DataTableColumn<Row> => ({
     key: day,
     label: String(Number(day.slice(8))),
     isNumeric: true,
+    readOnly: "computed",
     render: (row) => row.days[index] ?? "",
   })),
   ...TOTALS.map(({ key, label, text }): DataTableColumn<Row> => ({
     key,
     label,
     isNumeric: true,
+    readOnly: "computed",
     render: ({ totals }) => text(totals),
   })),
 ];
@@ -189,6 +198,8 @@ const Sheet = ({
   );
   const show = (next: string): void =>
     navigation.replace({ view: "timesheet", period: next });
+  const openMonth = ({ staff }: Row): void =>
+    navigation.navigate({ view: "staff", id: staff, tab: "calendar" });
   const sheet = load.data;
   const problem = chosen.error ?? load.error;
   return (
@@ -290,14 +301,8 @@ const Sheet = ({
               getRowKey={({ staff }) => staff}
               density="compact"
               isVirtualized
-              onRowActivate={({ staff }) =>
-                navigation.navigate({
-                  view: "staff",
-                  id: staff,
-                  tab: "calendar",
-                })
-              }
-              columns={columnsOf(sheet)}
+              onRowActivate={openMonth}
+              columns={columnsOf(sheet, openMonth)}
             />
           </div>
         )}

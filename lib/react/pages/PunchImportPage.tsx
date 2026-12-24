@@ -318,6 +318,7 @@ const FileStep = ({
           columns={file.headers.map((header, index) => ({
             key: String(index),
             label: header === "" ? `${String(index + 1)}. sütun` : header,
+            readOnly: "log",
             render: (row) => row[index] ?? "",
           }))}
         />
@@ -369,10 +370,16 @@ const PreviewStep = ({
             rows={cards.rows}
             getRowKey={({ code }) => code}
             columns={[
-              { key: "code", label: "Kart no", render: ({ code }) => code },
+              {
+                key: "code",
+                label: "Kart no",
+                readOnly: "log",
+                render: ({ code }) => code,
+              },
               {
                 key: "count",
                 label: "Okuma",
+                readOnly: "log",
                 isNumeric: true,
                 render: (row) => String(row.count),
               },
@@ -402,10 +409,16 @@ const PreviewStep = ({
               {
                 key: "row",
                 label: "Satır",
+                readOnly: "log",
                 isNumeric: true,
                 render: ({ row }) => String(row),
               },
-              { key: "message", label: "Neden", render: (row) => row.message },
+              {
+                key: "message",
+                label: "Neden",
+                readOnly: "log",
+                render: (row) => row.message,
+              },
             ]}
           />
           {errors.rows.length < count.errorCount && (

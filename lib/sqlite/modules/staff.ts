@@ -190,9 +190,13 @@ const employeeRecord = (world: WorkforceWorld): RecordService => {
         if (kept === undefined) terms.insert(row);
         else terms.update(kept.id, kept.version, row);
         const cardCode = values["card_code"] as string | null | undefined;
-        const [held] = activeCards(world, staffId);
-        if (typeof cardCode === "string" && cardCode !== held?.code) {
-          if (held !== undefined)
+        const held = activeCards(world, staffId);
+        // The row shows one of the cards; it comes back unchanged with any other field.
+        if (
+          typeof cardCode === "string" &&
+          held.every(({ code: own }) => own !== cardCode)
+        ) {
+          if (held.length > 0)
             throw workforceError(
               "INVALID",
               "Bu personelin kartı var; yenisini Kart ve QR sekmesinden verin.",
@@ -204,16 +208,24 @@ const employeeRecord = (world: WorkforceWorld): RecordService => {
         if (
           typeof scheduleId === "string" &&
           scheduleId !== currentSchedule(world, staffId, clock.today())?.id
-        )
+        ) {
+          const startsOn =
+            card === null
+              ? world.periods.openFrom(saved.hiredOn as string)
+              : clock.today();
+          // One given earlier the same day was a slip: it is replaced, not in the way.
+          for (const row of assignments.list({
+            where: "staff_id = ? AND starts_on = ? AND ends_on IS NULL",
+            params: [staffId, startsOn],
+          }) as TermsRow[])
+            assignments.remove(row.id, row.version);
           assignSchedule(world, {
             staffId,
             scheduleId,
-            startsOn:
-              card === null
-                ? world.periods.openFrom(saved.hiredOn as string)
-                : clock.today(),
+            startsOn,
             endsOn: null,
           });
+        }
       },
       undoInsert: clearBeside,
     },

@@ -39,6 +39,12 @@ export const tab = (page: Page, name: string): Promise<void> =>
 export const row = (page: Page, text: string | RegExp): Locator =>
   page.getByRole("row", { name: text }).first();
 
+/** Opens the record a row is of: its name is the row's first link, the other cells are edited. */
+export const openLink = (row: Locator): Promise<void> =>
+  row.locator("[data-ui-record-link]").first().click();
+export const openRow = (page: Page, text: string | RegExp): Promise<void> =>
+  openLink(row(page, text));
+
 const escaped = (text: string): string => text.replace(/[()?.]/g, "\\$&");
 
 /** A field by its label, required or not. */

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { answerDialogs, button, menu, row, settings, tab } from "./drive";
+import { answerDialogs, button, menu, openRow, settings, tab } from "./drive";
 import { launchHost, passFirstStart } from "./launch";
 
 const PNG = Buffer.from(
@@ -26,13 +26,13 @@ const backupsIn = (folder: string): string[] =>
 const openLeave = async (page: Page): Promise<void> => {
   await menu(page, "İzinler");
   await tab(page, "Tümü");
-  await row(page, /Canan Kaya/).click();
+  await openRow(page, /Canan Kaya/);
 };
 const openNotice = async (page: Page): Promise<void> => {
   await menu(page, "Personel");
-  await row(page, /Ayşe Demir/).click();
+  await openRow(page, /Ayşe Demir/);
   await tab(page, "KVKK");
-  await page.locator("tbody tr").first().click();
+  await button(page, "Belgeler").first().click();
 };
 /** Each kind of record that keeps papers, with the papers given to it. */
 const KEPT: readonly {

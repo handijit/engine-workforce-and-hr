@@ -237,18 +237,21 @@ const DayDrawer = ({
                 {
                   key: "time",
                   label: "Saat",
+                  readOnly: "log",
                   render: (punch) =>
                     `${punch.time} ${punch.way === "in" ? "Giriş" : "Çıkış"}`,
                 },
                 {
                   key: "reader",
                   label: "Okuyucu",
+                  readOnly: "log",
                   render: ({ reader, source }) =>
                     source === "manual" ? PUNCH_SOURCES.manual : reader,
                 },
                 {
                   key: "state",
                   label: "Durum",
+                  readOnly: "log",
                   render: ({ state }) => (
                     <StatusBadge tone={PUNCH_STATES[state].tone}>
                       {PUNCH_STATES[state].label}

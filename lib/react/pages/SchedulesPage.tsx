@@ -31,8 +31,17 @@ import {
   OverrideDialog,
 } from "../dialogs/schedules";
 import { DepartmentSelect } from "../fields";
-import { dayText, labelIn, useRun, useSettled, useTabPage } from "../kit";
+import {
+  dayText,
+  labelIn,
+  useNamed,
+  useRun,
+  useSettled,
+  useTabPage,
+} from "../kit";
 import type { Named, Page } from "../kit";
+import { useEditableColumns } from "../parts/editable";
+import { useScheduleCell } from "../parts/schedule-cell";
 import type { Route, SchedulesTab } from "../routes";
 import { ShiftTypes } from "./small-lists";
 
@@ -41,6 +50,7 @@ type ScheduleRow = Listed &
   Named & { readonly cycle_days: number; readonly staff_count: number };
 type OverrideRow = Listed & {
   readonly day: string;
+  readonly staff: string;
   readonly staff_name: string;
   readonly shift_type_name: string | null;
   readonly reason: string | null;
@@ -144,6 +154,31 @@ const SchedulesPage = ({
       ),
     []
   );
+  const { reload } = page;
+  const openPattern = ({ id }: ScheduleRow): void =>
+    navigation.navigate({ view: "schedule", id });
+  const patternColumns = useEditableColumns<ScheduleRow>("shifts.schedule", {
+    onChanged: reload,
+    onOpen: openPattern,
+  });
+  const peopleColumns = useEditableColumns<StaffRow>("staff.employee", {
+    onChanged: reload,
+    onOpen: ({ id }) => navigation.navigate({ view: "staff", id }),
+  });
+  const scheduleCell = useScheduleCell(useNamed("shifts.schedule"), reload);
+  const overrideColumns = useEditableColumns<OverrideRow>(
+    "shifts.day-override",
+    {
+      onChanged: reload,
+      onOpen: ({ staff }) => navigation.navigate({ view: "staff", id: staff }),
+    }
+  );
+  const holidayColumns = useEditableColumns<HolidayRow>("shifts.holiday", {
+    onChanged: reload,
+    onOpen: (row) => setDialog({ kind: "holiday", row }),
+    // Only a half day has the hour it begins at.
+    isClosed: ({ kind }, key) => key === "half_from" && kind !== "half_day",
+  });
   const close = (): void => {
     setDialog(null);
     // Coming back to the page later does not open the year again.
@@ -302,10 +337,8 @@ const SchedulesPage = ({
             label="Çalışma düzenleri"
             rows={rowsOf<ScheduleRow>()}
             getRowKey={({ id }) => id}
-            onRowActivate={({ id }) =>
-              navigation.navigate({ view: "schedule", id })
-            }
-            columns={[
+            onRowActivate={openPattern}
+            columns={patternColumns([
               {
                 key: "name",
                 label: "Düzen",
@@ -313,15 +346,17 @@ const SchedulesPage = ({
                 render: ({ name }) => name,
               },
               {
-                key: "cycle",
+                key: "cycle_days",
                 label: "Tekrar",
+                // Another length asks for its days: the pattern's page.
+                readOnly: "page",
                 render: (row) =>
                   row.cycle_days === 7
                     ? "Her hafta"
                     : `${String(row.cycle_days)} günde bir`,
               },
               {
-                key: "staff",
+                key: "staff_count",
                 label: "Personel",
                 isNumeric: true,
                 render: (row) => String(row.staff_count),
@@ -333,7 +368,7 @@ const SchedulesPage = ({
                 isPrintHidden: true,
                 render: (row) => remove(row, `${row.name} silinsin mi?`),
               },
-            ]}
+            ])}
           />
         )}
         {tab === "people" && (
@@ -341,7 +376,7 @@ const SchedulesPage = ({
             label="Kim hangi düzende"
             rows={rowsOf<StaffRow>()}
             getRowKey={({ id }) => id}
-            columns={[
+            columns={peopleColumns([
               {
                 key: "check",
                 title: "Seç",
@@ -394,6 +429,7 @@ const SchedulesPage = ({
                   row.schedule_name ?? (
                     <StatusBadge tone="warning">Düzen yok</StatusBadge>
                   ),
+                edit: scheduleCell,
               },
               {
                 key: "actions",
@@ -413,7 +449,7 @@ const SchedulesPage = ({
                   </WriteButton>
                 ),
               },
-            ]}
+            ])}
           />
         )}
         {tab === "overrides" && (
@@ -421,7 +457,7 @@ const SchedulesPage = ({
             label="Tek gün değişiklikleri"
             rows={rowsOf<OverrideRow>()}
             getRowKey={({ id }) => id}
-            columns={[
+            columns={overrideColumns([
               { key: "day", label: "Gün", render: ({ day }) => dayText(day) },
               {
                 key: "staff",
@@ -430,7 +466,7 @@ const SchedulesPage = ({
                 render: (row) => row.staff_name,
               },
               {
-                key: "shift",
+                key: "shift_type",
                 label: "O günün vardiyası",
                 render: (row) => row.shift_type_name ?? "Tatil",
               },
@@ -450,7 +486,7 @@ const SchedulesPage = ({
                     `${row.staff_name}, ${dayText(row.day)} değişikliği silinsin mi?`
                   ),
               },
-            ]}
+            ])}
           />
         )}
         {tab === "holidays" && (
@@ -459,7 +495,7 @@ const SchedulesPage = ({
             rows={rowsOf<HolidayRow>()}
             getRowKey={({ id }) => id}
             onRowActivate={(row) => setDialog({ kind: "holiday", row })}
-            columns={[
+            columns={holidayColumns([
               { key: "day", label: "Gün", render: ({ day }) => dayText(day) },
               {
                 key: "name",
@@ -470,10 +506,12 @@ const SchedulesPage = ({
               {
                 key: "kind",
                 label: "Tür",
-                render: (row) =>
-                  row.half_from === null
-                    ? labelIn(HOLIDAY_KINDS, row.kind)
-                    : `${labelIn(HOLIDAY_KINDS, row.kind)}, ${row.half_from} sonrası`,
+                render: ({ kind }) => labelIn(HOLIDAY_KINDS, kind),
+              },
+              {
+                key: "half_from",
+                label: "Tatil başlangıcı",
+                render: (row) => row.half_from ?? "–",
               },
               {
                 key: "actions",
@@ -482,7 +520,7 @@ const SchedulesPage = ({
                 isPrintHidden: true,
                 render: (row) => remove(row, `${row.name} silinsin mi?`),
               },
-            ]}
+            ])}
           />
         )}
       </ListPage>

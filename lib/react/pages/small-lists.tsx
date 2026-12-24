@@ -44,12 +44,13 @@ const ShiftTypes = (): ReactElement => (
       nameColumn<ShiftRow>(),
       { key: "code", label: "Kod", render: ({ code }) => code },
       {
-        key: "hours",
-        label: "Saatler",
-        render: (row) => `${row.starts_at}–${row.ends_at}`,
+        key: "starts_at",
+        label: "Başlangıç",
+        render: (row) => row.starts_at,
       },
+      { key: "ends_at", label: "Bitiş", render: (row) => row.ends_at },
       {
-        key: "break",
+        key: "break_min",
         label: "Mola",
         isNumeric: true,
         render: (row) => `${String(row.break_min)} dk`,
@@ -77,7 +78,7 @@ const LeaveTypes = (): ReactElement => (
     columns={[
       nameColumn<LeaveTypeRow>(),
       {
-        key: "letter",
+        key: "day_code",
         label: "Puantaj kodu",
         render: (row) => row.day_code,
       },
@@ -87,7 +88,7 @@ const LeaveTypes = (): ReactElement => (
         render: ({ paid }) => (paid ? "Evet" : "Hayır"),
       },
       {
-        key: "document",
+        key: "needs_document",
         label: "Belge ister",
         render: (row) => (row.needs_document ? "Evet" : "Hayır"),
       },
@@ -118,7 +119,7 @@ const Departments = (): ReactElement => {
         columns={[
           nameColumn<DepartmentRow>(),
           {
-            key: "staff",
+            key: "staff_count",
             label: "Personel",
             isNumeric: true,
             render: (row) => String(row.staff_count),

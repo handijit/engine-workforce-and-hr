@@ -15,6 +15,8 @@ import type { StaffRow } from "../answers";
 import { DepartmentSelect } from "../fields";
 import { dayText, useNamed, useSettled, useTabPage } from "../kit";
 import type { Page } from "../kit";
+import { useEditableColumns } from "../parts/editable";
+import { useScheduleCell } from "../parts/schedule-cell";
 import type { Route, StaffTab } from "../routes";
 import { PrivacyPanel } from "./privacy-panel";
 import { Departments } from "./small-lists";
@@ -92,6 +94,13 @@ const StaffListPage = ({
     "staff.employee:list",
     queryOf(filters)
   );
+  const openPerson = ({ id }: StaffRow): void =>
+    navigation.navigate({ view: "staff", id });
+  const editable = useEditableColumns<StaffRow>("staff.employee", {
+    onChanged: page.reload,
+    onOpen: openPerson,
+  });
+  const scheduleCell = useScheduleCell(schedules, page.reload);
   const add = {
     label: `Yeni ${lower("staff")}`,
     onClick: () => setAdding(true),
@@ -163,8 +172,8 @@ const StaffListPage = ({
           label={term("staff.plural")}
           rows={page.data?.rows ?? []}
           getRowKey={({ id }) => id}
-          onRowActivate={({ id }) => navigation.navigate({ view: "staff", id })}
-          columns={[
+          onRowActivate={openPerson}
+          columns={editable([
             {
               key: "code",
               label: "Sicil no",
@@ -190,15 +199,16 @@ const StaffListPage = ({
               key: "schedule",
               label: "Çalışma düzeni",
               render: (row) => row.schedule_name ?? "Yok",
+              edit: scheduleCell,
             },
             tab === "left"
               ? {
-                  key: "left",
+                  key: "left_on",
                   label: "İşten çıkış",
                   render: (row: StaffRow) => dayText(row.left_on),
                 }
               : {
-                  key: "balance",
+                  key: "leave_balance",
                   label: "Kalan izin (gün)",
                   isNumeric: true,
                   render: (row: StaffRow) =>
@@ -206,7 +216,7 @@ const StaffListPage = ({
                       ? "–"
                       : String(row.leave_balance),
                 },
-          ]}
+          ])}
         />
       </ListPage>
       {isAdding && (

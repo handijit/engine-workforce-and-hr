@@ -13,7 +13,7 @@ const say = (text: string): void => {
 it.runIf(process.env["VOLUME"] === "1")(
   "takes a month's file, works a month out and searches in time",
   () => {
-    const office = createOffice("2026-04-01");
+    const office = createOffice("2026-04-01", { isWatched: false });
     const { data } = office.engine;
     const cards = Array.from(
       { length: PEOPLE },

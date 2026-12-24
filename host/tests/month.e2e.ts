@@ -31,6 +31,7 @@ import {
   menu,
   openPunchFile,
   row,
+  openRow,
   settings,
   tab,
 } from "./drive";
@@ -131,7 +132,7 @@ test("a month from the terminal's file to the destruction of its readings", asyn
   });
 
   await test.step("the unknown card is given to its holder", async () => {
-    await row(page, /777/).click();
+    await openRow(page, /777/);
     const box = dialog(page);
     await box.getByRole("combobox", { name: /Personel/ }).click();
     await page.getByRole("option", { name: /Ceren Ak/ }).click();
@@ -165,7 +166,7 @@ test("a month from the terminal's file to the destruction of its readings", asyn
 
   await test.step("the forgotten exit is written with its reason", async () => {
     await tab(page, "Tek okuma");
-    await row(page, /Berk Kaya/).click();
+    await openRow(page, /Berk Kaya/);
     await button(page, "Çıkış ekle").click();
     const box = dialog(page);
     await field(box, "Saat").fill("17:00");
@@ -204,7 +205,7 @@ test("a month from the terminal's file to the destruction of its readings", asyn
   await test.step("its days do not change until it is opened with a reason", async () => {
     await menu(page, "Giriş çıkış");
     await page.getByLabel("Gün", { exact: true }).fill(WORKDAYS[0] as string);
-    await row(page, /Berk Kaya/).click();
+    await openRow(page, /Berk Kaya/);
     const drawer = page.getByTestId("day-drawer");
     await expect(drawer.getByText(/puantajı onaylı/)).toBeVisible();
     await expect(button(drawer, "Çıkış ekle")).toHaveCount(0);

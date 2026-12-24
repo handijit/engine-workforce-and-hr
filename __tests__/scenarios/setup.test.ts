@@ -92,6 +92,51 @@ describe("the people", () => {
       ["Hep akşam", "2026-04-01", null],
       ["Hafta içi sabah", "2026-01-05", "2026-03-31"],
     ]);
+    // Picked by mistake: another one the same day takes its place.
+    const kept = office.rows("staff.employee")[0] as Row;
+    office.save(
+      "staff.employee",
+      { schedule: office.rows("shifts.schedule", {}, "sabah")[0]?.id },
+      kept
+    );
+    expect(
+      office
+        .rows("shifts.assignment")
+        .map((row) => [row["schedule_name"], row["starts_on"], row["ends_on"]])
+    ).toEqual([
+      ["Hafta içi sabah", "2026-04-01", null],
+      ["Hafta içi sabah", "2026-01-05", "2026-03-31"],
+    ]);
+  });
+
+  it("changes a person who has both a card and a QR code", () => {
+    const office = createOffice("2026-04-01");
+    const person = office.person("Ayşe Kaya");
+    for (const code of [null, "9001"])
+      office.call("staff.credential.issue", {
+        staff: person.id,
+        kind: code === null ? "qr" : "card",
+        code,
+      });
+    // As a form or a cell sends it: every value the row showed, one of them changed.
+    const shown = office.call<Row>("staff.employee:get", person.id);
+    office.save(
+      "staff.employee",
+      { card_code: shown["card_code"], title: "Usta" },
+      shown
+    );
+    for (const { code } of office.rows("staff.credential") as (Row & {
+      code: string;
+    })[]) {
+      const now = office.call<Row>("staff.employee:get", person.id);
+      expect(
+        office.refusal("staff.employee:save", {
+          id: now.id,
+          version: now.version,
+          card_code: code,
+        })
+      ).toBeUndefined();
+    }
   });
 
   it("gives, renews and stops a card", () => {

@@ -56,3 +56,10 @@ afterEach(() => {
   document.documentElement.removeAttribute("data-theme");
   document.documentElement.removeAttribute("data-platform");
 });
+
+// jsdom's window has bytes of its own; the file's side runs on Node's.
+globalThis.Uint8Array = (
+  Object.getPrototypeOf(Buffer.prototype) as {
+    constructor: Uint8ArrayConstructor;
+  }
+).constructor;

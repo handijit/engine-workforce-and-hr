@@ -12,6 +12,7 @@ type Row = Record<string, unknown> & Id & { readonly version: number };
 /** A small office on a clock the test sets: every step as its screen makes it. */
 type Office = TestWorld & {
   readonly engine: WorkforceWorld;
+  readonly now: () => number;
   /** Moves the clock, on the wall of the company. */
   readonly at: (day: string, time?: string) => void;
   readonly save: (channel: string, values: object, row?: Row) => Row;
@@ -104,6 +105,7 @@ const createOffice = (
     get engine() {
       return engine as WorkforceWorld;
     },
+    now: () => now,
     at: (day, time = "09:00") => {
       now = Date.parse(`${day}T${time}:00+03:00`);
     },

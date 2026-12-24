@@ -25,7 +25,7 @@ const TOURS: readonly GuidedTour<Route>[] = [
         target: menu("Giriş çıkış"),
         title: "Giriş çıkış",
         content:
-          "Bir günün giriş ve çıkış saatleri personel personel durur. Satıra tıklayınca o günün okumaları açılır.",
+          "Bir günün giriş ve çıkış saatleri personel personel durur. Personelin adına tıklayınca o günün okumaları açılır.",
         route: { view: "attendance" },
       },
       {
@@ -134,7 +134,7 @@ const TOURS: readonly GuidedTour<Route>[] = [
         target: listRow,
         title: "Günü açın",
         content:
-          "Satıra tıklayın: eksik saati ekleyin ya da günü nedeniyle olduğu gibi kabul edin.",
+          "Adına tıklayın: eksik saati ekleyin ya da günü nedeniyle olduğu gibi kabul edin.",
         route: { view: "issues", tab: "all" },
       },
     ],

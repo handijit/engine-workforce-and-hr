@@ -2,6 +2,7 @@ import { formatDateTime } from "@handijitcom/app-kit";
 import {
   ContentCard,
   RulesPanel,
+  useNavigation,
   WholeNumberInput,
   WriteButton,
 } from "@handijitcom/app-kit/react";
@@ -17,6 +18,7 @@ import {
   Field,
   FormGrid,
   FormGridItem,
+  RecordLink,
   StatusBadge,
   TableCheckbox,
   UISize,
@@ -29,6 +31,7 @@ import { AskFirst } from "../dialogs/action";
 import { NoticeDialog } from "../dialogs/staff";
 import { dayText, monthText, useRun } from "../kit";
 import type { Named } from "../kit";
+import type { Route } from "../routes";
 
 type NoticeRow = Named & {
   readonly code: string;
@@ -149,18 +152,21 @@ const PurgeList = (): ReactElement => {
               {
                 key: "month",
                 label: "Ay",
+                readOnly: "log",
                 isAlwaysVisible: true,
                 render: ({ period }) => monthText(period),
               },
               {
                 key: "passes",
                 label: "Okuma",
+                readOnly: "log",
                 isNumeric: true,
                 render: (row) => row.passes.toLocaleString("tr-TR"),
               },
               {
                 key: "state",
                 label: "Durum",
+                readOnly: "computed",
                 render: ({ canPurge }) =>
                   canPurge ? (
                     "İmha edilebilir"
@@ -195,17 +201,20 @@ const PurgeList = (): ReactElement => {
             {
               key: "at",
               label: "İmha tarihi",
+              readOnly: "final",
               isAlwaysVisible: true,
               render: ({ at }) => formatDateTime(at),
             },
             {
               key: "range",
               label: "Dönem",
+              readOnly: "final",
               render: ({ from, to }) => `${dayText(from)} – ${dayText(to)}`,
             },
             {
               key: "count",
               label: "Okuma",
+              readOnly: "log",
               isNumeric: true,
               render: (row) => row.passes.toLocaleString("tr-TR"),
             },
@@ -254,6 +263,7 @@ const PurgeList = (): ReactElement => {
 /** Aydınlatma kayıtları: those who were not told stand first. */
 const NoticeList = (): ReactElement => {
   const { call } = useEngine();
+  const navigation = useNavigation<Route>();
   const load = useLoad(() => call<readonly NoticeRow[]>("consent.status"), []);
   const [people, setPeople] = useState<readonly Named[] | null>(null);
   const rows = load.data ?? [];
@@ -290,12 +300,25 @@ const NoticeList = (): ReactElement => {
             key: "name",
             label: "Personel",
             isAlwaysVisible: true,
-            render: ({ name }) => name,
+            readOnly: "page",
+            render: ({ id, name }) => (
+              <RecordLink
+                onOpen={() => navigation.navigate({ view: "staff", id })}
+              >
+                {name}
+              </RecordLink>
+            ),
           },
-          { key: "code", label: "Sicil no", render: ({ code }) => code },
+          {
+            key: "code",
+            label: "Sicil no",
+            readOnly: "page",
+            render: ({ code }) => code,
+          },
           {
             key: "state",
             label: "Aydınlatma",
+            readOnly: "page",
             render: ({ givenOn }) =>
               givenOn === null ? (
                 <StatusBadge tone="warning">Verilmedi</StatusBadge>

@@ -8,7 +8,7 @@ type Part<Row> = { readonly rows: readonly Row[]; readonly total: number };
 const DAY = "2026-04-01";
 
 it("reaches the oldest taken file and takes it back", () => {
-  const office = createOffice();
+  const office = createOffice("2026-04-01", { isWatched: false });
   const { call, person, take, terminal } = office;
   const staff = person("Ayşe");
   const reader = terminal();
@@ -45,7 +45,7 @@ it("reaches the oldest taken file and takes it back", () => {
 });
 
 it("counts every card nobody holds", () => {
-  const office = createOffice();
+  const office = createOffice("2026-04-01", { isWatched: false });
   const { call, take, terminal } = office;
   office.at("2026-04-02", "12:00");
   const count = 620;
@@ -89,7 +89,7 @@ it("counts every card nobody holds", () => {
 });
 
 it("searches every day that waits, not the first of them", () => {
-  const office = createOffice();
+  const office = createOffice("2026-04-01", { isWatched: false });
   const { call, person, take, terminal } = office;
   const reader = terminal();
   const people = Array.from({ length: 30 }, (_, index) =>

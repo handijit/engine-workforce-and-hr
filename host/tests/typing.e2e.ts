@@ -10,7 +10,8 @@ import {
   cameRow,
   dialog,
   menu,
-  row,
+  openLink,
+  openRow,
   settings,
   tab,
 } from "./drive";
@@ -60,7 +61,7 @@ const at =
   async (page: Page): Promise<void> => {
     await menu(page, item);
     if (listTab !== undefined) await tab(page, listTab);
-    if (text !== undefined) await row(page, text).click();
+    if (text !== undefined) await openRow(page, text);
     if (own !== undefined) await tab(page, own);
   };
 const person = (own?: string) => at("Personel", "Tümü", /Ayşe Demir/, own);
@@ -102,14 +103,14 @@ const CASES: readonly Case[] = [
     name: "Okumayı geçersiz say",
     go: async (page) => {
       await at("Giriş çıkış", "Tümü")(page);
-      await (await cameRow(page)).click();
+      await openLink(await cameRow(page));
     },
     open: press("Geçersiz say"),
   },
   {
     name: "Kartı personele bağla",
     go: at("Düzeltmeler", "Tümü"),
-    open: (page) => row(page, /40777/).click(),
+    open: (page) => openRow(page, /40777/),
     hasPeople: true,
   },
   {

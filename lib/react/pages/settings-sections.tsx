@@ -18,20 +18,12 @@ import {
   UISize,
   UIVariant,
 } from "@handijitcom/ui";
-import type { DataTableColumn } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
 import type { ReaderStatus } from "../answers";
 import { act, Badge, labelIn, READER_STATES, useDesk, useRun } from "../kit";
-import type { Named } from "../kit";
-
-const nameColumn = <Row extends Named>(): DataTableColumn<Row> => ({
-  key: "name",
-  label: "Ad",
-  isAlwaysVisible: true,
-  render: ({ name }) => name,
-});
+import { useEditableColumns } from "../parts/editable";
 
 /** Okuyucular: the terminals, and their watched folders. */
 const Readers = (): ReactElement => {
@@ -53,6 +45,10 @@ const Readers = (): ReactElement => {
         await call<Readonly<Record<string, unknown>>>("devices.point:get", id)
       )
     );
+  const editable = useEditableColumns<ReaderStatus>("devices.point", {
+    onChanged: reload,
+    onOpen: ({ id }) => void edit(id),
+  });
   const watch = (id: string): Promise<void> =>
     act(async () => {
       if ((await desk.pickFolder(id)) === null) return;
@@ -105,8 +101,13 @@ const Readers = (): ReactElement => {
         emptyMessage="Henüz okuyucu yok."
         getRowKey={({ id }) => id}
         onRowActivate={({ id }) => void edit(id)}
-        columns={[
-          nameColumn<ReaderStatus>(),
+        columns={editable([
+          {
+            key: "name",
+            label: "Ad",
+            isAlwaysVisible: true,
+            render: ({ name }) => name,
+          },
           {
             key: "kind",
             label: "Tür",
@@ -115,17 +116,20 @@ const Readers = (): ReactElement => {
           {
             key: "state",
             label: "Durum",
+            readOnly: "computed",
             render: ({ state }) => <Badge of={READER_STATES} value={state} />,
           },
           {
             key: "last",
             label: "Son okuma",
+            readOnly: "computed",
             render: ({ lastPassAt }) =>
               lastPassAt === null ? "–" : formatDateTime(lastPassAt),
           },
           {
             key: "folder",
             label: "İzlenen klasör",
+            readOnly: "page",
             render: ({ error, folder }) =>
               folder === "" ? (
                 "–"
@@ -157,7 +161,7 @@ const Readers = (): ReactElement => {
                 </WriteButton>
               ),
           },
-        ]}
+        ])}
       />
       {(isAdding || editing !== null) && (
         <ProgramRecordDialog

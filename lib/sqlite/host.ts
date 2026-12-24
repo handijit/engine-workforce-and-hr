@@ -43,6 +43,11 @@ type WorkforceDataHostOptions = {
   };
   /** The clock in milliseconds; default `Date.now()`. */
   readonly now?: () => number;
+  /**
+   * Runs each operation, without the days worked out before and after it: a test's watch. Those are
+   * a write of their own, whose queue stays in the file until they are done.
+   */
+  readonly measure?: <T>(channel: string, work: () => T) => T;
 };
 
 /**
@@ -62,14 +67,15 @@ const upkeep = (world: WorkforceWorld): void => {
 /** The operations, each between two of the engine's upkeeps. */
 const upkept = (
   world: WorkforceWorld,
-  operations: OperationTable
+  operations: OperationTable,
+  measure: NonNullable<WorkforceDataHostOptions["measure"]>
 ): OperationTable =>
   Object.fromEntries(
     Object.entries(operations).map(([channel, run]) => [
       channel,
       (input?: unknown) => {
         upkeep(world);
-        const answer = run(input);
+        const answer = measure(channel, () => run(input));
         upkeep(world);
         return answer;
       },
@@ -82,6 +88,7 @@ const createWorkforceDataHost = ({
   stylesheet,
   sector = {},
   now,
+  measure = (_channel, work) => work(),
 }: WorkforceDataHostOptions): DataHost =>
   createEngineDataHost({
     engine: ENGINE,
@@ -116,7 +123,7 @@ const createWorkforceDataHost = ({
       };
       registerOutputs(world);
       world.outputs.install();
-      return upkept(world, operations);
+      return upkept(world, operations, measure);
     },
   });
 

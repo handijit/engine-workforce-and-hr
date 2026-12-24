@@ -11,7 +11,7 @@ import {
   periodOf,
   shiftDay,
 } from "@handijitcom/engine-workforce-and-hr";
-import { DataTable, Select, StatusBadge } from "@handijitcom/ui";
+import { DataTable, RecordLink, Select, StatusBadge } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
@@ -20,7 +20,8 @@ import { LeaveDialog } from "../dialogs/leave";
 import { DepartmentSelect } from "../fields";
 import { dayText, useNamed, useSettled, useTabPage } from "../kit";
 import type { Named, Page } from "../kit";
-import { LeaveDrawer, leaveLength } from "../parts/leave-drawer";
+import { useEditableColumns } from "../parts/editable";
+import { isHourlyDay, LeaveDrawer, leaveLength } from "../parts/leave-drawer";
 import type { LeavesTab, Route } from "../routes";
 import { LeaveTypes } from "./small-lists";
 
@@ -111,6 +112,11 @@ const LeavesPage = ({
     page.reload();
     counts.reload();
   };
+  const editable = useEditableColumns<LeaveRow>("leave.leave", {
+    onChanged: reload,
+    onOpen: ({ id }) => setShown(id),
+    isClosed: isHourlyDay,
+  });
   const loaded = page.data;
   const write = {
     label: "İzin yaz",
@@ -169,7 +175,7 @@ const LeavesPage = ({
           count: <ListCount list={page} />,
           hint: isBalances
             ? "Satıra tıklayınca o personele izin yazılır."
-            : "Satıra tıklayınca izin açılır.",
+            : "Personelin adına tıklayınca izin açılır.",
         }}
         isLoading={page.isLoading}
         error={page.error}
@@ -198,28 +204,41 @@ const LeavesPage = ({
                 key: "name",
                 label: "Personel",
                 isAlwaysVisible: true,
-                render: ({ name }) => name,
+                readOnly: "page",
+                render: ({ name, staff }) => (
+                  <RecordLink
+                    onOpen={() =>
+                      navigation.navigate({ view: "staff", id: staff })
+                    }
+                  >
+                    {name}
+                  </RecordLink>
+                ),
               },
               {
                 key: "department",
                 label: "Departman",
+                readOnly: "page",
                 render: (row) => row.department ?? "–",
               },
               {
                 key: "right",
                 label: "Hak edilen",
+                readOnly: "computed",
                 isNumeric: true,
                 render: ({ right }) => String(right),
               },
               {
                 key: "used",
                 label: "Kullanılan",
+                readOnly: "computed",
                 isNumeric: true,
                 render: ({ used }) => String(used),
               },
               {
                 key: "left",
                 label: "Kalan",
+                readOnly: "computed",
                 isNumeric: true,
                 render: ({ left }) =>
                   left < 0 ? (
@@ -231,6 +250,7 @@ const LeavesPage = ({
               {
                 key: "next",
                 label: "Sıradaki hak",
+                readOnly: "computed",
                 render: ({ next }) =>
                   `${dayText(next.accruedOn)}: ${String(next.days)} gün`,
               },
@@ -242,7 +262,7 @@ const LeavesPage = ({
             rows={(loaded?.rows ?? []) as readonly LeaveRow[]}
             getRowKey={({ id }) => id}
             onRowActivate={({ id }) => setShown(id)}
-            columns={[
+            columns={editable([
               {
                 key: "staff",
                 label: "Personel",
@@ -255,19 +275,25 @@ const LeavesPage = ({
                 render: (row) => row.type_name,
               },
               {
-                key: "from",
+                key: "starts_on",
                 label: "Başlangıç",
                 render: (row) => dayText(row.starts_on),
               },
               {
-                key: "to",
+                key: "ends_on",
                 label: "Bitiş",
                 render: (row) => dayText(row.ends_on),
               },
-              { key: "length", label: "Süre", render: leaveLength },
+              {
+                key: "length",
+                label: "Süre",
+                readOnly: "computed",
+                render: leaveLength,
+              },
               {
                 key: "document",
                 label: "Belge",
+                readOnly: "page",
                 render: (row) =>
                   row.lacks_document ? (
                     <StatusBadge tone="warning">Belge bekliyor</StatusBadge>
@@ -275,7 +301,7 @@ const LeavesPage = ({
                     "–"
                   ),
               },
-            ]}
+            ])}
           />
         )}
       </ListPage>
