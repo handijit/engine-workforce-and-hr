@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { DOCUMENT_CHOICE_CHANNELS } from "@handijitcom/doc-template/sqlite";
 import { expect, it } from "vitest";
 
 import { createOffice, line } from "../support/office";
@@ -51,6 +52,7 @@ const seen = ({ call, day, rows, staff }: Worked): unknown =>
     holidays: rows("shifts.holiday"),
     notices: call("consent.status"),
     sheet: call("timesheet.read", { period: MONTH }),
+    choices: call(DOCUMENT_CHOICE_CHANNELS.get),
   });
 
 const leave = ({ call, staff }: Worked): unknown =>
@@ -65,6 +67,13 @@ const CASES: Readonly<
     }
   >
 > = {
+  [DOCUMENT_CHOICE_CHANNELS.save]: {
+    run: ({ call }) =>
+      call(DOCUMENT_CHOICE_CHANNELS.save, {
+        phone: false,
+        note: "Teşekkürler",
+      }),
+  },
   "attendance.issues.accept": {
     run: ({ call, day, staff }) =>
       call("attendance.issues.accept", {
@@ -193,6 +202,10 @@ const sourcesIn = (folder: string): readonly string[] =>
 it("is tried above for every operation that can be, and offered for no other", () => {
   const named = sourcesIn("sqlite/modules").flatMap((source) =>
     source
+      .replaceAll(
+        "[DOCUMENT_CHOICE_CHANNELS.save]",
+        `"${DOCUMENT_CHOICE_CHANNELS.save}"`
+      )
       .split(/\n {4,6}(?="[\w.-]+": operation\()/)
       .filter((part) => /\n {6,8}undo: "/.test(part))
       .map((part) => part.slice(1, part.indexOf('"', 1)))
