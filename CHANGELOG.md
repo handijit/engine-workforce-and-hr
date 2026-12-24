@@ -10,6 +10,10 @@ All notable changes to this package are documented here. The format follows
 
 - The general tour also tells İzinler, Raporlar, Ayarlar and Yardım; a test holds its steps to the sidebar.
 
+### Changed
+
+- Requires @handijitcom/app-kit ^8.17.0, @handijitcom/ui ^4.23.0, @handijitcom/electron ^2.7.0, @handijitcom/engine-kit ^2.24.0, @handijitcom/doc-template ^1.7.0, @handijitcom/document-theme ^1.7.2, @handijitcom/domain-party ^1.15.0, @handijitcom/print ^1.4.1.
+
 ## [1.0.5] - 2026-12-23
 
 ### Fixed
