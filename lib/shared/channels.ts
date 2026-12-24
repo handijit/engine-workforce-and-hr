@@ -21,6 +21,7 @@ const WORKFORCE_OPERATIONS: Readonly<Record<string, ChannelAccess>> =
     "core.document.choices": "read",
     "core.document.choices.save": "write",
     "core.undo": "write",
+    "outputs.keep": "write",
     "staff.credential.issue": "write",
     "staff.credential.replace": "write",
     "staff.credential.stop": "write",

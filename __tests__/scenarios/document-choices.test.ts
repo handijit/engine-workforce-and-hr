@@ -94,3 +94,31 @@ it("takes a choice back with Geri al", () => {
     signs: true,
   });
 });
+
+it("keeps a sheet as it is approved, one never kept only when it is handed out", () => {
+  const office = createPapers();
+  const { raw } = office.engine.db;
+  const items = [{ output: "timesheet", record: "2026-03" }];
+  const keptCount = () =>
+    raw.prepare("SELECT count(*) AS n FROM doctemplate_print").get()?.["n"];
+  // An open month is never kept, printed or not.
+  office.call("outputs.keep", { items });
+  office.print("timesheet", "2026-03");
+  expect(keptCount()).toBe(0);
+  office.at("2026-05-02");
+  office.call("timesheet.calculate", { period: "2026-03" });
+  office.call("timesheet.approve", { period: "2026-03" });
+  expect(keptCount()).toBe(1);
+  // As 1.0.5 and before left an approved sheet nobody printed.
+  raw.exec("DELETE FROM doctemplate_print");
+  office.choose({ note: "Birinci not" });
+  expect(office.print("timesheet", "2026-03")).toContain("Birinci not");
+  office.call("outputs.merge", { items });
+  expect(keptCount()).toBe(0);
+  office.choose({ note: "İkinci not" });
+  expect(office.print("timesheet", "2026-03")).toContain("İkinci not");
+  office.call("outputs.keep", { items });
+  office.choose({ note: "Üçüncü not" });
+  expect(office.print("timesheet", "2026-03")).toContain("İkinci not");
+  expect(keptCount()).toBe(1);
+});

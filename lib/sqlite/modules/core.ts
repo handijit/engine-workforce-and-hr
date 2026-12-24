@@ -90,10 +90,21 @@ const coreModule = ({
         return { label: step.label };
       },
     }),
-    "outputs.render": operation({ input: outputItem, run: outputs.render }),
+    // A paper only looked at follows its record; `outputs.keep` keeps the one handed out.
+    "outputs.render": operation({
+      input: outputItem,
+      run: (item) => outputs.render(item, { keep: false }),
+    }),
     "outputs.merge": operation({
       input: z.object({ items: z.array(outputItem).min(1) }),
-      run: ({ items }) => outputs.merge(items),
+      run: ({ items }) => outputs.merge(items, { keep: false }),
+    }),
+    "outputs.keep": operation({
+      input: z.object({ items: z.array(outputItem).min(1) }),
+      write: true,
+      run: ({ items }) => {
+        outputs.merge(items);
+      },
     }),
     "outputs.excel": operation({ input: outputItem, run: outputs.excel }),
   }),

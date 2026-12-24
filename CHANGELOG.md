@@ -13,13 +13,15 @@ All notable changes to this package are documented here. The format follows
 
 ### Fixed
 
+- A document issued before this version is kept when it is printed or saved as a PDF (`outputs.keep`), not when it
+  is only looked at.
 - A timesheet is kept as it was approved and a destruction report as it was written, not as they were first
   printed.
 - The general tour also tells İzinler, Raporlar, Ayarlar and Yardım; a test holds its steps to the sidebar.
 
 ### Changed
 
-- Requires @handijitcom/app-kit ^8.17.0, @handijitcom/ui ^4.23.0, @handijitcom/electron ^2.7.0, @handijitcom/engine-kit ^2.24.0, @handijitcom/doc-template ^1.7.0, @handijitcom/document-theme ^1.7.2, @handijitcom/domain-party ^1.15.0, @handijitcom/print ^1.4.1.
+- Requires @handijitcom/app-kit ^8.18.0, @handijitcom/ui ^4.23.1, @handijitcom/electron ^2.7.0, @handijitcom/engine-kit ^2.24.0, @handijitcom/doc-template ^1.7.0, @handijitcom/document-theme ^1.8.0, @handijitcom/domain-party ^1.15.0, @handijitcom/print ^1.5.0.
 
 ## [1.0.5] - 2026-12-23
 
