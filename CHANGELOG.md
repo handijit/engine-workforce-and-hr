@@ -25,7 +25,8 @@ All notable changes to this package are documented here. The format follows
   removed.
 - Whoever left, and a leave or shift type out of use, are offered in no form and no cell; a record that has one keeps
   its name.
-- Requires @handijitcom/app-kit ^8.21.0, data ^2.19.0, engine-kit ^2.27.0 and ui ^4.25.0.
+- Requires @handijitcom/app-kit ^8.21.0, data ^2.19.0, domain-attachment ^2.0.0 (a document may be
+  written down before its file is there), engine-kit ^2.27.0 and ui ^4.25.0.
 - Vardiya türleri has the first and the last hour in columns of their own, Tatiller the hour a half day begins at.
 - A person's Aydınlatma kayıtları opens its papers from the row's "Belgeler".
 
