@@ -8,7 +8,8 @@ import { brotliCompressSync, gzipSync } from "node:zlib";
 const BUDGETS = {
   "build/index.mjs": 25_000,
   "build/sqlite.mjs": 54_000,
-  "build/react.mjs": 48_000,
+  // 48.5 kB with the cells edited in place and the forms' own locks (2.0.0; 46.5 kB before).
+  "build/react.mjs": 49_500,
   "build/testing.mjs": 3_000,
   "build/main.mjs": 4_000,
   "build/preload.mjs": 1_000,

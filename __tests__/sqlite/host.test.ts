@@ -7,11 +7,15 @@ import {
   defineWorkforceProgram,
 } from "@handijitcom/engine-workforce-and-hr";
 import {
+  createWorkforceDataHost,
   WORKFORCE_MIGRATION_CHAIN,
   WORKFORCE_TABLES,
 } from "@handijitcom/engine-workforce-and-hr/sqlite";
 import { createTestWorld } from "@handijitcom/engine-workforce-and-hr/testing";
 import type { TestWorldOptions } from "@handijitcom/engine-workforce-and-hr/testing";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, onTestFinished } from "vitest";
 
@@ -217,5 +221,60 @@ describe("the data process", () => {
     expect(() =>
       world.call("core.settings.save", { key: "a", value: 1, version: 9 })
     ).toThrow(/core\.settings\.save/);
+  });
+
+  it("answers a program that watches nothing", () => {
+    const directory = mkdtempSync(join(tmpdir(), "workforce-host-"));
+    const host = createWorkforceDataHost({
+      program: defineWorkforceProgram({
+        id: "deneme",
+        name: "Deneme",
+        glyph: "program-frame",
+      }),
+      stylesheet: "",
+    });
+    onTestFinished(() => {
+      host.close();
+      rmSync(directory, { recursive: true, force: true });
+    });
+    host.answer(1, {
+      type: "init",
+      dataDirectory: join(directory, "data"),
+      backupDirectory: join(directory, "backups"),
+    });
+    expect(
+      host.answer(2, {
+        type: "op",
+        channel: "shell.firstRun",
+        input: undefined,
+        actorId: null,
+      })
+    ).toMatchObject({ ok: true, result: { ok: true, value: { due: true } } });
+  });
+
+  it("fails a test whose operation writes outside a transaction, not one that breaks", () => {
+    const world = open({
+      sector: {
+        operations: ({ db }) => ({
+          "sector.torn": () => {
+            db.raw.exec("UPDATE data_company SET name = 'Yarım'");
+            return null;
+          },
+          "sector.broken": () => {
+            throw new TypeError("bozuk");
+          },
+        }),
+      },
+    });
+    expect(() => world.call("sector.torn")).toThrow(
+      "sector.torn writes outside a transaction: data_company"
+    );
+    expect(() => world.call("sector.broken")).toThrow(
+      expect.not.objectContaining({
+        message: expect.stringContaining("transaction") as string,
+      }) as Error
+    );
+    // The next operation is judged by itself.
+    expect(world.call("shell.firstRun")).toMatchObject({ due: true });
   });
 });
