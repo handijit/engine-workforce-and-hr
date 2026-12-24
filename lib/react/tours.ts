@@ -53,12 +53,35 @@ const TOURS: readonly GuidedTour<Route>[] = [
         route: { view: "schedules" },
       },
       {
+        id: "leave",
+        target: menu("İzinler"),
+        title: "İzinler",
+        content:
+          "Yıllık izin, rapor ve öteki izinler burada yazılır. Herkesin kalan yıllık izni Bakiyeler sekmesindedir.",
+        route: { view: "leaves" },
+      },
+      {
         id: "timesheet",
         target: menu("Puantaj"),
         title: "Puantaj",
         content:
           "Ay bitince hesaplayın, onaylayın ve Excel’e aktarın. Onaylı ayın günleri değişmez.",
         route: { view: "timesheet" },
+      },
+      {
+        id: "reports",
+        target: menu("Raporlar"),
+        title: "Raporlar",
+        content: "Raporları istediğiniz tarihlerle görür, yazdırırsınız.",
+        route: { view: "reports" },
+      },
+      {
+        id: "settings",
+        target: menu("Ayarlar"),
+        title: "Ayarlar",
+        content:
+          "Firma bilgileriniz, okuyucular, yedekleme ve Excel’den içe aktarma buradadır.",
+        route: { view: "settings" },
       },
     ],
   },
