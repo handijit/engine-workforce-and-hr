@@ -333,9 +333,11 @@ const Steps = ({
     void excel({ output: "timesheet", record: period });
   const why = !sheet.isOver
     ? "Ay bitmeden puantaj onaylanmaz."
-    : sheet.openIssues > 0
-      ? `${String(sheet.openIssues)} gün düzeltme bekliyor.`
-      : null;
+    : !sheet.hasStaff
+      ? "Bu ay çalışan personel yok."
+      : sheet.openIssues > 0
+        ? `${String(sheet.openIssues)} gün düzeltme bekliyor.`
+        : null;
   return (
     <div className="workforce-line">
       <Menu

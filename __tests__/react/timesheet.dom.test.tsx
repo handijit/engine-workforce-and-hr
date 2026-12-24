@@ -34,3 +34,16 @@ it("approves last month in one step, and opens it again with a reason", async ()
   await screen.findByRole("button", { name: "Onayla" });
   expect(status()).toBe("open");
 });
+
+it("keeps Onayla closed in a month nobody worked in, and says why", async () => {
+  await openProgram("Puantaj", { office: createOffice("2026-04-01") });
+  await screen.findByText("Nisan 2026 için personel yok.");
+  await click("Önceki ay");
+  await screen.findByText("Mart 2026 için personel yok.");
+  const approve = screen.getByRole("button", { name: /^Onayla/ });
+  expect(
+    approve.getAttribute("aria-disabled") ??
+      String(approve.hasAttribute("disabled"))
+  ).toBe("true");
+  expect(document.body.textContent).toContain("Bu ay çalışan personel yok.");
+});

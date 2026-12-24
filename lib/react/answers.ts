@@ -180,6 +180,8 @@ type Timesheet = {
   readonly status: PeriodStatus;
   readonly approvedAt: string | null;
   readonly isOver: boolean;
+  /** Somebody worked here that month, whichever department is shown. */
+  readonly hasStaff: boolean;
   readonly openIssues: number;
   readonly days: readonly string[];
   readonly rows: readonly {

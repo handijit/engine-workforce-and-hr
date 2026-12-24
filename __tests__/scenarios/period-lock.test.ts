@@ -225,3 +225,37 @@ describe("a closed month", () => {
     office.undo();
   });
 });
+
+it("a month nobody worked in is not approved; one approved before is opened again", () => {
+  const office = createOffice("2026-04-02");
+  const period = "2026-02";
+  const approve = (): string | undefined =>
+    office.refusal("timesheet.approve", { period });
+  const read = (department: string | null = null) =>
+    office.call<{ hasStaff: boolean; status: string }>("timesheet.read", {
+      period,
+      department,
+    });
+  expect(approve()).toBe("BLOCKED");
+  expect(read()).toMatchObject({ hasStaff: false, status: "open" });
+
+  store(office, "workforce_period").insert({
+    period,
+    status: "approved",
+    approved_at: "2026-03-01T08:00:00.000Z",
+    approval_no: 1,
+  });
+  expect(read().status).toBe("approved");
+  office.call("timesheet.unlock", { period, reason: REASON });
+  expect(read().status).toBe("open");
+  expect(approve()).toBe("BLOCKED");
+
+  // A department without people says nothing of the month.
+  const empty = office.save("staff.department", { name: "Depo" });
+  const person = office.person("Ayşe Demir");
+  office.take(
+    office.terminal(),
+    line(person["card_code"], "2026-02-03", "08:00", "17:00")
+  );
+  expect(read(empty.id)).toMatchObject({ hasStaff: true, rows: [] });
+});

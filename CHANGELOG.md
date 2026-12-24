@@ -25,6 +25,7 @@ All notable changes to this package are documented here. The format follows
   closes the month, so "Kilitle" is gone too; "Kilidi aç" opens it again with a reason. A month an older file locked
   is read as approved, one only worked out as open. The operations `timesheet.calculate` and `timesheet.lock` are
   removed.
+- A month nobody worked in is not approved, and "Onayla" says why; one approved before is still opened with "Kilidi aç".
 - Whoever left, and a leave or shift type out of use, are offered in no form and no cell; a record that has one keeps
   its name.
 - Requires @handijitcom/app-kit ^8.21.0, data ^2.19.0, domain-attachment ^2.0.0 (Belgeler takes

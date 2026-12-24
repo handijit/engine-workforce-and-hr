@@ -45,6 +45,8 @@ type Timesheet = {
   readonly approvedAt: string | null;
   /** The month's last day is past: until then it is not approved. */
   readonly isOver: boolean;
+  /** Somebody worked here that month, whichever department is asked for. */
+  readonly hasStaff: boolean;
   readonly openIssues: number;
   readonly days: readonly string[];
   readonly rows: readonly TimesheetRow[];
@@ -157,6 +159,7 @@ const readTimesheet = (
     approvalNo: row?.approval_no ?? 0,
     approvedAt: isClosed(row) ? row.approved_at : null,
     isOver: clock.today() > to,
+    hasStaff: rows.length > 0,
     openIssues: isClosed(row) ? 0 : waitingDays(world, from, to).length,
     days: daysIn(from, to),
     rows:
@@ -216,6 +219,12 @@ const timesheetModule = (world: WorkforceWorld): OperationTable => {
           throw workforceError(
             "BLOCKED",
             "Ay bitmeden puantaj onaylanmaz.",
+            "period"
+          );
+        if (!sheet.hasStaff)
+          throw workforceError(
+            "BLOCKED",
+            "Bu ay çalışan personel yok.",
             "period"
           );
         if (sheet.openIssues > 0)
