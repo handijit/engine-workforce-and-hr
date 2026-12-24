@@ -12,7 +12,7 @@ export { MESSAGE_TEXTS, SETTING_DEFAULTS } from "./shared/messages";
 export type { SettingKey } from "./shared/messages";
 export { MODULE_LIST, MODULE_NEEDS } from "./shared/modules";
 export type { WorkforceModule } from "./shared/modules";
-export { OUTPUT_NAMES } from "./shared/outputs";
+export { DOCUMENT_RULES, OUTPUT_NAMES } from "./shared/outputs";
 export type { OutputCode } from "./shared/outputs";
 export * from "./shared/print/notice";
 export * from "./shared/print/templates";

@@ -18,6 +18,8 @@ const WORKFORCE_OUTPUT_CHANNELS = Object.freeze([
 const WORKFORCE_OPERATIONS: Readonly<Record<string, ChannelAccess>> =
   Object.freeze({
     "core.undo.peek": "read",
+    "core.document.choices": "read",
+    "core.document.choices.save": "write",
     "core.undo": "write",
     "staff.credential.issue": "write",
     "staff.credential.replace": "write",

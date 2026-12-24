@@ -1,4 +1,8 @@
 import {
+  DOCUMENT_CHOICE_CHANNELS,
+  documentChoiceOps,
+} from "@handijitcom/doc-template/sqlite";
+import {
   operation,
   operationTable,
   settingsOps,
@@ -53,6 +57,16 @@ const coreModule = ({
     terms: program.terms,
   }),
   ...operationTable(operations, "core", {
+    // Ayarlar's document choices (app-kit's section), over every document of the program.
+    [DOCUMENT_CHOICE_CHANNELS.get]: operation({
+      input: nothing,
+      run: documentChoiceOps(outputs).get,
+    }),
+    [DOCUMENT_CHOICE_CHANNELS.save]: operation({
+      input: z.unknown(),
+      undo: "Belge seçenekleri değişti",
+      run: documentChoiceOps(outputs).save,
+    }),
     /** The step Geri al would take back now, by its number; null when there is none. */
     "core.undo.peek": operation({
       input: nothing,

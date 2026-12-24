@@ -239,6 +239,9 @@ const consentModule = (world: WorkforceWorld): OperationTable => {
               passes: count,
             };
           });
+          // Kept as it is written: what the company changes later never reaches it.
+          for (const { id: report } of reports)
+            world.outputs.render({ output: "purge-report", record: report });
           undo.clear();
           return { reports };
         },

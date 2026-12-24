@@ -276,6 +276,8 @@ const timesheetModule = (world: WorkforceWorld): OperationTable => {
           approved_at: clock.now(),
           approval_no: approvalNo,
         });
+        // Kept as it is approved: what the company changes later never reaches it.
+        world.outputs.render({ output: "timesheet", record: month });
         // A step from before the approval must not change a day of the month behind its back.
         undo.clear();
         return { approvalNo, staff: sheet.rows.length };

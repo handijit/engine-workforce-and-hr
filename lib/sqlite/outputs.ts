@@ -4,6 +4,7 @@ import {
   DAY_STATES,
   dayOf,
   dayText,
+  DOCUMENT_RULES,
   durationText,
   ISSUES,
   LEAVE,
@@ -107,6 +108,7 @@ const registerOutputs = (world: WorkforceWorld): void => {
   outputs.register({
     code: "timesheet",
     layouts: { "A4-landscape": TIMESHEET },
+    choices: DOCUMENT_RULES.timesheet,
     title: (month) =>
       `${OUTPUT_NAMES["timesheet"] as string} · ${periodText(month)}`,
     data: (month, company) => {
@@ -343,6 +345,7 @@ const registerOutputs = (world: WorkforceWorld): void => {
   outputs.register({
     code: "privacy-notice",
     layouts: { A4: PRIVACY_NOTICE },
+    choices: DOCUMENT_RULES["privacy-notice"],
     title: (staffId) =>
       `${OUTPUT_NAMES["privacy-notice"] as string} · ${needStaff(world, staffId).name}`,
     data: (staffId, company) => ({

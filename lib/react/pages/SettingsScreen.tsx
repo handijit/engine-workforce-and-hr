@@ -7,6 +7,7 @@ import {
   LicenseSettingsSection,
   SampleSettings,
   useCompanySettings,
+  useDocumentChoiceSettings,
 } from "@handijitcom/app-kit/program-react";
 import { SettingsPage, useNavigation } from "@handijitcom/app-kit/react";
 import type { SettingsSectionId } from "@handijitcom/app-kit/react";
@@ -35,11 +36,13 @@ const SettingsScreen: FC<SettingsScreenProps> = ({
 }) => {
   const navigation = useNavigation<Route>();
   const company = useCompanySettings();
+  const documents = useDocumentChoiceSettings();
   const devices = useDeviceSettings();
   return (
     <SettingsPage
       sections={[
         { id: "company", ...company },
+        { id: "documents", ...documents },
         {
           id: "devices",
           description:

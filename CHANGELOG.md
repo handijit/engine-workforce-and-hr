@@ -6,8 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Ayarlar › Belge seçenekleri: the logo, the phone, the timesheet's signature
+  boxes and a note. What is printed to be signed keeps its boxes, and an approved sheet never changes.
+
 ### Fixed
 
+- A timesheet is kept as it was approved and a destruction report as it was written, not as they were first
+  printed.
 - The general tour also tells İzinler, Raporlar, Ayarlar and Yardım; a test holds its steps to the sidebar.
 
 ### Changed
