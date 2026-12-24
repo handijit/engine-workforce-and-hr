@@ -18,7 +18,7 @@ import { useState } from "react";
 import type { BalanceRow, LeaveRow } from "../answers";
 import { LeaveDialog } from "../dialogs/leave";
 import { DepartmentSelect } from "../fields";
-import { dayText, useNamed, useNew, useSettled, useTabPage } from "../kit";
+import { dayText, useNamed, useSettled, useTabPage } from "../kit";
 import type { Named, Page } from "../kit";
 import { LeaveDrawer, leaveLength } from "../parts/leave-drawer";
 import type { LeavesTab, Route } from "../routes";
@@ -112,8 +112,11 @@ const LeavesPage = ({
     counts.reload();
   };
   const loaded = page.data;
-  const write = { label: "İzin yaz", onClick: () => setWriting("anybody") };
-  useNew(open === "types" ? null : write.onClick);
+  const write = {
+    label: "İzin yaz",
+    isNew: true,
+    onClick: () => setWriting("anybody"),
+  };
   const tabs = [
     ...TABS.map(({ id, label }) => ({
       id,

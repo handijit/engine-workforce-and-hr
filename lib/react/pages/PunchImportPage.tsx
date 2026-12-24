@@ -4,6 +4,7 @@ import {
   MoreRows,
   useNavigation,
   Wizard,
+  WriteButton,
 } from "@handijitcom/app-kit/react";
 import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
 import {
@@ -155,8 +156,10 @@ const PunchImportWizard = ({
                 tone="info"
                 title="Dosya veren okuyucu yok."
                 action={
-                  <Button
+                  <WriteButton
                     type="button"
+                    isNew
+                    isWrite={false}
                     variant={UIVariant.SECONDARY}
                     onClick={() =>
                       navigation.navigate({
@@ -166,7 +169,7 @@ const PunchImportWizard = ({
                     }
                   >
                     Yeni okuyucu
-                  </Button>
+                  </WriteButton>
                 }
               >
                 Kart ya da QR terminalinizi Ayarlar › Cihazlar&apos;dan ekleyin.

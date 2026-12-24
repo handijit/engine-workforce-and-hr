@@ -9,7 +9,7 @@ import {
   useTakenBack,
 } from "@handijitcom/app-kit/program-react";
 import type { MoreList } from "@handijitcom/app-kit/program-react";
-import { useOnScreen, useReadOnly } from "@handijitcom/app-kit/react";
+import { useOnScreen } from "@handijitcom/app-kit/react";
 import type { AttachmentApi } from "@handijitcom/domain-attachment";
 import {
   DAY_STATES,
@@ -50,21 +50,6 @@ type OpenedFile = {
   readonly isTaken: boolean;
 };
 
-/** Ctrl+N: the open screen says what it makes new, null when it makes nothing. */
-type NewKey = {
-  readonly set: (run: (() => void) | null) => void;
-  readonly press: () => void;
-};
-const createNewKey = (): NewKey => {
-  let run: (() => void) | null = null;
-  return {
-    set: (next) => {
-      run = next;
-    },
-    press: () => run?.(),
-  };
-};
-
 /** What the screens reach beside the engine's operations: main's own channels, the entry screen. */
 type Desk = {
   /** The files kept beside a record; null in a program without them. */
@@ -75,7 +60,6 @@ type Desk = {
   /** Looks at the watched folders now; answers how many files were taken. */
   readonly checkFolders: () => Promise<number>;
   readonly openEntryScreen: () => void;
-  readonly newKey: NewKey;
 };
 
 /** A refusal main answered with, thrown so that it is said like the engine's own. */
@@ -84,8 +68,7 @@ class DeskError extends Error {}
 const createDesk = (
   bridge: ProgramBridge,
   files: AttachmentApi | null,
-  openEntryScreen: () => void,
-  newKey: NewKey
+  openEntryScreen: () => void
 ): Desk => {
   const ask = async <Answer extends { readonly error: string | null }>(
     channel: string,
@@ -101,7 +84,6 @@ const createDesk = (
   return {
     files,
     openEntryScreen,
-    newKey,
     pickFile: async (reader) =>
       (
         await ask<{ error: string | null; file: OpenedFile | null }>(
@@ -130,16 +112,6 @@ const useDesk = (): Desk => {
   const desk = useContext(DeskContext);
   if (desk === null) throw new Error("The screen stands outside the program.");
   return desk;
-};
-
-/** Ctrl+N of a list: its own "Yeni …", while the program can write. */
-const useNew = (run: (() => void) | null): void => {
-  const { newKey } = useDesk();
-  const isReadOnly = useReadOnly();
-  useEffect(() => {
-    newKey.set(isReadOnly ? null : run);
-    return () => newKey.set(null);
-  }, [isReadOnly, newKey, run]);
 };
 
 /** What a failure says to the user: main's sentence as it is, the engine's through app-kit. */
@@ -377,7 +349,6 @@ export {
   Badge,
   clockText,
   createDesk,
-  createNewKey,
   DayBadge,
   dayText,
   DeskContext,
@@ -390,7 +361,6 @@ export {
   sayFailure,
   useDesk,
   useNamed,
-  useNew,
   useRun,
   useSettled,
   useTabPage,

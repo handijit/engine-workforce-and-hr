@@ -13,7 +13,7 @@ import { useState } from "react";
 
 import type { StaffRow } from "../answers";
 import { DepartmentSelect } from "../fields";
-import { dayText, useNamed, useNew, useSettled, useTabPage } from "../kit";
+import { dayText, useNamed, useSettled, useTabPage } from "../kit";
 import type { Page } from "../kit";
 import type { Route, StaffTab } from "../routes";
 import { PrivacyPanel } from "./privacy-panel";
@@ -96,7 +96,6 @@ const StaffListPage = ({
     label: `Yeni ${lower("staff")}`,
     onClick: () => setAdding(true),
   };
-  useNew(isPanel ? null : add.onClick);
   const tabs = [
     ...TABS.map(({ id, label }) => ({
       id,

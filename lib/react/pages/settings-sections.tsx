@@ -92,6 +92,7 @@ const Readers = (): ReactElement => {
         <WriteButton
           type="button"
           variant={UIVariant.SECONDARY}
+          isNew
           onClick={() => setAdding(true)}
         >
           Yeni okuyucu

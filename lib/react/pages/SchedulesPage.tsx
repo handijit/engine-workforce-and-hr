@@ -31,14 +31,7 @@ import {
   OverrideDialog,
 } from "../dialogs/schedules";
 import { DepartmentSelect } from "../fields";
-import {
-  dayText,
-  labelIn,
-  useNew,
-  useRun,
-  useSettled,
-  useTabPage,
-} from "../kit";
+import { dayText, labelIn, useRun, useSettled, useTabPage } from "../kit";
 import type { Named, Page } from "../kit";
 import type { Route, SchedulesTab } from "../routes";
 import { ShiftTypes } from "./small-lists";
@@ -177,6 +170,7 @@ const SchedulesPage = ({
     },
     overrides: {
       label: "Değişiklik yaz",
+      isNew: true,
       onClick: () => setDialog({ kind: "override" }),
     },
     holidays: {
@@ -184,11 +178,6 @@ const SchedulesPage = ({
       onClick: () => setDialog({ kind: "suggest" }),
     },
   } as const;
-  useNew(
-    open === "shifts" || (tab === "people" && chosen.size === 0)
-      ? null
-      : actions[tab].onClick
-  );
   const empty = {
     patterns: {
       title: "Henüz çalışma düzeni yok.",
@@ -272,6 +261,7 @@ const SchedulesPage = ({
             <WriteButton
               type="button"
               variant={UIVariant.SECONDARY}
+              isNew
               onClick={() => setDialog({ kind: "holiday", row: null })}
             >
               Yeni tatil

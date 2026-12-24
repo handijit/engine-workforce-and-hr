@@ -20,7 +20,7 @@ import type { FC, ReactNode } from "react";
 
 import { EntryScreen } from "./entry-screen";
 import { HELP } from "./help";
-import { createDesk, createNewKey, DeskContext } from "./kit";
+import { createDesk, DeskContext } from "./kit";
 import { MENU, SETTINGS_ITEM } from "./menu";
 import { AttendancePage } from "./pages/AttendancePage";
 import { IssuesPage } from "./pages/IssuesPage";
@@ -74,7 +74,6 @@ const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
   const [isEntering, setEntering] = useState(false);
   const enter = useCallback(() => setEntering(true), []);
   const leave = useCallback(() => setEntering(false), []);
-  const [newKey] = useState(createNewKey);
   const desk = useMemo(
     () =>
       createDesk(
@@ -85,20 +84,12 @@ const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
                 bridge.invoke(ATTACHMENTS_CHANNEL, { method, args }) as never
             )
           : null,
-        enter,
-        newKey
+        enter
       ),
-    [bridge, enter, newKey, program]
+    [bridge, enter, program]
   );
   const shortcuts = useMemo(
     (): readonly ProgramShortcut[] => [
-      {
-        id: "workforce.new",
-        shortcut: "Mod+N",
-        label: "Açık listenin yenisi",
-        group: "Program",
-        run: newKey.press,
-      },
       {
         id: "workforce.entry",
         shortcut: "F9",
@@ -107,7 +98,7 @@ const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
         run: enter,
       },
     ],
-    [enter, newKey]
+    [enter]
   );
   const screenOf = (route: Route): ReactNode => {
     switch (route.view) {
@@ -171,6 +162,7 @@ const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
       help={HELP}
       tours={TOURS}
       shortcuts={shortcuts}
+      newRecordKey
       helpScreenOf={helpScreenOf}
       firstRun={(done) => (
         <FirstStart
