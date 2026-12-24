@@ -4,7 +4,16 @@
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
-import { button, cameRow, dialog, menu, row, settings, tab } from "./drive";
+import {
+  ONE_READING,
+  button,
+  cameRow,
+  dialog,
+  menu,
+  row,
+  settings,
+  tab,
+} from "./drive";
 import { launchHost, passFirstStart } from "./launch";
 
 type Computer = {
@@ -59,7 +68,7 @@ const more = (name: string) => async (page: Page) => {
   await press("Diğer işlemler")(page);
   await page.getByRole("menuitem", { name, exact: true }).click();
 };
-const oneReading = at("Düzeltmeler", "Tümü", /Yasin Güneş/);
+const oneReading = at("Düzeltmeler", "Tümü", ONE_READING);
 
 const CASES: readonly Case[] = [
   { name: "Yeni personel", go: at("Personel"), open: press("Yeni personel") },

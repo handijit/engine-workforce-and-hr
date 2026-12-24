@@ -19,6 +19,7 @@ import type { Locator, Page } from "@playwright/test";
 import { shiftDay } from "../../lib/shared/rules/clock";
 import { PROGRAM } from "../program";
 import {
+  ONE_READING,
   answerDialogs,
   button,
   choose,
@@ -89,12 +90,12 @@ const routes = ({ hasDialogs }: { readonly hasDialogs: boolean }) =>
       open: opening("Düzeltmeler", "Tümü"),
       tabs: ["Tek okuma", "Vardiya dışı", "Tanınmayan kart", "Tümü"],
       dialogs: [
-        byRow("Düzeltilecek gün", /Yasin Güneş/),
+        byRow("Düzeltilecek gün", ONE_READING),
         byRow("Kartı personele bağla", /40777/),
         ...["Çıkış ekle", "Olduğu gibi kabul et"].map((name) => ({
           name,
           open: async (page: QaPage) => {
-            await row(asPage(page), /Yasin Güneş/).click();
+            await row(asPage(page), ONE_READING).click();
             await click(asPage(page), name);
           },
         })),
@@ -278,7 +279,7 @@ const TASKS: readonly TaskSpec[] = [
     run: async (page) => {
       const own = asPage(page);
       await menu(own, "Düzeltmeler");
-      await row(own, /Yasin Güneş/).click();
+      await row(own, ONE_READING).click();
       await click(own, "Çıkış ekle");
       await field(box(own), "Saat").fill("17:00");
       await field(box(own), "Neden").fill("Çıkış okutmayı unuttu");

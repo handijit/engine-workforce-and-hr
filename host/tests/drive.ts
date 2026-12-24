@@ -94,3 +94,6 @@ export const cameRow = async (page: Page): Promise<Locator> => {
   }
   return came;
 };
+
+/** A day of Düzeltmeler with a reading missing: whose it is changes with the day the sample is loaded. */
+export const ONE_READING = /Tek okuma/;
