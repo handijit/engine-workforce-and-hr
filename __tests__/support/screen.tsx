@@ -38,6 +38,8 @@ const UPDATE = {
   checkedAt: null,
   isInstallPending: false,
 };
+/** The same license, its last day over: the program is read-only. */
+const EXPIRED = { ...LICENSE, status: "expired" };
 /** What the window's own channels answer. */
 const WINDOW: Readonly<Record<string, unknown>> = {
   "license:get-state": LICENSE,
@@ -65,11 +67,14 @@ const openProgram = async (
     office = createOffice(),
     sheet = [],
     printer = () => ({ printed: true, error: null }),
+    isReadOnly = false,
   }: {
     readonly office?: Office;
     readonly sheet?: readonly (readonly string[])[];
     /** What the system's print dialog answers. */
     readonly printer?: () => { printed: boolean; error: string | null };
+    /** The license is over: the records are only read. */
+    readonly isReadOnly?: boolean;
   } = {}
 ): Promise<Office> => {
   // The page's day is the file's: the computer's own would be another from the next midnight on.
@@ -124,7 +129,12 @@ const openProgram = async (
   Object.assign(window, {
     desktop: {
       invoke: channels(
-        (channel) => () => Promise.resolve(WINDOW[channel] ?? null)
+        (channel) => () =>
+          Promise.resolve(
+            isReadOnly && channel === "license:get-state"
+              ? EXPIRED
+              : (WINDOW[channel] ?? null)
+          )
       ),
       on: channels(() => () => () => undefined),
     },

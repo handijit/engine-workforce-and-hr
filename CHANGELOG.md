@@ -35,6 +35,8 @@ All notable changes to this package are documented here. The format follows
 
 ### Fixed
 
+- A read-only program opened "Okumaları al" from the help's "Bu ekrana git", a form nothing could be saved from. That
+  form, "Excel'den al" and a new working pattern are opened by no way now, and why is said.
 - Somebody who works on into a half holiday (the eve of a feast, 28 October) has the shift type's break deducted
   instead of the half day's 15 minutes: 09:00-18:00 with a break of 60 minutes is 8:00 worked and 4:15 overtime, not
   8:45 and 5:00. Leaving when the holiday starts is worked out as before. The open months of a file

@@ -58,6 +58,12 @@ type WorkforceProgramProps = {
 const routeOf = ({ id, kind }: SearchHit): Route | null =>
   kind === "employee" ? { view: "staff", id: String(id) } : null;
 
+/** The screens that are a form from the start: none opens while the program is read-only. */
+const isWriteRoute = (route: Route): boolean =>
+  route.view === "punch-import" ||
+  route.view === "import" ||
+  (route.view === "schedule" && route.id === null);
+
 /** A whole program on the engine: app-kit's frame with the program's menu and screens. */
 const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
   const glyph = program.glyph as ProgramFrameProps<Route>["glyph"];
@@ -174,6 +180,7 @@ const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
       tours={TOURS}
       shortcuts={shortcuts}
       newRecordKey
+      isWriteRoute={isWriteRoute}
       helpScreenOf={helpScreenOf}
       firstRun={(done) => (
         <FirstStart
