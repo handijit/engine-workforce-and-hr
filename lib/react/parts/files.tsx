@@ -36,6 +36,7 @@ const Files = ({
       title="Belgeler"
       today={todayIso()}
       hasOpenButton
+      canAddWithoutFile={false}
       {...(onCount === undefined
         ? {}
         : { onChange: (documents) => onCount(documents.length) })}

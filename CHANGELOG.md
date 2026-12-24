@@ -6,6 +6,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-24
+
 ### Added
 
 - Values entered by hand are edited in their cells in every list and on a person's tabs, checked and written as the
@@ -19,14 +21,14 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
-- **Puantaj has one step, "Onayla".** The days are worked out by themselves, so "Hesapla" is gone, and an approval
+- **Breaking:** **Puantaj has one step, "Onayla".** The days are worked out by themselves, so "Hesapla" is gone, and an approval
   closes the month, so "Kilitle" is gone too; "Kilidi aç" opens it again with a reason. A month an older file locked
   is read as approved, one only worked out as open. The operations `timesheet.calculate` and `timesheet.lock` are
   removed.
 - Whoever left, and a leave or shift type out of use, are offered in no form and no cell; a record that has one keeps
   its name.
-- Requires @handijitcom/app-kit ^8.21.0, data ^2.19.0, domain-attachment ^2.0.0 (a document may be
-  written down before its file is there), engine-kit ^2.27.0 and ui ^4.25.0.
+- Requires @handijitcom/app-kit ^8.21.0, data ^2.19.0, domain-attachment ^2.0.0 (Belgeler takes
+  files alone; a leave whose type asks for a document lacks it until its file is there), engine-kit ^2.27.0 and ui ^4.25.0.
 - Vardiya türleri has the first and the last hour in columns of their own, Tatiller the hour a half day begins at.
 - A person's Aydınlatma kayıtları opens its papers from the row's "Belgeler".
 

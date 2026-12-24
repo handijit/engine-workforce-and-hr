@@ -309,7 +309,7 @@ const Sheet = ({
 const sheetHint = ({ approvedAt }: Timesheet): string =>
   approvedAt === null
     ? "Günler okumalardan kendiliğinden hesaplanır; ay bitince onaylayın."
-    : formatDateTime(approvedAt);
+    : `Onaylandı: ${formatDateTime(approvedAt)}`;
 
 /** Onayla → Excel'e aktar: the month's next step is the page's main button. */
 const Steps = ({

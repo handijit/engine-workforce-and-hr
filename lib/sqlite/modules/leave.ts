@@ -160,7 +160,7 @@ const leaveRecord = (world: WorkforceWorld): RecordService =>
       t.minutes AS minutes, NULLIF(t.note, '') AS note,
       y.needs_document = 1 AND NOT EXISTS (SELECT 1 FROM attachment_document d
         WHERE d.entity_type = '${LEAVE_ENTITY}' AND d.entity_id = t.id
-          AND d.deleted_at IS NULL) AS lacks_document`,
+          AND d.file_name <> '' AND d.deleted_at IS NULL) AS lacks_document`,
     booleans: ["lacks_document"],
     search: "(s.search || ' ' || workforce_fold(y.name))",
     name: "s.name_sort, t.starts_on",

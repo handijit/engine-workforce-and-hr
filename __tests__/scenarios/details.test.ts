@@ -1,6 +1,7 @@
 // The edges of the operations: what a form lets through, what a filter leaves out, what is not there.
 import { writeXlsx } from "@handijitcom/data/sheet";
 import {
+  LEAVE_ENTITY,
   MODULE_LIST,
   defineWorkforceProgram,
 } from "@handijitcom/engine-workforce-and-hr";
@@ -520,4 +521,45 @@ describe("a program without attachments", () => {
     });
     expect(() => office.call("attachment-records", {})).toThrow();
   });
+});
+
+it("a leave whose type asks for a document lacks it until its file is there", () => {
+  const office = createOffice("2026-04-01");
+  const type = office.rows("leave.type").find((row) => row["needs_document"]);
+  const leave = office.save("leave.leave", {
+    staff: office.person("Ayşe Demir").id,
+    type: type?.id,
+    starts_on: "2026-04-06",
+    ends_on: "2026-04-06",
+    unit: "day",
+  });
+  const lacks = (): unknown =>
+    office.rows("leave.leave").find(({ id }) => id === leave.id)?.[
+      "lacks_document"
+    ];
+  const { attachments } = office.engine.services;
+  expect(lacks()).toBe(true);
+  const paper = attachments.createDocument({
+    entity: { type: LEAVE_ENTITY, id: leave.id },
+    title: "Rapor",
+  });
+  expect(lacks()).toBe(true);
+  const hash = "a".repeat(64);
+  attachments.putFile({
+    hash,
+    storedName: `${hash}.pdf`,
+    size: 1,
+    mime: "application/pdf",
+    extension: "pdf",
+    kind: "pdf",
+    width: null,
+    height: null,
+    thumbnail: null,
+  });
+  attachments.addVersion({
+    documentId: paper.id,
+    version: paper.version,
+    file: { hash, fileName: "rapor.pdf" },
+  });
+  expect(lacks()).toBe(false);
 });
