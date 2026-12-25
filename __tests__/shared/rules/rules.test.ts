@@ -175,6 +175,7 @@ describe("a period", () => {
     const day = (values: Partial<PeriodDay>): PeriodDay => ({
       day: "2026-03-02",
       status: "present",
+      state: "present",
       dayCode: "X",
       workedMin: 480,
       lateMin: 6,
@@ -200,7 +201,8 @@ describe("a period", () => {
           dayCode: "G",
           issues: ["holiday_work"],
         }),
-        day({ ...quiet, status: "absent", dayCode: "D" }),
+        day({ ...quiet, status: "absent", state: "absent", dayCode: "D" }),
+        day({ ...quiet, status: "absent", state: "expected", dayCode: "" }),
         day({ ...quiet, status: "leave", dayCode: "Y" }),
         day({ ...quiet, status: "leave", dayCode: "Y" }),
         day({ ...quiet, status: "not_employed", dayCode: "" }),

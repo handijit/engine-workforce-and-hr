@@ -1,6 +1,7 @@
 import {
   COUNTED_OVERTIME,
   dayState,
+  isAwaited,
   isDayOver,
   minuteOf,
   openIssues,
@@ -105,6 +106,8 @@ const readDays = (
     };
     return {
       ...row,
+      // A day still ahead has no letter and misses nothing.
+      ...(isAwaited(facts, now) ? { dayCode: "", missingMin: 0 } : {}),
       issues: facts.issues,
       accepted: facts.accepted,
       state: dayState(facts, now),

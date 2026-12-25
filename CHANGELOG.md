@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-25
+
+### Fixed
+
+- A day whose shift has not begun is nobody's absence yet, in every place alike: the timesheet and its files, a
+  person's month and its paper, "Devamsızlık" and "Günlük giriş çıkış" say what Bugün and the calendar say
+  ("Bekleniyor"). Such a day has no letter and no missing time. One rule decides, `isAwaited`; the reports ask it as
+  `workforce_awaited`.
+
 ## [2.0.0] - 2026-12-25
 
 ### Added

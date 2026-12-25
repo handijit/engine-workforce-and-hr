@@ -1,5 +1,6 @@
 import { shiftDay } from "./clock";
 import type { DayStatus, IssueCode } from "./day";
+import type { DayState } from "./state";
 
 /**
  * What a file keeps of a month. The program writes `open` and `approved` alone; `calculated` and
@@ -17,6 +18,8 @@ const periodStatus = (kept: (typeof PERIOD_STATUSES)[number]): PeriodStatus =>
 type PeriodDay = {
   readonly day: string;
   readonly status: DayStatus;
+  /** What the day is at the moment of the count: one still ahead is no absence. */
+  readonly state: DayState;
   readonly dayCode: string;
   readonly workedMin: number;
   readonly lateMin: number;
@@ -86,7 +89,7 @@ const periodTotals = (days: readonly PeriodDay[]): PeriodTotals => {
     if (day.dayCode === "H") totals.weeklyOff += 1;
     else if (day.dayCode === "G") totals.holidays += 1;
     else if (cameIn) totals.workedDays += 1;
-    else if (day.status === "absent") totals.absent += 1;
+    else if (day.state === "absent") totals.absent += 1;
     else if (day.status === "leave")
       leaves[day.dayCode] = (leaves[day.dayCode] ?? 0) + 1;
   }

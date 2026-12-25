@@ -81,9 +81,11 @@ const BY_DEPARTMENT = {
   columns: ["department"],
 };
 
-const STATUS = `CASE d.status WHEN 'present' THEN 'Geldi' WHEN 'incomplete' THEN 'Tek okuma'
+/** A day still ahead, by the rule the screens say it with (`isAwaited`). */
+const AWAITED = "workforce_awaited(d.status, d.planned_start)";
+const STATUS = `CASE WHEN ${AWAITED} THEN 'Bekleniyor' ELSE CASE d.status WHEN 'present' THEN 'Geldi' WHEN 'incomplete' THEN 'Tek okuma'
   WHEN 'absent' THEN 'Gelmedi' WHEN 'leave' THEN 'İzinli' WHEN 'holiday' THEN 'Tatil'
-  WHEN 'weekly_off' THEN 'Hafta tatili' ELSE 'Çalışma düzeni yok' END`;
+  WHEN 'weekly_off' THEN 'Hafta tatili' ELSE 'Çalışma düzeni yok' END END`;
 
 /** The engine's reports (Raporlar): the screen, printout and Excel of each come from it. */
 const REPORTS: readonly ReportDefinition[] = Object.freeze([
@@ -144,7 +146,7 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
     description: "İzinsiz ve okumasız geçen çalışma günleri.",
     keywords: "gelmedi devamsız yok",
     source: `SELECT d.staff_id || d.day AS id, d.day AS day, ${WHO}, 1 AS days
-      FROM workforce_day d ${STAFF} WHERE d.status = 'absent'`,
+      FROM workforce_day d ${STAFF} WHERE d.status = 'absent' AND NOT ${AWAITED}`,
     rowKey: "id",
     columns: [DAY, NAME, DEPARTMENT, sum("days", "Gün sayısı")],
     filters: [RANGE, SEARCH],

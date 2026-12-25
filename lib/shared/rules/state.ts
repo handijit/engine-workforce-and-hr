@@ -68,14 +68,21 @@ const openIssues = ({
   );
 
 /**
- * What to say of a day at a moment: nobody is absent before their shift starts, and nobody left
- * early while they are still inside.
+ * Whether a day without readings is still ahead at a moment: its shift has not begun, so it is
+ * nobody's absence yet. The one rule of the screens, the totals, the papers and the reports
+ * (`workforce_awaited`).
  */
+const isAwaited = (
+  { plannedStart, status }: Pick<StateFacts, "plannedStart" | "status">,
+  now: number
+): boolean =>
+  status === "absent" && plannedStart !== null && now < plannedStart;
+
+/** What to say of a day at a moment: nobody left early while they are still inside. */
 const dayState = (facts: StateFacts, now: number): DayState => {
-  const { earlyMin, isInside, lateMin, plannedStart, status } = facts;
+  const { earlyMin, isInside, lateMin, status } = facts;
   const isOver = isDayOver(facts, now);
-  if (status === "absent")
-    return plannedStart !== null && now < plannedStart ? "expected" : "absent";
+  if (isAwaited(facts, now)) return "expected";
   if (status === "incomplete") {
     if (openIssues(facts).length === 0) return "accepted";
     return isInside && !isOver ? "inside" : "incomplete";
@@ -88,4 +95,4 @@ const dayState = (facts: StateFacts, now: number): DayState => {
 };
 
 export type { DayState, StateFacts };
-export { DAY_STATES, dayState, isDayOver, ISSUES, openIssues };
+export { DAY_STATES, dayState, isAwaited, isDayOver, ISSUES, openIssues };

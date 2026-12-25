@@ -12,10 +12,12 @@ import type {
   RecordService,
 } from "@handijitcom/engine-kit";
 import type {
+  DayStatus,
   SettingKey,
   WorkforceProgramDefinition,
 } from "@handijitcom/engine-workforce-and-hr";
 import {
+  isAwaited,
   minuteOf,
   nextRight,
   SETTING_DEFAULTS,
@@ -127,13 +129,26 @@ const createWorld = (
     "workforce_next_right",
     (from) => nextRight(String(from), null, clock.today()).accruedOn
   );
+  const minuteNow = (): number => minuteOf(clock.now());
+  engine.db.raw.function("workforce_awaited", (status, plannedStart) =>
+    isAwaited(
+      {
+        status: status as DayStatus,
+        plannedStart:
+          plannedStart === null ? null : minuteOf(String(plannedStart)),
+      },
+      minuteNow()
+    )
+      ? 1
+      : 0
+  );
   return {
     ...engine,
     program,
     data,
     operations,
     clock,
-    minuteNow: () => minuteOf(clock.now()),
+    minuteNow,
     settings,
     setting,
     forgetSettings: () => {
