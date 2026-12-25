@@ -157,7 +157,7 @@ test("a month from the terminal's file to the destruction of its readings", asyn
     await menu(page, "Puantaj");
     await page.getByLabel("Ay", { exact: true }).fill(PERIOD);
     await expect(
-      page.getByText(/1 gün düzeltme bekliyor/).first()
+      page.getByText("Açık sorun var: 1 gün düzeltme bekliyor.")
     ).toBeVisible();
     await expect(button(page, /Onayla$/)).toBeDisabled();
     await button(page, "Düzeltmelere git").click();

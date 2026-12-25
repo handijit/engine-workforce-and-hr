@@ -68,5 +68,7 @@ export const passFirstStart = async (
   await page.getByRole("button", { name: /Bitir|Başla/ }).click();
   // The general tour is offered once.
   await page.getByRole("button", { name: "Sonra", exact: true }).click();
+  // The answer is in the file before the offer closes: a page read anew any sooner offers it again.
+  await page.locator("dialog[open]").waitFor({ state: "detached" });
   await page.getByRole("heading", { name: "Bugün" }).first().waitFor();
 };

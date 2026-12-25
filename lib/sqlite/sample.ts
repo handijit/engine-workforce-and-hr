@@ -46,7 +46,7 @@ const PEOPLE: Readonly<Record<string, readonly Person[]>> = {
   ],
   Ofis: [
     ["Umut Erdoğan", "Muhasebe", 8, "fixed"],
-    ["Vildan Aksoy", "İnsan kaynakları", 7, "fixed"],
+    ["Vildan Aksoy", "Özlük işleri", 7, "fixed"],
     ["Yasin Güneş", "Satın alma", 3, "fixed"],
     ["Zehra Bulut", "Satış", 2, "fixed", true],
     ["Çağla Taş", "Satış", 4, "fixed", true],
