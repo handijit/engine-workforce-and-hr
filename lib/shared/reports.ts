@@ -6,6 +6,7 @@ import type {
 } from "@handijitcom/report";
 
 import { BALANCE_COLUMNS } from "./balance";
+import { COUNTED_OVERTIME } from "./overtime";
 
 /** Raporlar's headings: the modules that have reports, in order. */
 const REPORT_GROUPS: readonly ReportGroup[] = Object.freeze([
@@ -19,10 +20,6 @@ const STAFF = `JOIN employee_staff s ON s.id = d.staff_id AND s.deleted_at IS NU
   LEFT JOIN employee_department u ON u.id = s.department_id`;
 const WHO = `s.name AS name, s.name_sort AS name_sort, s.code AS code, s.search AS search,
   coalesce(u.name, '–') AS department, coalesce(u.name_sort, '') AS department_sort`;
-/** The overtime that counts: the approved minutes when the business approves it. */
-const OVERTIME = `coalesce(a.overtime_approved_min, CASE WHEN coalesce((SELECT value_json
-  FROM workforce_setting WHERE key = 'attendance.overtimeNeedsApproval' AND deleted_at IS NULL),
-  'false') = 'true' THEN 0 ELSE d.overtime_min END)`;
 const APPROVAL = `LEFT JOIN workforce_day_approval a ON a.staff_id = d.staff_id
   AND a.day = d.day AND a.deleted_at IS NULL`;
 /** A moment's clock on the company's time. */
@@ -164,11 +161,11 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
     source: `SELECT d.staff_id || substr(d.day, 1, 4) AS id, substr(d.day, 1, 4) AS year,
         max(s.name) AS name, max(s.name_sort) AS name_sort, max(s.search) AS search,
         max(coalesce(u.name, '–')) AS department, max(coalesce(u.name_sort, '')) AS department_sort,
-        sum(${OVERTIME}) / 60 AS hours, max(0, 270 - sum(${OVERTIME}) / 60) AS remaining,
-        CASE WHEN sum(${OVERTIME}) >= 16200 THEN 'Sınır aşıldı'
-          WHEN sum(${OVERTIME}) >= 12960 THEN 'Sınıra yaklaştı' ELSE '' END AS warning
+        sum(${COUNTED_OVERTIME}) / 60 AS hours, max(0, 270 - sum(${COUNTED_OVERTIME}) / 60) AS remaining,
+        CASE WHEN sum(${COUNTED_OVERTIME}) >= 16200 THEN 'Sınır aşıldı'
+          WHEN sum(${COUNTED_OVERTIME}) >= 12960 THEN 'Sınıra yaklaştı' ELSE '' END AS warning
       FROM workforce_day d ${STAFF} ${APPROVAL}
-      GROUP BY d.staff_id, substr(d.day, 1, 4) HAVING sum(${OVERTIME}) > 0`,
+      GROUP BY d.staff_id, substr(d.day, 1, 4) HAVING sum(${COUNTED_OVERTIME}) > 0`,
     rowKey: "id",
     columns: [
       { key: "year", label: "Yıl", kind: "code", sort: true },

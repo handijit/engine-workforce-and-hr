@@ -1,4 +1,5 @@
 import {
+  COUNTED_OVERTIME,
   dayState,
   isDayOver,
   minuteOf,
@@ -45,10 +46,7 @@ type DayView = {
   readonly note: string;
 };
 
-type Raw = Omit<
-  DayView,
-  "accepted" | "countedOvertimeMin" | "issues" | "open" | "state"
-> & {
+type Raw = Omit<DayView, "accepted" | "issues" | "open" | "state"> & {
   readonly issues: string;
   readonly accepted: string | null;
   readonly isInside: number;
@@ -72,27 +70,23 @@ const SELECT = `SELECT d.staff_id AS staff, s.name, s.code, u.name AS department
     v.name AS shift, d.planned_start AS plannedStart, d.planned_end AS plannedEnd,
     d.first_in AS firstIn, d.last_out AS lastOut, d.worked_min AS workedMin,
     d.late_min AS lateMin, d.early_min AS earlyMin, d.missing_min AS missingMin,
-    d.overtime_min AS overtimeMin, a.overtime_approved_min AS approvedMin,
+    d.overtime_min AS overtimeMin, ${COUNTED_OVERTIME} AS countedOvertimeMin,
+    a.overtime_approved_min AS approvedMin,
     d.night_min AS nightMin, d.status, d.day_code AS dayCode, d.issues_json AS issues,
     a.accepted_issues_json AS accepted, coalesce(a.note, '') AS note, ${INSIDE} AS isInside
   FROM ${DAY_FROM}`;
-
-/** The overtime that counts, as SQL over a day (`d`) and its approval (`a`). */
-const countedOvertime = (needsApproval: boolean): string =>
-  `coalesce(a.overtime_approved_min, ${needsApproval ? "0" : "d.overtime_min"})`;
 
 const minute = (instant: string | null): number | null =>
   instant === null ? null : minuteOf(instant);
 
 /** The worked out days a condition over `d` and `s` picks, each said as it stands now. */
 const readDays = (
-  { data, minuteNow, setting }: WorkforceWorld,
+  { data, minuteNow }: WorkforceWorld,
   where: string,
   params: readonly (string | number | null)[],
   orderBy = "s.name_sort, s.id, d.day"
 ): readonly DayView[] => {
   const now = minuteNow();
-  const needsApproval = setting<boolean>("attendance.overtimeNeedsApproval");
   return (
     data.db
       .prepare(`${SELECT} WHERE ${where} ORDER BY ${orderBy}`)
@@ -113,8 +107,6 @@ const readDays = (
       ...row,
       issues: facts.issues,
       accepted: facts.accepted,
-      countedOvertimeMin:
-        row.approvedMin ?? (needsApproval ? 0 : row.overtimeMin),
       state: dayState(facts, now),
       open: isDayOver(facts, now) ? openIssues(facts) : [],
     };
@@ -137,4 +129,4 @@ const waitingDays = (
   ).filter(({ open }) => open.length > 0);
 
 export type { DayView };
-export { countedOvertime, DAY_FROM, readDays, waitingDays };
+export { DAY_FROM, readDays, waitingDays };

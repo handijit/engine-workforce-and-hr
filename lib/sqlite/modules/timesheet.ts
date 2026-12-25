@@ -175,7 +175,7 @@ const readTimesheet = (
 
 /** `timesheet`: a month approved, opened again and given away as a file. */
 const timesheetModule = (world: WorkforceWorld): OperationTable => {
-  const { clock, data, hooks, operations, undo } = world;
+  const { clock, data, hooks, operations, setting, undo } = world;
   const lines = createStore(data, WORKFORCE_TABLE.period_line);
 
   hooks.todayItems.push((today) => {
@@ -252,6 +252,7 @@ const timesheetModule = (world: WorkforceWorld): OperationTable => {
           status: "approved",
           approved_at: clock.now(),
           approval_no: approvalNo,
+          overtime_by_approval: setting("attendance.overtimeNeedsApproval"),
         });
         // Kept as it is approved: what the company changes later never reaches it.
         world.outputs.render({ output: "timesheet", record: month });

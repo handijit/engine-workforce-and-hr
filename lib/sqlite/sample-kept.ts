@@ -78,6 +78,7 @@ const BELONGINGS: readonly (readonly [
   link: string,
 ])[] = [
   ["workforce_staff_terms", "employee_staff", "staff_id"],
+  ["workforce_past_employment", "employee_staff", "staff_id"],
   ["workforce_schedule_assignment", "employee_staff", "staff_id"],
   ["workforce_leave_entitlement", "employee_staff", "staff_id"],
   ["workforce_period_line", "employee_staff", "staff_id"],

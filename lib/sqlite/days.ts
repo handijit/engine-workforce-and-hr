@@ -21,6 +21,8 @@ import type {
   SettingKey,
 } from "@handijitcom/engine-workforce-and-hr";
 
+import { createEmployments, worksOn } from "./employment";
+import type { Employment } from "./employment";
 import type { Periods } from "./periods";
 import { readPlans } from "./planner";
 import type { Plans } from "./planner";
@@ -74,8 +76,6 @@ const openParts = ({ from, to }: Range, closed: readonly string[]): Range[] => {
 
 type StaffRow = {
   id: string;
-  hired_on: string | null;
-  left_on: string | null;
   night_consent: number | null;
 };
 type LeaveRow = {
@@ -140,8 +140,9 @@ const createDays = (
   const punchesOf = createPunchReader(data, () =>
     setting("punches.dedupMinutes")
   );
+  const employments = createEmployments(db);
   const everybody = db.prepare(
-    `SELECT s.id, s.hired_on, s.left_on, t.night_consent
+    `SELECT s.id, t.night_consent
       FROM employee_staff s
       LEFT JOIN workforce_staff_terms t ON t.staff_id = s.id AND t.deleted_at IS NULL
       WHERE s.deleted_at IS NULL`
@@ -217,7 +218,17 @@ const createDays = (
   const work = (
     person: StaffRow,
     { from, to }: Range,
-    { at, first, plans }: { plans: Plans; first: string; at: string }
+    {
+      at,
+      first,
+      plans,
+      stays,
+    }: {
+      plans: Plans;
+      first: string;
+      at: string;
+      stays: readonly Employment[];
+    }
   ): number => {
     const { planOf } = plans.of(person.id);
     // A reading of the day before or after may belong to a day of the range.
@@ -234,9 +245,7 @@ const createDays = (
     for (const day of days) {
       const result = calculateDay({
         day,
-        isEmployed:
-          day >= (person.hired_on as string) &&
-          (person.left_on === null || day <= person.left_on),
+        isEmployed: worksOn(stays, day),
         plan: planOf(day),
         holiday: plans.holidayOf(day),
         leaves: away
@@ -309,23 +318,27 @@ const createDays = (
     let days = 0;
     for (const id of ids) {
       const person = people.get(id);
+      const stays = employments.of(id);
       const ranges = joined([...everyone, ...(asked.get(id) ?? [])]);
       for (const range of ranges)
         for (const part of openParts(range, closed)) {
           clear.run(id, part.from, part.to);
-          if (person === undefined || person.hired_on === null) continue;
-          const last =
-            person.left_on === null
-              ? today
-              : periodDays(periodOf(person.left_on)).to;
+          const [earliest] = stays;
+          if (person === undefined || earliest === undefined) continue;
+          const last = stays
+            .map((stay) =>
+              stay.to === null ? today : periodDays(periodOf(stay.to)).to
+            )
+            .sort()
+            .at(-1) as string;
           const from = [
             part.from,
             `${periodOf(first)}-01`,
-            `${periodOf(person.hired_on)}-01`,
+            `${periodOf(earliest.from)}-01`,
           ].sort()[2] as string;
           const to = [part.to, today, last].sort()[0] as string;
           if (from <= to)
-            days += work(person, { from, to }, { plans, first, at });
+            days += work(person, { from, to }, { plans, first, at, stays });
         }
     }
     return { days };

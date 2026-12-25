@@ -32,6 +32,7 @@ import {
 } from "@handijitcom/engine-workforce-and-hr";
 import { z } from "zod";
 
+import { createEmployments } from "../employment";
 import { day, id, nothing, range, reason, time } from "../input";
 import { manualPoint } from "../manual-point";
 import { periodText } from "../periods";
@@ -554,10 +555,7 @@ const punchesModule = (world: WorkforceWorld): OperationTable => {
       write: true,
       run: ({ day: on, reason: why, staff, time: clockTime, way }) => {
         const person = needStaff(world, staff);
-        if (
-          on < (person.hiredOn as string) ||
-          (person.leftOn !== null && on > person.leftOn)
-        )
+        if (!createEmployments(world.data.db).isOn(person.id, on))
           throw workforceError(
             "INVALID",
             "Personel o gün burada çalışmıyordu.",

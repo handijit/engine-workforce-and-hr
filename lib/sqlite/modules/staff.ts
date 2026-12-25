@@ -364,7 +364,7 @@ const stopLeavers = ({
 
 /** `staff`: the people, their departments, and the cards and QR codes they are read by. */
 const staffModule = (world: WorkforceWorld): OperationTable => {
-  const { bridge, clock, operations, periods, services } = world;
+  const { bridge, clock, data, operations, periods, services } = world;
   const { employee, entry } = services;
   const needCard = (cardId: string) => {
     const card = entry.credentials.get(cardId as CredentialId);
@@ -458,6 +458,12 @@ const staffModule = (world: WorkforceWorld): OperationTable => {
               "WRONG_STATUS",
               "Bu personel zaten çalışıyor."
             );
+          // The days worked before the way back stay worked.
+          createStore(data, WORKFORCE_TABLE.past_employment).insert({
+            staff_id: card.id,
+            hired_on: card.hiredOn,
+            left_on: card.leftOn,
+          });
           employee.staff.save({
             id: card.id,
             version: card.version,

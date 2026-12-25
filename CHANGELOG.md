@@ -43,6 +43,13 @@ All notable changes to this package are documented here. The format follows
   are worked out again when it is opened; an approved month stays as it was approved until it is opened.
 - A working pattern picked by mistake can be changed again the same day; it was refused as another pattern's day.
 - A person with both a card and a QR code, or with two cards, is saved whichever of them the row shows.
+- Somebody who left and came back lost the days they had worked in a month not approved yet: the day view, the
+  timesheet and the reports took them for days before they were hired. An earlier employment is kept now
+  (`workforce_past_employment`), a late file's readings of those days are still theirs, and the days between the two
+  are not worked.
+- Turning on "Fazla çalışma ancak ben onaylayınca sayılsın" took the overtime of the months approved before off the yearly overtime
+  report, the 270-hour warning and the day view, while their timesheets kept it. An approved month keeps the rule it
+  was approved by (`workforce_period.overtime_by_approval`).
 
 ## [1.0.7] - 2026-12-24
 

@@ -14,7 +14,12 @@ import type {
 import { PRINT_MODULE } from "@handijitcom/print/sqlite";
 import { REPORT_MODULE } from "@handijitcom/report/sqlite";
 
-import { ENGINE, WORKFORCE_SCHEMA_V1_SQL, WORKFORCE_TABLES } from "./schema";
+import {
+  ENGINE,
+  WORKFORCE_PAST_SQL,
+  WORKFORCE_SCHEMA_V1_SQL,
+  WORKFORCE_TABLES,
+} from "./schema";
 
 /** The packages' tables, in the engine document's order (section 3.3). */
 const PACKAGE_MODULES: readonly EngineModuleSpec[] = [
@@ -40,6 +45,7 @@ const WORKFORCE_MODULE: EngineModule = defineEngineModule({
     // A half holiday's work had too short a break: the open months' are worked out again.
     `INSERT OR IGNORE INTO workforce_day_queue (staff_id, from_day, to_day)
       SELECT '', day, day FROM workforce_holiday WHERE kind = 'half_day' AND deleted_at IS NULL`,
+    WORKFORCE_PAST_SQL,
   ],
 });
 

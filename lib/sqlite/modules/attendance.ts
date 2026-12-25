@@ -7,6 +7,7 @@ import {
 } from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import {
+  COUNTED_OVERTIME,
   dayStart,
   instantOf,
   ISSUE_CODES,
@@ -26,7 +27,7 @@ import type {
 } from "@handijitcom/engine-workforce-and-hr";
 import { z } from "zod";
 
-import { countedOvertime, DAY_FROM, readDays, waitingDays } from "../day-view";
+import { DAY_FROM, readDays, waitingDays } from "../day-view";
 import type { DayView } from "../day-view";
 import { day, id, period, range, reason } from "../input";
 import { readPlans } from "../planner";
@@ -64,7 +65,7 @@ const countViews = (rows: readonly DayView[]): Readonly<Record<View, number>> =>
 
 /** The limits people passed, or are near, in the month and the weeks around a day. */
 const limitsOf = (
-  { data, setting }: WorkforceWorld,
+  { data }: WorkforceWorld,
   on: string,
   staffId: string | null
 ): readonly (LimitWarning & {
@@ -77,7 +78,7 @@ const limitsOf = (
   const people = data.db
     .prepare(
       `SELECT d.staff_id AS staff, s.name, coalesce(t.night_consent, 0) AS consent,
-          sum(${countedOvertime(setting("attendance.overtimeNeedsApproval"))}) AS overtime
+          sum(${COUNTED_OVERTIME}) AS overtime
         FROM ${DAY_FROM}
         LEFT JOIN workforce_staff_terms t ON t.staff_id = s.id AND t.deleted_at IS NULL
         WHERE d.day BETWEEN ? AND ? AND (? IS NULL OR d.staff_id = ?)

@@ -16,6 +16,7 @@ import type {
 import { minuteOf, dayOf } from "@handijitcom/engine-workforce-and-hr";
 
 import { createCardMove, moveReferences, referencesTo } from "./merge";
+import { createEmployments } from "./employment";
 import { WORKFORCE_TABLES } from "./schema";
 
 /** The record type a card or a reading names a person of the staff by. */
@@ -49,9 +50,7 @@ const REFERENCES = {
  * card was theirs when somebody else had it earlier.
  */
 const createHolds = (data: DataContext): WorkforceServices["holds"] => {
-  const staff = data.db.prepare(
-    "SELECT hired_on, left_on FROM employee_staff WHERE id = ? AND deleted_at IS NULL"
-  );
+  const employments = createEmployments(data.db);
   const earlier = data.db.prepare(
     `SELECT 1 FROM entrycontrol_credential c
       JOIN entrycontrol_credential mine ON mine.id = ?
@@ -59,12 +58,8 @@ const createHolds = (data: DataContext): WorkforceServices["holds"] => {
         AND c.created_at < mine.created_at AND c.deleted_at IS NULL LIMIT 1`
   );
   return ({ credential, local, subject }) => {
-    const person = staff.get(subject.id) as
-      { hired_on: string; left_on: string | null } | undefined;
-    // Somebody whose card was taken back reads nothing.
-    if (person === undefined) return false;
-    if (local.date < person.hired_on) return false;
-    if (person.left_on !== null && local.date > person.left_on) return false;
+    // Somebody whose card was taken back has no day here, and reads nothing.
+    if (!employments.isOn(subject.id, local.date)) return false;
     return (
       local.date >= dayOf(minuteOf(credential.createdAt)) ||
       earlier.get(credential.id) === undefined

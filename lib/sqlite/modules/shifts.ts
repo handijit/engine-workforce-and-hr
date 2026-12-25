@@ -22,6 +22,7 @@ import {
 } from "@handijitcom/engine-workforce-and-hr";
 import { z } from "zod";
 
+import { EMPLOYMENTS } from "../employment";
 import { listMissingHolidayYears, suggestHolidays } from "../holidays";
 import { day, id, ids, nothing, period } from "../input";
 import { recountLeaves } from "../leave-days";
@@ -538,10 +539,11 @@ const shiftsModule = (world: WorkforceWorld): OperationTable => {
           const plans = readPlans(data);
           const people = data.db
             .prepare(
-              `SELECT id, name, code, hired_on, left_on FROM employee_staff
+              `SELECT id, name, code FROM employee_staff
                 WHERE deleted_at IS NULL AND (? IS NULL OR id = ?)
                   AND (? IS NULL OR department_id = ?)
-                  AND hired_on <= ? AND (left_on IS NULL OR left_on >= ?)
+                  AND id IN (SELECT staff_id FROM (${EMPLOYMENTS})
+                    WHERE hired_on <= ? AND (left_on IS NULL OR left_on >= ?))
                 ORDER BY name_sort, id`
             )
             .all(staff, staff, department, department, to, from) as {

@@ -98,6 +98,8 @@ const choice = (values: readonly string[]): Column => ({
 type Table = {
   readonly class?: "main" | "ledger";
   readonly columns: Readonly<Record<string, Column>>;
+  /** Columns a later step adds. */
+  readonly added?: Readonly<Record<string, Column>>;
   /** Unique among live rows. */
   readonly unique?: readonly (readonly string[])[];
   /** Unique among the rows a condition holds for. */
@@ -270,6 +272,13 @@ const TABLES = {
       approval_no: whole("$ >= 0", 0),
       unlock_reason: text,
     },
+    added: {
+      /** Whether overtime waited for an approval when the month was approved. */
+      overtime_by_approval: {
+        sql: "INTEGER CHECK ($ IN (0,1))",
+        spec: { type: "boolean", nullable: true },
+      },
+    },
     unique: [["period"]],
   },
   period_line: {
@@ -329,7 +338,21 @@ const TABLES = {
   },
 } as const satisfies Readonly<Record<string, Table>>;
 
-type WorkforceTableName = "setting" | keyof typeof TABLES;
+/** The tables a later step makes. */
+const LATER_TABLES = {
+  /** The time a person worked here before they left and came back; the card has the last one. */
+  past_employment: {
+    columns: {
+      staff_id: ref(STAFF),
+      hired_on: day,
+      left_on: day,
+    },
+    index: [["staff_id"]],
+  },
+} as const satisfies Readonly<Record<string, Table>>;
+
+type WorkforceTableName =
+  "setting" | keyof typeof LATER_TABLES | keyof typeof TABLES;
 
 const ENTRIES = Object.entries(TABLES) as readonly [string, Table][];
 
@@ -370,7 +393,9 @@ const declared = (short: string, table: Table): TableDefinition =>
     prefix: ENGINE.prefix,
     class: table.class ?? "main",
     columns: Object.fromEntries(
-      Object.entries(table.columns).map(([column, { spec }]) => [column, spec])
+      Object.entries({ ...table.columns, ...table.added }).map(
+        ([column, { spec }]) => [column, spec]
+      )
     ),
   });
 
@@ -448,11 +473,31 @@ const WORKFORCE_SCHEMA_V1_SQL = [
   DERIVED_SQL,
 ].join("\n\n");
 
+/**
+ * What a file keeps of the past: the earlier employments, and the overtime rule each month was
+ * approved by. A month approved before takes the rule of the day it is upgraded on.
+ */
+const WORKFORCE_PAST_SQL = [
+  ...Object.entries(LATER_TABLES).map(([short, table]) => sqlOf(short, table)),
+  ...ENTRIES.flatMap(([short, { added = {} }]) =>
+    Object.entries(added).map(
+      ([column, { sql }]) =>
+        `ALTER TABLE ${ENGINE.prefix}${short} ADD COLUMN ${column} ${sql.replaceAll("$", column)};`
+    )
+  ),
+  `UPDATE workforce_period SET overtime_by_approval = coalesce((SELECT value_json = 'true'
+    FROM workforce_setting WHERE key = 'attendance.overtimeNeedsApproval' AND deleted_at IS NULL), 0)
+    WHERE status IN ('approved', 'locked');`,
+].join("\n\n");
+
 /** The declarations of the tables with common columns by their short name, for the store. */
 const WORKFORCE_TABLE = Object.freeze({
   setting: SETTING.table,
   ...Object.fromEntries(
-    ENTRIES.map(([short, table]) => [short, declared(short, table)])
+    [...ENTRIES, ...Object.entries(LATER_TABLES)].map(([short, table]) => [
+      short,
+      declared(short, table),
+    ])
   ),
 }) as Readonly<Record<WorkforceTableName, TableDefinition>>;
 
@@ -469,6 +514,7 @@ export type { WorkforceTableName };
 export {
   ENGINE,
   SETTING_TABLE,
+  WORKFORCE_PAST_SQL,
   WORKFORCE_SCHEMA_V1_SQL,
   WORKFORCE_TABLE,
   WORKFORCE_TABLES,

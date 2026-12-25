@@ -13,6 +13,7 @@ import {
 } from "@handijitcom/engine-workforce-and-hr/sqlite";
 import { createTestWorld } from "@handijitcom/engine-workforce-and-hr/testing";
 import type { TestWorldOptions } from "@handijitcom/engine-workforce-and-hr/testing";
+import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -43,6 +44,37 @@ describe("the migration chain", () => {
         ({ from, to }) => from === to
       )
     ).toBe(true);
+  });
+
+  it("gives a month approved in an older file the overtime rule of its upgrade", () => {
+    const db = new DatabaseSync(":memory:");
+    migrateModules(
+      db,
+      WORKFORCE_MIGRATION_CHAIN.map((module) =>
+        module.name === "workforce"
+          ? { ...module, steps: module.steps.slice(0, 2) }
+          : module
+      )
+    );
+    const common = "'2026-03-01T09:00:00.000Z', '2026-03-01T09:00:00.000Z', 1";
+    db.exec(`INSERT INTO workforce_setting (id, created_at, updated_at, version, key, value_json)
+      VALUES ('${randomUUID()}', ${common}, 'attendance.overtimeNeedsApproval', 'true')`);
+    for (const [month, status] of [
+      ["2026-01", "locked"],
+      ["2026-02", "approved"],
+      ["2026-03", "open"],
+    ] as const)
+      db.exec(`INSERT INTO workforce_period (id, created_at, updated_at, version, period, status)
+        VALUES ('${randomUUID()}', ${common}, '${month}', '${status}')`);
+    migrateModules(db, WORKFORCE_MIGRATION_CHAIN);
+    expect(
+      db
+        .prepare(
+          "SELECT overtime_by_approval AS rule FROM workforce_period ORDER BY period"
+        )
+        .all()
+        .map(({ rule }) => rule)
+    ).toEqual([1, 1, null]);
   });
 });
 
