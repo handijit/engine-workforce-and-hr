@@ -13,7 +13,6 @@ import {
 } from "@handijitcom/app-kit/program-react";
 import {
   Alert,
-  Button,
   DataTable,
   Field,
   FormGrid,
@@ -223,16 +222,15 @@ const PurgeList = (): ReactElement => {
               srLabel: "İşlemler",
               align: "end",
               render: ({ id }) => (
-                <Button
+                <WriteButton
                   type="button"
+                  isWrite={false}
                   variant={UIVariant.GHOST}
                   size={UISize.XSMALL}
-                  onClick={() =>
-                    void print({ output: "purge-report", record: id })
-                  }
+                  onClick={() => print({ output: "purge-report", record: id })}
                 >
                   Tutanağı yazdır
-                </Button>
+                </WriteButton>
               ),
             },
           ]}

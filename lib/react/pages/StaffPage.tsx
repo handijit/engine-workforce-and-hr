@@ -196,7 +196,7 @@ const StaffPage = ({
   const month = periodOf(todayIso());
   const printQr = {
     label: "QR kartı yazdır",
-    onClick: () => void print({ output: "qr-card", record: id }),
+    onClick: () => print({ output: "qr-card", record: id }),
   };
   return (
     <>
@@ -280,7 +280,7 @@ const StaffPage = ({
             id: "print",
             label: "Aylık dökümü yazdır",
             onSelect: () =>
-              void print({
+              print({
                 output: "staff-month",
                 record: id,
                 params: { period: month },
@@ -408,14 +408,15 @@ const StaffPage = ({
                         card.state === "active" ? (
                           <div className="workforce-line">
                             {card.kind === "qr" && (
-                              <Button
+                              <WriteButton
                                 type="button"
+                                isWrite={false}
                                 variant={UIVariant.GHOST}
                                 size={UISize.XSMALL}
                                 onClick={printQr.onClick}
                               >
                                 Yazdır
-                              </Button>
+                              </WriteButton>
                             )}
                             <WriteButton
                               type="button"

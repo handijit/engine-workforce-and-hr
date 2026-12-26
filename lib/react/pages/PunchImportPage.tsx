@@ -105,8 +105,8 @@ const PunchImportWizard = ({
     setPicking(false);
   };
   const input = { reader, token: file?.token, mapping };
-  const undo = (id: string): void =>
-    void act(async () => {
+  const undo = (id: string): Promise<void> =>
+    act(async () => {
       const { undone } = await call<{ undone: number }>("punches.import.undo", {
         id,
       });
@@ -136,7 +136,12 @@ const PunchImportWizard = ({
           // A file whose readings were all there already brought nothing to take back.
           taken.added === 0
             ? {}
-            : { action: { label: "Geri al", onClick: () => undo(taken.id) } }
+            : {
+                action: {
+                  label: "Geri al",
+                  onClick: () => void undo(taken.id),
+                },
+              }
         );
         navigation.replace(
           taken.unknown === 0

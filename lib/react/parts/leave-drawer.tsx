@@ -4,7 +4,7 @@ import {
   durationText,
   LEAVE_ENTITY,
 } from "@handijitcom/engine-workforce-and-hr";
-import { Alert, Button, Drawer, UIVariant } from "@handijitcom/ui";
+import { Alert, Drawer, UIVariant } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
@@ -73,15 +73,16 @@ const LeaveDrawer = ({
               >
                 Değiştir
               </WriteButton>
-              <Button
+              <WriteButton
                 type="button"
+                isWrite={false}
                 variant={UIVariant.SECONDARY}
                 onClick={() =>
-                  void print({ output: "leave-form", record: leave.id })
+                  print({ output: "leave-form", record: leave.id })
                 }
               >
                 İzin formunu yazdır
-              </Button>
+              </WriteButton>
             </div>
           )
         }

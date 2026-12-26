@@ -241,7 +241,7 @@ const LeaveDialog = ({
                     variant={UIVariant.SECONDARY}
                     size={UISize.XSMALL}
                     onClick={() =>
-                      void act(async () => {
+                      act(async () => {
                         for (const year of missing)
                           await addHolidays(year, count.reload);
                         setAdded(true);

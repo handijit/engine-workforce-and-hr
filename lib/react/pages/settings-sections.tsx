@@ -72,7 +72,7 @@ const Readers = (): ReactElement => {
           <WriteButton
             type="button"
             variant={UIVariant.SECONDARY}
-            onClick={() => void check()}
+            onClick={check}
           >
             Klasörlere şimdi bak
           </WriteButton>

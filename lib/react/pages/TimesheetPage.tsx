@@ -322,6 +322,7 @@ const Steps = ({
   const { excel, print, saveFile } = useEngine();
   const { ask, isBusy, run } = useRun();
   const [isUnlocking, setUnlocking] = useState(false);
+  const [isSaving, setSaving] = useState(false);
   const { period, status } = sheet;
   const isClosed = status === "approved";
   const approve = async (): Promise<void> => {
@@ -329,8 +330,13 @@ const Steps = ({
     if ((await run("timesheet.approve", { period }, { done })) !== undefined)
       onDone();
   };
-  const toExcel = (): void =>
-    void excel({ output: "timesheet", record: period });
+  const toExcel = (): Promise<void> =>
+    excel({ output: "timesheet", record: period });
+  /** A file from the menu: the menu closes at the press, its button waits. */
+  const save = (work: () => Promise<void>): void => {
+    setSaving(true);
+    void work().finally(() => setSaving(false));
+  };
   const why = !sheet.isOver
     ? "Ay bitmeden puantaj onaylanmaz."
     : !sheet.hasStaff
@@ -348,6 +354,7 @@ const Steps = ({
             variant={UIVariant.SECONDARY}
             size={UISize.MEDIUM}
             aria-label="Diğer işlemler"
+            isLoading={isSaving}
           >
             <ThreeDots aria-hidden />
           </Button>
@@ -355,26 +362,35 @@ const Steps = ({
         items={[
           ...(isClosed
             ? []
-            : [{ id: "excel", label: "Excel'e aktar", onSelect: toExcel }]),
+            : [
+                {
+                  id: "excel",
+                  label: "Excel'e aktar",
+                  onSelect: () => save(toExcel),
+                },
+              ]),
           {
             id: "csv",
             label: "CSV dosyası",
             onSelect: () =>
-              void saveFile({
-                channel: "timesheet.csv",
-                input: { period },
-                title: "Puantajı kaydet",
-              }),
+              save(() =>
+                saveFile({
+                  channel: "timesheet.csv",
+                  input: { period },
+                  title: "Puantajı kaydet",
+                })
+              ),
           },
         ]}
       />
-      <Button
+      <WriteButton
         type="button"
+        isWrite={false}
         variant={UIVariant.SECONDARY}
-        onClick={() => void print({ output: "timesheet", record: period })}
+        onClick={() => print({ output: "timesheet", record: period })}
       >
         Yazdır
-      </Button>
+      </WriteButton>
       {isClosed && (
         <WriteButton
           type="button"
@@ -396,9 +412,14 @@ const Steps = ({
         </WriteButton>
       )}
       {isClosed && (
-        <Button type="button" variant={UIVariant.PRIMARY} onClick={toExcel}>
+        <WriteButton
+          type="button"
+          isWrite={false}
+          variant={UIVariant.PRIMARY}
+          onClick={toExcel}
+        >
           Excel&apos;e aktar
-        </Button>
+        </WriteButton>
       )}
       {isUnlocking && (
         <ReasonDialog

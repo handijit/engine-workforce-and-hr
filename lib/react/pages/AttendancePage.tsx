@@ -182,7 +182,7 @@ const AttendancePage = ({
             id: "print",
             label: "Günlük listeyi yazdır",
             onSelect: () =>
-              void print({
+              print({
                 output: "day-list",
                 record: day,
                 params: { department },

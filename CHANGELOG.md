@@ -6,6 +6,18 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-26
+
+### Fixed
+
+- A button that works by the press alone says it is at work until the answer and takes no second press: printing (the
+  day list, the QR card, the staff month, the timesheet, the leave form, the destruction record), the timesheet's Excel
+  and CSV files, "Tatilleri ekle", taking an import back and "Klasörlere şimdi bak".
+
+### Changed
+
+- Requires @handijitcom/app-kit ^8.25.2, @handijitcom/ui ^4.26.1 and @handijitcom/report ^1.8.2.
+
 ## [2.1.0] - 2026-12-26
 
 ### Added
