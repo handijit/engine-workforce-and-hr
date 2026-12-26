@@ -1,8 +1,15 @@
 // S12: three years of 500 people. Run by hand: VOLUME=1 npx vitest run __tests__/scenarios/volume.test.ts
-import { shiftDay, weekdayOf } from "@handijitcom/engine-workforce-and-hr";
+import {
+  REPORTS,
+  shiftDay,
+  weekdayOf,
+} from "@handijitcom/engine-workforce-and-hr";
+import { initialValues } from "@handijitcom/report";
+import type { FilterValues } from "@handijitcom/report";
 import { expect, it } from "vitest";
 
 import { createOffice } from "../support/office";
+import type { Row } from "../support/office";
 
 const PEOPLE = 500;
 const LAST = "2026-03-31";
@@ -15,13 +22,11 @@ it.runIf(process.env["VOLUME"] === "1")(
   () => {
     const office = createOffice("2026-04-01", { isWatched: false });
     const { data } = office.engine;
-    const cards = Array.from(
-      { length: PEOPLE },
-      (_, index) =>
-        office.person(`Personel ${String(index)}`, { hired_on: "2023-04-03" })[
-          "card_code"
-        ] as string
+    const people = Array.from({ length: PEOPLE }, (_, index) =>
+      office.person(`Personel ${String(index)}`, { hired_on: "2023-04-03" })
     );
+    const first = people[0] as Row;
+    const cards = people.map((person) => person["card_code"] as string);
     const reader = office.terminal();
     const monthFile = (from: string, to: string): string => {
       const lines = ["Kart No;Tarih;Saat"];
@@ -122,6 +127,81 @@ it.runIf(process.env["VOLUME"] === "1")(
     timed("today", 500, () => office.call("dashboard.today"));
     timed("the people", 300, () => office.rows("staff.employee"));
     timed("the issues", 1_000, () => office.call("attendance.issues", {}));
+
+    // What the other reports read: leaves, approved months and hand-made readings.
+    const { db } = data;
+    const copy = (
+      table: string,
+      from: string,
+      where: string,
+      own: Readonly<Record<string, string>>
+    ): void => {
+      const names = (
+        db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]
+      ).map(({ name }) => name);
+      db.exec(`INSERT INTO ${table} (${names.join(", ")})
+        WITH RECURSIVE d(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM d WHERE n < 40)
+        SELECT ${names.map((name) => own[name] ?? `r.${name}`).join(", ")}
+        FROM ${from} WHERE ${where}`);
+    };
+    office.save("leave.leave", {
+      staff: first.id,
+      type: office.leaveType("YILLIK"),
+      starts_on: "2026-04-01",
+      ends_on: "2026-04-01",
+      unit: "day",
+    });
+    copy(
+      "workforce_leave",
+      "(SELECT * FROM workforce_leave LIMIT 1) r, d, employee_staff s",
+      "d.n <= 18",
+      {
+        id: "s.id || '-l' || d.n",
+        staff_id: "s.id",
+        starts_on: "date('2026-04-01', '-' || (d.n * 60) || ' days')",
+        ends_on: "date('2026-04-01', '-' || (d.n * 60) || ' days')",
+      }
+    );
+    timed("the month's approval", 15_000, () =>
+      office.call("timesheet.approve", { period: "2026-03" })
+    );
+    const month = "date('2026-03-01', '-' || d.n || ' months')";
+    copy(
+      "workforce_period",
+      "(SELECT * FROM workforce_period WHERE period = '2026-03') r, d",
+      "d.n < 36",
+      { id: "r.id || '-' || d.n", period: `substr(${month}, 1, 7)` }
+    );
+    copy(
+      "workforce_period_line",
+      "(SELECT * FROM workforce_period_line) r, d",
+      "d.n < 36",
+      { id: "r.id || '-' || d.n", period_id: "r.period_id || '-' || d.n" }
+    );
+    db.exec(
+      "UPDATE entrycontrol_pass SET source = 'manual', message = 'Kart unutuldu' WHERE rowid % 100 = 0"
+    );
+    for (const report of REPORTS) {
+      const read = (name: string, filters: FilterValues, more = {}): void => {
+        timed(`report ${report.id}, ${name}`, 1_000, () =>
+          office.call("dashboard.report.page", {
+            id: report.id,
+            request: { filters, limit: 100, ...more },
+          })
+        );
+      };
+      const start = initialValues(report, "2026-04-01");
+      const list = { grouping: null };
+      // As its page opens it, then row by row; and of one person, and of nobody.
+      read("opened", start);
+      read("listed", start, list);
+      read("listed in full", {}, list);
+      if (report.filters?.some(({ key }) => key === "search") === true)
+        for (const search of ["personel 499", "yok"]) {
+          read(`listed, "${search}"`, { ...start, search }, list);
+          read(`listed in full, "${search}"`, { search }, list);
+        }
+    }
   },
   1_200_000
 );
