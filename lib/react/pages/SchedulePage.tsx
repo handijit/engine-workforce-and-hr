@@ -23,6 +23,7 @@ import { useState } from "react";
 import { ChoiceField, MomentField, optionsOf, TextField } from "../fields";
 import { dayText, sayFailure, useNamed, useRun, WEEKDAYS } from "../kit";
 import type { Named } from "../kit";
+import { ValidFromField } from "../parts/valid-from";
 import type { Route } from "../routes";
 
 type Schedule = Named & {
@@ -80,6 +81,13 @@ const ScheduleForm = ({
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setSaving] = useState(false);
   const isDirty = form !== saved;
+  const [validFrom, setValidFrom] = useState(todayIso());
+  // Another name alone changes no day.
+  const isRedone =
+    schedule !== null &&
+    (["cycle", "anchor", "days"] as const).some(
+      (key) => JSON.stringify(form[key]) !== JSON.stringify(saved[key])
+    );
   const cycle = Math.min(MOST_DAYS, Math.max(0, Number(form.cycle)));
   const isWeekly = cycle === 7;
   const days = Array.from({ length: cycle }, (_, index) => form.days[index]);
@@ -92,7 +100,9 @@ const ScheduleForm = ({
           ? "Kaç günde bir tekrarladığını yazın."
           : days.some((day) => day === undefined)
             ? "Her gün için bir vardiya ya da tatil seçin."
-            : null;
+            : validFrom === ""
+              ? "Hangi günden geçerli olduğunu yazın."
+              : null;
     setError(missing);
     if (missing !== null) return;
     setSaving(true);
@@ -106,6 +116,7 @@ const ScheduleForm = ({
           name: form.name,
           cycle_days: cycle,
           anchor_on: form.anchor,
+          ...(isRedone ? { valid_from: validFrom } : {}),
           days: days.map((shift) => ({
             shift: shift === DAY_OFF ? null : shift,
           })),
@@ -185,6 +196,9 @@ const ScheduleForm = ({
               value={form.anchor}
               onChange={(anchor) => setForm({ ...form, anchor })}
             />
+            {isRedone && (
+              <ValidFromField value={validFrom} onChange={setValidFrom} />
+            )}
           </FormGrid>
         </ContentCard>
         <ContentCard title="Günler">

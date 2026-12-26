@@ -15,13 +15,15 @@ type RowsOf = readonly [table: string, rows: string];
  * once they are gone, and a reading of its people taken back.
  */
 const GOES_TOO: readonly RowsOf[] = [
-  ["workforce_period_line", "employee_staff"],
-  ["workforce_day_approval", "employee_staff"],
+  ["workforce_period_line", "employee_staff", "staff_id"],
+  ["workforce_day_approval", "employee_staff", "staff_id"],
+  ["workforce_rule_past", "workforce_shift_type", "subject"],
+  ["workforce_rule_past", "workforce_schedule", "subject"],
 ].map(
-  ([table, parent]) =>
+  ([table, parent, link]) =>
     [
       table as string,
-      `SELECT id FROM ${table as string} WHERE ${isMarked(parent as string, "staff_id")}`,
+      `SELECT id FROM ${table as string} WHERE ${isMarked(parent as string, link as string)}`,
     ] as const
 );
 const TAKEN_BACK: readonly RowsOf[] = [
@@ -61,6 +63,11 @@ const LINKS: readonly (readonly [parent: string, needed: string])[] = [
     `SELECT json_extract(j.value, '$.shift_type_id') FROM workforce_schedule c, json_each(c.days_json) j
       WHERE NOT ${isMarked("workforce_schedule", "c.id")}`,
   ],
+  [
+    "workforce_shift_type",
+    `SELECT json_extract(j.value, '$.shift_type_id') FROM workforce_rule_past c, json_each(c.values_json, '$.days_json') j
+      WHERE c.kind = 'schedule' AND NOT ${isMarked("workforce_rule_past", "c.id")}`,
+  ],
   // A paper the company added to a sample record.
   ...["employee_staff", "workforce_leave", "workforce_notice"].map(
     (parent) =>
@@ -84,6 +91,8 @@ const BELONGINGS: readonly (readonly [
   ["workforce_period_line", "employee_staff", "staff_id"],
   ["entrycontrol_credential", "employee_staff", "contact_id"],
   ["workforce_reader", "entrycontrol_point", "point_id"],
+  ["workforce_rule_past", "workforce_shift_type", "subject"],
+  ["workforce_rule_past", "workforce_schedule", "subject"],
 ];
 
 const unmark = (table: string, rows: string): string =>

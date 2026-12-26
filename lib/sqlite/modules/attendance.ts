@@ -17,7 +17,6 @@ import {
   periodDays,
   periodTotals,
   shiftDay,
-  splitByDay,
   weekStart,
   workforceError,
 } from "@handijitcom/engine-workforce-and-hr";
@@ -203,7 +202,7 @@ const attendanceModule = (world: WorkforceWorld): OperationTable => {
       input: z.object({ staff: id, day }),
       run: ({ day: on, staff }) => {
         const plans = readPlans(data);
-        const { isOverridden, planOf } = plans.of(staff);
+        const { isOverridden, split } = plans.of(staff);
         // The day's readings may be of the morning after; a neighbour's are not told here.
         const near = data.db
           .prepare(
@@ -215,14 +214,13 @@ const attendanceModule = (world: WorkforceWorld): OperationTable => {
             instantOf(dayStart(shiftDay(on, -1))),
             instantOf(dayStart(shiftDay(on, 2)))
           ) as { id: string; passed_at: string }[];
-        const own = splitByDay(
+        const own = split(
           near.map(({ id: passId, passed_at }) => ({
             id: passId,
             at: minuteOf(passed_at),
             pointId: "",
             way: null,
-          })),
-          planOf
+          }))
         ).get(on);
         const { rows } = world.record(LEAVE.id).list({
           search: "",

@@ -34,20 +34,12 @@ const Readers = (): ReactElement => {
     () => call<readonly ReaderStatus[]>("devices.status"),
     []
   );
-  const [editing, setEditing] = useState<Readonly<
-    Record<string, unknown>
-  > | null>(null);
+  const [editing, setEditing] = useState<ReaderStatus | null>(null);
   const [isAdding, setAdding] = useState(false);
   const { reload } = readers;
-  const edit = (id: string): Promise<void> =>
-    act(async () =>
-      setEditing(
-        await call<Readonly<Record<string, unknown>>>("devices.point:get", id)
-      )
-    );
   const editable = useEditableColumns<ReaderStatus>("devices.point", {
     onChanged: reload,
-    onOpen: ({ id }) => void edit(id),
+    onOpen: setEditing,
   });
   const watch = (id: string): Promise<void> =>
     act(async () => {
@@ -100,7 +92,7 @@ const Readers = (): ReactElement => {
         isLoading={readers.data === null && readers.error === null}
         emptyMessage="Henüz okuyucu yok."
         getRowKey={({ id }) => id}
-        onRowActivate={({ id }) => void edit(id)}
+        onRowActivate={setEditing}
         columns={editable([
           {
             key: "name",
@@ -166,7 +158,7 @@ const Readers = (): ReactElement => {
       {(isAdding || editing !== null) && (
         <ProgramRecordDialog
           record="point"
-          row={editing as never}
+          row={editing}
           fields={["name", "kind", "direction", "active"]}
           title={editing === null ? "Yeni okuyucu" : "Okuyucuyu değiştir"}
           onClose={() => {

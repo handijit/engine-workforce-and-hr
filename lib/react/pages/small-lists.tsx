@@ -8,6 +8,7 @@ import { useState } from "react";
 import { AskFirst } from "../dialogs/action";
 import { useRun } from "../kit";
 import type { Named } from "../kit";
+import { useDatedFields } from "../parts/valid-from";
 
 // The small lists the choices are filled from, each a tab of the page it belongs to.
 
@@ -33,32 +34,46 @@ type ShiftRow = Named & {
   readonly active: boolean;
 };
 
+const SHIFT_RULES = [
+  "starts_at",
+  "ends_at",
+  "break_min",
+  "late_grace_min",
+  "early_grace_min",
+  "overtime_after_min",
+];
+const SHIFT_FIELDS = ["code", "name", ...SHIFT_RULES, "active"];
+
 /** Çalışma düzeni › Vardiya türleri. */
-const ShiftTypes = (): ReactElement => (
-  <RecordListSettings<ShiftRow>
-    record="shift_type"
-    label="Vardiya türleri"
-    addLabel="Yeni vardiya türü"
-    emptyMessage="Henüz vardiya türü yok."
-    columns={[
-      nameColumn<ShiftRow>(),
-      { key: "code", label: "Kod", render: ({ code }) => code },
-      {
-        key: "starts_at",
-        label: "Başlangıç",
-        render: (row) => row.starts_at,
-      },
-      { key: "ends_at", label: "Bitiş", render: (row) => row.ends_at },
-      {
-        key: "break_min",
-        label: "Mola",
-        isNumeric: true,
-        render: (row) => `${String(row.break_min)} dk`,
-      },
-      used<ShiftRow>(),
-    ]}
-  />
-);
+const ShiftTypes = (): ReactElement => {
+  const dated = useDatedFields(SHIFT_FIELDS, SHIFT_RULES);
+  return (
+    <RecordListSettings<ShiftRow>
+      {...dated}
+      record="shift_type"
+      label="Vardiya türleri"
+      addLabel="Yeni vardiya türü"
+      emptyMessage="Henüz vardiya türü yok."
+      columns={[
+        nameColumn<ShiftRow>(),
+        { key: "code", label: "Kod", render: ({ code }) => code },
+        {
+          key: "starts_at",
+          label: "Başlangıç",
+          render: (row) => row.starts_at,
+        },
+        { key: "ends_at", label: "Bitiş", render: (row) => row.ends_at },
+        {
+          key: "break_min",
+          label: "Mola",
+          isNumeric: true,
+          render: (row) => `${String(row.break_min)} dk`,
+        },
+        used<ShiftRow>(),
+      ]}
+    />
+  );
+};
 
 type LeaveTypeRow = Named & {
   readonly day_code: string;

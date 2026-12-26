@@ -8,6 +8,8 @@ import {
 } from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import {
+  dayStart,
+  instantOf,
   NOTICE,
   periodDays,
   periodOf,
@@ -56,6 +58,10 @@ type OldMonth = {
   readonly canPurge: boolean;
 };
 
+/** The moment a month begins, as the readings say it. */
+const startOf = (month: string): string =>
+  instantOf(dayStart(periodDays(month).from));
+
 /**
  * How many readings rows of the log are: a reading taken back or given to its card's holder has
  * rows of its own beside it.
@@ -65,25 +71,23 @@ const READINGS =
 
 /**
  * The months older than the keeping time that still have readings. One goes only when its
- * timesheet is approved, and that of the month before, whose last night ends in it.
+ * timesheet is approved, and that of the month before, whose last night ends in it. Bugün asks at
+ * every look, so each month is found by its first reading and none of the years is counted.
  */
 const oldMonths = ({
   clock,
   data,
   periods,
   setting,
-}: WorkforceWorld): readonly OldMonth[] => {
-  const last = shiftPeriod(
-    periodOf(clock.today()),
-    -setting("consent.retentionMonths") - 1
+}: WorkforceWorld): readonly Omit<OldMonth, "passes">[] => {
+  const end = startOf(
+    shiftPeriod(periodOf(clock.today()), -setting("consent.retentionMonths"))
   );
   const closed = new Set(periods.closed());
-  const rows = data.db
-    .prepare(
-      `SELECT substr(date(passed_at, '+3 hours'), 1, 7) AS period, ${READINGS} AS passes
-        FROM entrycontrol_pass WHERE passed_at < ? GROUP BY 1 ORDER BY 1`
-    )
-    .all(`${shiftPeriod(last, 1)}-02`) as { period: string; passes: number }[];
+  const next = data.db.prepare(
+    `SELECT substr(date(min(passed_at), '+3 hours'), 1, 7) AS period FROM entrycontrol_pass
+      WHERE passed_at >= ? AND passed_at < ?`
+  );
   const open = data.db.prepare(
     "SELECT 1 FROM workforce_day WHERE day BETWEEN ? AND ? AND status IN ('present', 'incomplete') LIMIT 1"
   );
@@ -91,13 +95,31 @@ const oldMonths = ({
     const { from, to } = periodDays(month);
     return closed.has(month) || open.get(from, to) === undefined;
   };
-  return rows
-    .filter((row) => row.period <= last)
-    .map((row) => ({
-      ...row,
-      title: periodText(row.period),
-      canPurge: isDone(row.period) && isDone(shiftPeriod(row.period, -1)),
-    }));
+  const months: Omit<OldMonth, "passes">[] = [];
+  for (let from = ""; ;) {
+    const { period: month } = next.get(from, end) as { period: string | null };
+    if (month === null) return months;
+    months.push({
+      period: month,
+      title: periodText(month),
+      canPurge: isDone(month) && isDone(shiftPeriod(month, -1)),
+    });
+    from = startOf(shiftPeriod(month, 1));
+  }
+};
+
+/** The old months with how many readings each has, for the list that offers them. */
+const countedMonths = (world: WorkforceWorld): readonly OldMonth[] => {
+  const count = world.data.db.prepare(
+    `SELECT ${READINGS} AS passes FROM entrycontrol_pass WHERE passed_at >= ? AND passed_at < ?`
+  );
+  return oldMonths(world).map((month) => ({
+    ...month,
+    ...(count.get(
+      startOf(month.period),
+      startOf(shiftPeriod(month.period, 1))
+    ) as { passes: number }),
+  }));
 };
 
 type StatusRow = {
@@ -171,7 +193,7 @@ const consentModule = (world: WorkforceWorld): OperationTable => {
       "consent.retention.list": operation({
         input: nothing,
         run: () => ({
-          months: oldMonths(world),
+          months: countedMonths(world),
           purges: purges
             .list({ orderBy: "purged_at DESC, id DESC" })
             .map((row) => ({

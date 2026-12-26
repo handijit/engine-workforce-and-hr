@@ -119,8 +119,11 @@ type ReaderState = "unused" | "error" | "waiting" | "silent" | "current";
 
 type ReaderStatus = {
   readonly id: string;
+  readonly version: number;
   readonly name: string;
   readonly kind: string;
+  readonly direction: string;
+  readonly active: boolean;
   readonly state: ReaderState;
   readonly lastPassAt: string | null;
   readonly lastImportAt: string | null;
@@ -142,13 +145,15 @@ const readerStatuses = ({
   const since = instantOf(minuteNow() - setting("devices.silentHours") * 60);
   const rows = data.db
     .prepare(
-      `SELECT t.id, t.name, ${KIND} AS kind, r.active, r.watch_folder AS folder,
+      `SELECT t.id, t.version, t.name, t.direction, ${KIND} AS kind, r.active, r.watch_folder AS folder,
           r.watch_error AS error, ${LAST_PASS} AS lastPassAt, ${LAST_IMPORT} AS lastImportAt
         FROM entrycontrol_point t
         JOIN workforce_reader r ON r.point_id = t.id AND r.deleted_at IS NULL
         WHERE t.deleted_at IS NULL ORDER BY workforce_order(t.name), t.id`
     )
-    .all() as (Omit<ReaderStatus, "state"> & { active: number })[];
+    .all() as (Omit<ReaderStatus, "state" | "active"> & {
+    active: number;
+  })[];
   const shift = data.db.prepare(
     "SELECT 1 FROM workforce_day WHERE planned_end > ? AND planned_end < ? LIMIT 1"
   );
@@ -164,11 +169,11 @@ const readerStatuses = ({
       ? "silent"
       : "current";
   };
-  return rows.map((row) => {
-    const reader = { ...row, state: stateOf(row) };
-    Reflect.deleteProperty(reader, "active");
-    return reader;
-  });
+  return rows.map((row) => ({
+    ...row,
+    active: row.active === 1,
+    state: stateOf(row),
+  }));
 };
 
 /** `devices`: the readers, and whether their readings come. */

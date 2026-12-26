@@ -6,6 +6,30 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-26
+
+### Added
+
+- "Şu günden geçerli" on a shift type, a working pattern and the rules of the timesheet: the day a change holds from,
+  today unless another is given and never one ahead. It is asked only when a value the days are worked out by
+  changes, and it says which of the months from that day on are approved and stay as they are.
+- Operations `core.rules.save` (the timesheet's rules from one day on, one undo step) and `timesheet.closed`.
+- Table `workforce_rule_past`: what a shift type, a pattern or a rule said up to a day. What was changed before the
+  upgrade is not known, and nothing is made up for it.
+
+### Changed
+
+- Whether a day's overtime waits for an approval is kept with the day (`workforce_day.needs_approval`) in place of
+  the month.
+- Requires @handijitcom/app-kit ^8.25.0.
+
+### Fixed
+
+- A change of a shift's hours, break, graces or overtime threshold, of a pattern's days or first day, and of the
+  rules of the timesheet no longer changes the days before it in a month that is not approved.
+- A reader's window opens at once and shows that it is loading.
+- Bugün stays quick in a file with years of readings past their keeping time: it no longer counts them.
+
 ## [2.0.1] - 2026-12-25
 
 ### Fixed

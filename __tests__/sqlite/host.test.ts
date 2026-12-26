@@ -46,16 +46,19 @@ describe("the migration chain", () => {
     ).toBe(true);
   });
 
-  it("gives a month approved in an older file the overtime rule of its upgrade", () => {
+  it("keeps the overtime rule each month of an older file was approved by", () => {
     const db = new DatabaseSync(":memory:");
-    migrateModules(
-      db,
-      WORKFORCE_MIGRATION_CHAIN.map((module) =>
-        module.name === "workforce"
-          ? { ...module, steps: module.steps.slice(0, 2) }
-          : module
-      )
-    );
+    const to = (steps: number): void => {
+      migrateModules(
+        db,
+        WORKFORCE_MIGRATION_CHAIN.map((module) =>
+          module.name === "workforce"
+            ? { ...module, steps: module.steps.slice(0, steps) }
+            : module
+        )
+      );
+    };
+    to(2);
     const common = "'2026-03-01T09:00:00.000Z', '2026-03-01T09:00:00.000Z', 1";
     db.exec(`INSERT INTO workforce_setting (id, created_at, updated_at, version, key, value_json)
       VALUES ('${randomUUID()}', ${common}, 'attendance.overtimeNeedsApproval', 'true')`);
@@ -66,15 +69,25 @@ describe("the migration chain", () => {
     ] as const)
       db.exec(`INSERT INTO workforce_period (id, created_at, updated_at, version, period, status)
         VALUES ('${randomUUID()}', ${common}, '${month}', '${status}')`);
-    migrateModules(db, WORKFORCE_MIGRATION_CHAIN);
+    // A day of each month, worked out before the rule was kept with it.
+    for (const month of ["2026-01", "2026-02", "2026-03"])
+      db.exec(`INSERT INTO workforce_day (staff_id, day, worked_min, late_min, early_min, missing_min,
+          overtime_min, night_min, status, day_code, issues_json, computed_at)
+        VALUES ('a', '${month}-05', 0, 0, 0, 0, 60, 0, 'present', 'X', '[]', '2026-03-01T09:00:00.000Z')`);
+    to(3);
+    // Between the two upgrades the company lets its overtime count by itself.
+    db.exec("UPDATE workforce_setting SET value_json = 'false'");
+    to(4);
     expect(
       db
         .prepare(
-          "SELECT overtime_by_approval AS rule FROM workforce_period ORDER BY period"
+          "SELECT needs_approval AS rule FROM workforce_day ORDER BY day"
         )
         .all()
         .map(({ rule }) => rule)
-    ).toEqual([1, 1, null]);
+    ).toEqual([1, 1, 0]);
+    // What the rules said before is not known, and nothing is made up.
+    expect(db.prepare("SELECT * FROM workforce_rule_past").all()).toEqual([]);
   });
 });
 

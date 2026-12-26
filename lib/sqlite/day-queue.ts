@@ -48,6 +48,13 @@ const isFirst = `${isStaff} AND $.reverses_id IS NULL AND NOT EXISTS (
   SELECT 1 FROM entrycontrol_pass p WHERE p.passed_at < $.passed_at
     AND p.subject_type = '${STAFF_TYPE}' AND p.reversed_by IS NULL AND p.reverses_id IS NULL)`;
 
+/** The days from a rule's change on: a pattern's are those of the people who follow it. */
+const RULE_CHANGED = `SELECT '', date($.until_on, '+1 day'), ${LAST} WHERE $.kind <> 'schedule'
+  UNION SELECT staff_id, max(starts_on, date($.until_on, '+1 day')), coalesce(ends_on, ${LAST})
+    FROM workforce_schedule_assignment
+    WHERE $.kind = 'schedule' AND schedule_id = $.subject AND deleted_at IS NULL
+      AND (ends_on IS NULL OR ends_on > $.until_on)`;
+
 const WATCHES: readonly Watch[] = [
   ...everyWrite("entrycontrol_pass", EVERYBODY, isFirst),
   ...everyWrite(
@@ -74,19 +81,7 @@ const WATCHES: readonly Watch[] = [
     on: "INSERT",
     queue: `SELECT NEW.staff_id, ${FIRST}, ${LAST}`,
   },
-  {
-    table: "workforce_schedule",
-    on: "UPDATE",
-    of: "anchor_on, days_json",
-    queue: `SELECT staff_id, starts_on, coalesce(ends_on, ${LAST})
-      FROM workforce_schedule_assignment WHERE schedule_id = NEW.id`,
-  },
-  {
-    table: "workforce_shift_type",
-    on: "UPDATE",
-    of: "starts_at, ends_at, break_min, late_grace_min, early_grace_min, overtime_after_min",
-    queue: EVERYBODY,
-  },
+  ...everyWrite("workforce_rule_past", RULE_CHANGED),
   {
     table: "workforce_leave_type",
     on: "UPDATE",
@@ -107,12 +102,6 @@ const WATCHES: readonly Watch[] = [
     when: "OLD.status IN ('approved', 'locked') AND NEW.status IN ('open', 'calculated')",
     queue: "SELECT '', NEW.period || '-01', NEW.period || '-31'",
   },
-  ...(["INSERT", "UPDATE"] as const).map((on): Watch => ({
-    table: "workforce_setting",
-    on,
-    when: "NEW.key IN ('punches.dedupMinutes', 'attendance.nightStart', 'attendance.nightEnd')",
-    queue: EVERYBODY,
-  })),
 ];
 
 /**

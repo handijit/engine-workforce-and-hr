@@ -2,7 +2,7 @@ import { REPORTS } from "@handijitcom/engine-workforce-and-hr";
 import { describe, expect, it } from "vitest";
 
 import { createOffice, line } from "../support/office";
-import type { Office } from "../support/office";
+import type { Office, Row } from "../support/office";
 
 /** The reports of a period, asked for February; the others say today's state. */
 const DATED = [
@@ -101,6 +101,17 @@ describe("a report of a period gone by", () => {
       1,
       lines,
     ]);
+    const shift = () =>
+      office
+        .rows("shifts.shift-type")
+        .find((row) => row["name"] === "Sabah") as Row;
+    const pattern = () =>
+      office.call<Row>(
+        "shifts.schedule:get",
+        office.rows("shifts.schedule")[0]?.id
+      );
+    const card = (id: string) => office.call<Row>("staff.employee:get", id);
+    const WEEK = pattern()["days"] as readonly object[];
     const steps: readonly (() => void)[] = [
       () =>
         office.take(
@@ -124,12 +135,73 @@ describe("a report of a period gone by", () => {
       () =>
         office.call("staff.return", { staff: ayse.id, hiredOn: "2026-03-09" }),
       () => office.undo(),
+      // What a day is worked out by, changed from the day on.
+      () =>
+        office.save(
+          "shifts.shift-type",
+          {
+            starts_at: "09:00",
+            break_min: 0,
+            late_grace_min: 0,
+            early_grace_min: 0,
+            overtime_after_min: 600,
+          },
+          shift()
+        ),
+      () => office.save("shifts.shift-type", { ends_at: "18:00" }, shift()),
+      () =>
+        office.save(
+          "shifts.schedule",
+          { anchor_on: "2026-03-09", days: [...WEEK].reverse() },
+          pattern()
+        ),
+      () =>
+        office.call("core.rules.save", {
+          rules: [
+            { key: "attendance.nightStart", value: "19:00" },
+            { key: "attendance.nightEnd", value: "07:00" },
+            { key: "punches.dedupMinutes", value: 60 },
+            { key: "attendance.overtimeNeedsApproval", value: true },
+          ],
+        }),
+      () =>
+        office.save("shifts.holiday", {
+          day: "2026-03-20",
+          name: "Bayram",
+          kind: "official",
+        }),
+      () =>
+        office.call("shifts.override", {
+          staff: [can.id],
+          from: "2026-03-10",
+          to: "2026-03-12",
+          shiftType: null,
+        }),
+      () =>
+        office.call("shifts.assign", {
+          staff: [can.id],
+          schedule: pattern().id,
+          startsOn: "2026-03-18",
+        }),
+      () =>
+        office.call("staff.credential.issue", { staff: can.id, kind: "qr" }),
+      () => office.save("staff.employee", { name: "Can Ak" }, card(can.id)),
     ];
     steps.forEach((step, index) => {
       office.at(`2026-03-${String(index + 3).padStart(2, "0")}`);
       step();
       expect(february(office), String(index)).toEqual(said);
     });
+    // Every day of the month worked out again says the same.
+    if (state === "open") {
+      office.call("attendance.rebuild", {
+        from: "2026-02-01",
+        to: "2026-02-28",
+      });
+      expect(february(office), "worked out again").toEqual(said);
+    }
+    office.pack();
+    expect(february(office), "the journal packed").toEqual(said);
   });
 
   it("keeps the days worked before somebody left and came back", () => {
@@ -184,8 +256,21 @@ describe("a report of a period gone by", () => {
       value: true,
     });
     expect({ year: overtime(), month: month() }).toEqual(said);
-    // Opened again it is judged by the rule of today.
+    // Opened again its days still have the rule they were worked under, until it is taken back.
     office.call("timesheet.unlock", { period: "2026-02", reason: "Yanlış" });
+    expect({ year: overtime(), month: month() }).toEqual(said);
+    office.call("core.rules.save", {
+      from: "2026-02-01",
+      rules: [
+        { key: "attendance.overtimeNeedsApproval", value: false, version: 1 },
+      ],
+    });
+    office.call("core.rules.save", {
+      from: "2026-02-01",
+      rules: [
+        { key: "attendance.overtimeNeedsApproval", value: true, version: 2 },
+      ],
+    });
     expect(overtime()).toEqual([]);
     expect(office.day(ayse.id, "2026-02-02")).toMatchObject({
       countedOvertimeMin: 0,

@@ -27,6 +27,7 @@ import { listMissingHolidayYears, suggestHolidays } from "../holidays";
 import { day, id, ids, nothing, period } from "../input";
 import { recountLeaves } from "../leave-days";
 import { readPlans } from "../planner";
+import { keepRulePast, validFrom } from "../rule-past";
 import { WORKFORCE_TABLE } from "../schema";
 import type { WorkforceWorld } from "../world";
 
@@ -123,6 +124,21 @@ const requireFreeCode = (
   return key;
 };
 
+/** What a day is worked out by of a shift type. */
+const SHIFT_RULES = [
+  "starts_at",
+  "ends_at",
+  "break_min",
+  "late_grace_min",
+  "early_grace_min",
+  "overtime_after_min",
+] as const;
+const pick = (
+  fields: readonly string[],
+  value: (field: string) => unknown
+): Record<string, unknown> =>
+  Object.fromEntries(fields.map((field) => [field, value(field)]));
+
 const shiftTypeRecord = (world: WorkforceWorld): RecordService =>
   tableRecord(world.data, {
     table: WORKFORCE_TABLE.shift_type,
@@ -131,10 +147,21 @@ const shiftTypeRecord = (world: WorkforceWorld): RecordService =>
       t.early_grace_min AS early_grace_min, t.overtime_after_min AS overtime_after_min,
       t.active AS active`,
     booleans: ["active"],
+    read: () => ({ valid_from: world.clock.today() }),
     search: "workforce_fold(t.code || ' ' || t.name)",
     name: "t.starts_at, workforce_order(t.name)",
     sorts: { code: "t.code_key", name: "workforce_order(t.name)" },
     filters: { active: "t.active" },
+    saved: (shiftId, { previous, value }) => {
+      if (previous !== null)
+        keepRulePast(world.data, {
+          kind: "shift_type",
+          subject: shiftId,
+          before: pick(SHIFT_RULES, (field) => previous[field]),
+          after: pick(SHIFT_RULES, value),
+          from: validFrom(world.clock, value("valid_from"), "valid_from"),
+        });
+    },
     write: ({ previous, value }) => ({
       code: value("code"),
       code_key: requireFreeCode(
@@ -168,6 +195,13 @@ const shiftTypeRecord = (world: WorkforceWorld): RecordService =>
   });
 
 type PatternDay = { readonly shift: string | null };
+/** A pattern as its row and its past keep it. */
+const patternOf = (value: (field: string) => unknown) => ({
+  anchor_on: value("anchor_on"),
+  days_json: (value("days") as readonly PatternDay[]).map(
+    ({ shift }, offset) => ({ offset, shift_type_id: shift })
+  ),
+});
 
 const scheduleRecord = (world: WorkforceWorld): RecordService =>
   tableRecord(world.data, {
@@ -182,20 +216,31 @@ const scheduleRecord = (world: WorkforceWorld): RecordService =>
       days: (
         JSON.parse(days_json as string) as { shift_type_id: string | null }[]
       ).map(({ shift_type_id }) => ({ shift: shift_type_id })),
+      valid_from: world.clock.today(),
     }),
+    saved: (scheduleId, { previous, value }) => {
+      if (previous === null) return;
+      const from = validFrom(world.clock, value("valid_from"), "valid_from");
+      keepRulePast(world.data, {
+        kind: "schedule",
+        subject: scheduleId,
+        before: patternOf((field) => previous[field]),
+        after: patternOf(value),
+        from,
+      });
+      recountLeaves(world, from, null);
+    },
     write: ({ value }) => {
       const days = value("days") as readonly PatternDay[];
-      const { shifts } = readPlans(world.data);
-      if (days.some(({ shift }) => shift !== null && !shifts.has(shift)))
+      const { codeOf } = readPlans(world.data);
+      if (
+        days.some(({ shift }) => shift !== null && codeOf(shift) === undefined)
+      )
         throw workforceError("INVALID", "Vardiya türü bulunamadı.", "days");
       return {
         name: value("name"),
         cycle_days: value("cycle_days"),
-        anchor_on: value("anchor_on"),
-        days_json: days.map(({ shift }, offset) => ({
-          offset,
-          shift_type_id: shift,
-        })),
+        ...patternOf(value),
       };
     },
     canRemove: ({ id: scheduleId }) => {
@@ -579,9 +624,7 @@ const shiftsModule = (world: WorkforceWorld): OperationTable => {
                     kind: plan.kind,
                     shift: plan.kind === "shift" ? plan.shift.id : null,
                     shiftCode:
-                      plan.kind === "shift"
-                        ? plans.shifts.get(plan.shift.id)?.code
-                        : "",
+                      plan.kind === "shift" ? plans.codeOf(plan.shift.id) : "",
                     isOverridden: own.isOverridden(each),
                     leave:
                       away.find(

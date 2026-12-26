@@ -290,9 +290,9 @@ describe("S07: overtime over the year", () => {
     const counted = () =>
       office.day(person.id, "2026-04-01")["countedOvertimeMin"];
     expect(counted()).toBe(120);
-    office.call("core.settings.save", {
-      key: "attendance.overtimeNeedsApproval",
-      value: true,
+    office.call("core.rules.save", {
+      from: "2026-04-01",
+      rules: [{ key: "attendance.overtimeNeedsApproval", value: true }],
     });
     expect(counted()).toBe(0);
     const day = { staff: person.id, day: "2026-04-01" };

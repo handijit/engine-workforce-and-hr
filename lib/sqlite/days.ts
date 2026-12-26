@@ -4,7 +4,7 @@ import {
   calculateDay,
   dayOf,
   dayStart,
-  dedupe,
+  countedPunches,
   daysIn,
   instantOf,
   minuteOf,
@@ -12,13 +12,11 @@ import {
   periodDays,
   periodOf,
   shiftDay,
-  splitByDay,
 } from "@handijitcom/engine-workforce-and-hr";
 import type {
   DayLeave,
   DayResult,
   Punch,
-  SettingKey,
 } from "@handijitcom/engine-workforce-and-hr";
 
 import { createEmployments, worksOn } from "./employment";
@@ -26,6 +24,7 @@ import type { Employment } from "./employment";
 import type { Periods } from "./periods";
 import { readPlans } from "./planner";
 import type { Plans } from "./planner";
+import type { DayRules } from "./rule-past";
 import { STAFF_TYPE } from "./services";
 
 type Range = { from: string; to: string };
@@ -94,11 +93,10 @@ type PassRow = {
   isDirected: number;
 };
 
-/** The readings of a person that count, in time order, a repeated one left out (section 5.2). */
-const createPunchReader = (
-  { db }: DataContext,
-  dedupMinutes: () => number
-): ((staffId: string, from: string, to: string) => Punch[]) => {
+/** The readings of a person that were not taken back, in time order (section 5.2). */
+const createPunchReader = ({
+  db,
+}: DataContext): ((staffId: string, from: string, to: string) => Punch[]) => {
   const passes = db.prepare(
     `SELECT p.id, p.point_id, p.passed_at, p.direction,
         p.source = 'manual' OR o.direction <> 'both' AS isDirected
@@ -109,37 +107,33 @@ const createPunchReader = (
       ORDER BY p.passed_at, p.id`
   );
   return (staffId, from, to) =>
-    dedupe(
-      (
-        passes.all(
-          staffId,
-          instantOf(dayStart(from)),
-          instantOf(dayStart(shiftDay(to, 1)))
-        ) as PassRow[]
-      ).map(({ direction, id, isDirected, passed_at, point_id }) => ({
-        id,
-        at: minuteOf(passed_at),
-        pointId: point_id,
-        way: isDirected === 1 ? direction : null,
-      })),
-      dedupMinutes()
-    ).kept;
+    (
+      passes.all(
+        staffId,
+        instantOf(dayStart(from)),
+        instantOf(dayStart(shiftDay(to, 1)))
+      ) as PassRow[]
+    ).map(({ direction, id, isDirected, passed_at, point_id }) => ({
+      id,
+      at: minuteOf(passed_at),
+      pointId: point_id,
+      way: isDirected === 1 ? direction : null,
+    }));
 };
 
 type DaysOptions = {
   readonly clock: CompanyClock;
   readonly periods: Periods;
-  readonly setting: <T = number>(key: SettingKey) => T;
+  /** The settings as they were on each day (`createDayRules`). */
+  readonly rules: () => DayRules;
 };
 
 const createDays = (
   data: DataContext,
-  { clock, periods, setting }: DaysOptions
+  { clock, periods, rules }: DaysOptions
 ): Days => {
   const { db } = data;
-  const punchesOf = createPunchReader(data, () =>
-    setting("punches.dedupMinutes")
-  );
+  const punchesOf = createPunchReader(data);
   const employments = createEmployments(db);
   const everybody = db.prepare(
     `SELECT s.id, t.night_consent
@@ -159,8 +153,8 @@ const createDays = (
   const write = db.prepare(
     `INSERT INTO workforce_day (staff_id, day, shift_type_id, planned_start, planned_end, first_in,
         last_out, worked_min, late_min, early_min, missing_min, overtime_min, night_min, status,
-        day_code, issues_json, computed_at)
-      VALUES (${Array.from({ length: 17 }, () => "?").join(", ")})`
+        day_code, issues_json, computed_at, needs_approval)
+      VALUES (${Array.from({ length: 18 }, () => "?").join(", ")})`
   );
   // The first day the file knows about: the first reading of a person that counts, or the day the
   // file was made. A pattern given from a day of hire years back says nothing about those years.
@@ -192,7 +186,12 @@ const createDays = (
   const instant = (minute: number | null): string | null =>
     minute === null ? null : instantOf(minute);
 
-  const writeDay = (staffId: string, result: DayResult, at: string): void => {
+  const writeDay = (
+    staffId: string,
+    result: DayResult,
+    at: string,
+    needsApproval: boolean
+  ): void => {
     write.run(
       staffId,
       result.day,
@@ -210,7 +209,8 @@ const createDays = (
       result.status,
       result.dayCode,
       JSON.stringify(result.issues),
-      at
+      at,
+      needsApproval ? 1 : 0
     );
   };
 
@@ -222,27 +222,27 @@ const createDays = (
       at,
       first,
       plans,
+      ruleOf,
       stays,
     }: {
       plans: Plans;
+      ruleOf: DayRules;
       first: string;
       at: string;
       stays: readonly Employment[];
     }
   ): number => {
-    const { planOf } = plans.of(person.id);
+    const { planOf, split } = plans.of(person.id);
     // A reading of the day before or after may belong to a day of the range.
-    const split = splitByDay(
+    const punches = countedPunches(
       punchesOf(person.id, shiftDay(from, -1), shiftDay(to, 1)),
-      planOf
+      split,
+      (day) => ruleOf(day).dedupMinutes
     );
     const away = leaves.all(person.id, from, to) as LeaveRow[];
-    const night = {
-      start: setting<string>("attendance.nightStart"),
-      end: setting<string>("attendance.nightEnd"),
-    };
     const days = daysIn(from, to);
     for (const day of days) {
+      const { needsApproval, night } = ruleOf(day);
       const result = calculateDay({
         day,
         isEmployed: worksOn(stays, day),
@@ -260,13 +260,13 @@ const createDays = (
                 ? null
                 : { from: from_time, to: to_time as string },
           })),
-        punches: split.get(day) ?? NOTHING,
+        punches: punches.get(day) ?? NOTHING,
         night,
         hasNightConsent: person.night_consent === 1,
       });
       // Nobody was away on a day the file did not know yet.
       if (day >= first || result.status !== "absent")
-        writeDay(person.id, result, at);
+        writeDay(person.id, result, at, needsApproval);
     }
     return days.length;
   };
@@ -306,6 +306,7 @@ const createDays = (
     dropAhead(today);
     const closed = periods.closed();
     const plans = readPlans(data);
+    const ruleOf = rules();
     const people = new Map(
       (everybody.all() as StaffRow[]).map((person) => [person.id, person])
     );
@@ -338,7 +339,17 @@ const createDays = (
           ].sort()[2] as string;
           const to = [part.to, today, last].sort()[0] as string;
           if (from <= to)
-            days += work(person, { from, to }, { plans, first, at, stays });
+            days += work(
+              person,
+              { from, to },
+              {
+                plans,
+                ruleOf,
+                first,
+                at,
+                stays,
+              }
+            );
         }
     }
     return { days };

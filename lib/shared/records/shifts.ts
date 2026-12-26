@@ -24,6 +24,16 @@ const minuteField = (label: string, max: number, initial = 0) =>
     required: true,
   }) as const;
 
+/**
+ * The day a change of the hours or of the pattern holds from; no column keeps it. The days before
+ * it are worked out as they were.
+ */
+const VALID_FROM = {
+  kind: "date",
+  label: "Şu günden geçerli",
+  help: "Önceki günler değişmez.",
+} as const;
+
 /** Vardiya türü (`shifts.shift-type`). */
 const SHIFT_TYPE = defineRecord({
   id: "shift_type",
@@ -49,6 +59,7 @@ const SHIFT_TYPE = defineRecord({
       help: "Vardiya süresini bu kadar aşan çalışma fazla çalışma sayılmaz.",
     },
     active: { kind: "boolean", label: "Kullanımda", default: true },
+    valid_from: VALID_FROM,
   },
   title: "name",
   rules: ({ ends_at, starts_at }): FieldIssue[] =>
@@ -108,6 +119,7 @@ const SCHEDULE = defineRecord({
         shift: { kind: "text", label: "Vardiya" },
       },
     },
+    valid_from: VALID_FROM,
     staff_count: { kind: "integer", label: "Personel", readOnly: true },
   },
   title: "name",

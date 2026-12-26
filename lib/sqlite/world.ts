@@ -1,4 +1,5 @@
 import { searchText } from "@handijitcom/data";
+import type { JsonValue } from "@handijitcom/data";
 import type { DataContext } from "@handijitcom/data/sqlite";
 import type { Outputs } from "@handijitcom/doc-template/sqlite";
 import {
@@ -44,6 +45,7 @@ import { createHooks } from "./hooks";
 import type { WorkforceHooks } from "./hooks";
 import { createPeriods } from "./periods";
 import type { Periods } from "./periods";
+import { createDayRules, isDaySetting, keepRulePast } from "./rule-past";
 import { SETTING_TABLE } from "./schema";
 import { createServices } from "./services";
 import type { WorkforceServices } from "./services";
@@ -64,6 +66,12 @@ type WorkforceWorld = EngineWorld & {
   /** Now as a wall minute of the company's clock. */
   readonly minuteNow: () => number;
   readonly settings: SettingStore;
+  /** Keeps a setting; one a day is worked out by holds from a day on, today unless said. */
+  readonly saveSetting: (
+    key: string,
+    value: JsonValue,
+    options: { readonly from?: string; readonly version?: number }
+  ) => number;
   /** A setting's value, its default until the user changes it. */
   readonly setting: <T = number>(key: SettingKey) => T;
   /** Reads the settings again: an operation begins or has written. */
@@ -105,10 +113,31 @@ const createWorld = (
     transaction,
   };
   const clock = createCompanyClock(data);
-  const settings = createSettingStore(data, {
+  const stored = createSettingStore(data, {
     table: SETTING_TABLE,
     defaults: SETTING_DEFAULTS,
   });
+  const saveSetting: WorkforceWorld["saveSetting"] = (
+    key,
+    value,
+    { from = clock.today(), version }
+  ) => {
+    if (isDaySetting(key))
+      keepRulePast(data, {
+        kind: "setting",
+        subject: key,
+        before: { value: stored.read(key) },
+        after: { value },
+        from,
+      });
+    return stored.save(key, value, version);
+  };
+  // A setting a day is worked out by holds from today when nothing else is said.
+  const settings: SettingStore = {
+    ...stored,
+    save: (key, value, version) =>
+      saveSetting(key, value, version === undefined ? {} : { version }),
+  };
   // Kept through one operation: a file's import asks for the same one at every row.
   const kept = new Map<SettingKey, unknown>();
   const setting: WorkforceWorld["setting"] = <T>(key: SettingKey) => {
@@ -150,6 +179,7 @@ const createWorld = (
     clock,
     minuteNow,
     settings,
+    saveSetting,
     setting,
     forgetSettings: () => {
       kept.clear();
@@ -165,7 +195,11 @@ const createWorld = (
     ),
     hooks: createHooks(),
     periods,
-    days: createDays(data, { clock, periods, setting }),
+    days: createDays(data, {
+      clock,
+      periods,
+      rules: () => createDayRules(data, setting),
+    }),
     bridge: (definition, service) => {
       records.set(definition.id, service);
       return serviceRecordOps(definition, service, {

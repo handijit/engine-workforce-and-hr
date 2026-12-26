@@ -1,7 +1,13 @@
+import { todayIso } from "@handijitcom/app-kit";
 import { RulesPanel, WholeNumberInput } from "@handijitcom/app-kit/react";
-import { useSettingsForm } from "@handijitcom/app-kit/program-react";
+import {
+  useEngine,
+  useFormSave,
+  useLoad,
+} from "@handijitcom/app-kit/program-react";
 import type { SettingsSectionState } from "@handijitcom/app-kit/program-react";
 import {
+  Alert,
   Checkbox,
   DateField,
   Field,
@@ -9,6 +15,10 @@ import {
   FormGridItem,
 } from "@handijitcom/ui";
 import type { ReactElement } from "react";
+import { useState } from "react";
+
+import { useRun } from "../kit";
+import { ValidFromField } from "./valid-from";
 
 const RULES = {
   dedup: "punches.dedupMinutes",
@@ -16,6 +26,13 @@ const RULES = {
   nightEnd: "attendance.nightEnd",
   overtime: "attendance.overtimeNeedsApproval",
 } as const;
+const FIELDS = ["dedup", "nightStart", "nightEnd", "overtime"] as const;
+type Answer = Readonly<
+  Record<
+    (typeof RULES)[keyof typeof RULES],
+    { readonly value: unknown; readonly version: number | null }
+  >
+>;
 type RulesForm = {
   readonly dedup: string;
   readonly nightStart: string;
@@ -23,32 +40,64 @@ type RulesForm = {
   readonly overtime: boolean;
 };
 
-/** Puantaj › Kurallar: what makes a day of its readings; the tolerances are the shift's own. */
+const formOf = (answer: Answer): RulesForm => ({
+  dedup: String(answer[RULES.dedup].value),
+  nightStart: String(answer[RULES.nightStart].value),
+  nightEnd: String(answer[RULES.nightEnd].value),
+  overtime: answer[RULES.overtime].value === true,
+});
+
+/**
+ * Puantaj › Kurallar: what makes a day of its readings; the tolerances are the shift's own. What
+ * changed is saved together, from one day on.
+ */
 const useRuleSettings = (): SettingsSectionState => {
-  const settings = useSettingsForm<RulesForm>({
-    keys: Object.values(RULES),
-    read: (values) => ({
-      dedup: String(values[RULES.dedup]),
-      nightStart: String(values[RULES.nightStart]),
-      nightEnd: String(values[RULES.nightEnd]),
-      overtime: values[RULES.overtime] === true,
-    }),
-    write: (form) => ({
-      [RULES.dedup]: Number(form.dedup),
-      [RULES.nightStart]: form.nightStart,
-      [RULES.nightEnd]: form.nightEnd,
-      [RULES.overtime]: form.overtime,
-    }),
-    check: (form) =>
-      Object.fromEntries(
-        (["dedup", "nightStart", "nightEnd"] as const)
-          .filter((field) => form[field] === "")
-          .map((field) => [RULES[field], "Boş bırakılmaz."])
-      ),
-  });
-  const { errors, form } = settings;
+  const { call } = useEngine();
+  const { ask } = useRun();
+  const load = useLoad(
+    () => call<Answer>("core.settings.get", { keys: Object.values(RULES) }),
+    []
+  );
+  // What was typed over the answer read; a new answer starts over from itself.
+  const [own, setOwn] = useState<{
+    readonly answer: Answer;
+    readonly form: RulesForm;
+  } | null>(null);
+  const [from, setFrom] = useState(todayIso());
+  const { data } = load;
+  const stored = data === null ? null : formOf(data);
+  const form = own !== null && own.answer === data ? own.form : stored;
+  const changed = FIELDS.filter((field) => form?.[field] !== stored?.[field]);
+  const saving = useFormSave([...Object.values(RULES), "from"]);
+  const save = async (): Promise<void> => {
+    if (data === null || form === null) return;
+    const isSaved = await saving.run(
+      () =>
+        ask(
+          "core.rules.save",
+          {
+            from,
+            rules: changed.map((field) => ({
+              key: RULES[field],
+              value: field === "dedup" ? Number(form.dedup) : form[field],
+              ...(data[RULES[field]].version === null
+                ? {}
+                : { version: data[RULES[field]].version }),
+            })),
+          },
+          { done: "Kaydedildi.", onUndone: load.reload }
+        ),
+      changed
+        .filter((field) => form[field] === "")
+        .map((field) => ({ field: RULES[field], message: "Boş bırakılmaz." }))
+    );
+    if (!isSaved) return;
+    setFrom(todayIso());
+    load.reload();
+  };
   const change = (patch: Partial<RulesForm>): void => {
-    if (form !== null) settings.setForm({ ...form, ...patch });
+    if (data !== null && form !== null)
+      setOwn({ answer: data, form: { ...form, ...patch } });
   };
   const time = (
     field: "nightStart" | "nightEnd",
@@ -56,7 +105,7 @@ const useRuleSettings = (): SettingsSectionState => {
     hint: string
   ): ReactElement => (
     <FormGridItem span={6}>
-      <Field label={label} hint={hint} error={errors[RULES[field]]}>
+      <Field label={label} hint={hint} error={saving.fieldError(RULES[field])}>
         {(props) => (
           <DateField
             {...props}
@@ -69,11 +118,16 @@ const useRuleSettings = (): SettingsSectionState => {
     </FormGridItem>
   );
   return {
-    isDirty: settings.isDirty,
-    isSaving: settings.isSaving,
-    onSave: settings.save,
+    isDirty: changed.length > 0,
+    isSaving: saving.isSaving,
+    onSave: save,
     content: (
       <FormGrid>
+        {saving.error !== null && (
+          <FormGridItem span={12}>
+            <Alert tone="danger">{saving.error}</Alert>
+          </FormGridItem>
+        )}
         {time(
           "nightStart",
           "Gece başlangıcı",
@@ -84,7 +138,7 @@ const useRuleSettings = (): SettingsSectionState => {
           <Field
             label="Peş peşe okutma"
             hint="Aynı kart bu süre içinde yeniden okunursa tek okuma sayılır."
-            error={errors[RULES.dedup]}
+            error={saving.fieldError(RULES.dedup)}
           >
             {(props) => (
               <WholeNumberInput
@@ -104,6 +158,13 @@ const useRuleSettings = (): SettingsSectionState => {
             onChange={({ target }) => change({ overtime: target.checked })}
           />
         </FormGridItem>
+        {changed.length > 0 && (
+          <ValidFromField
+            value={from}
+            error={saving.fieldError("from")}
+            onChange={setFrom}
+          />
+        )}
       </FormGrid>
     ),
   };

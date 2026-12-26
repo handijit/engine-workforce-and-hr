@@ -1,4 +1,4 @@
-import { DAY_MIN, dayOf, dayStart } from "./clock";
+import { DAY_MIN, dayOf, dayStart, shiftDay } from "./clock";
 import { shiftSpan } from "./plan";
 import type { DayPlan } from "./plan";
 
@@ -22,14 +22,16 @@ type Punch = {
  */
 const dedupe = <T extends Pick<Punch, "at" | "pointId">>(
   punches: readonly T[],
-  withinMin: number
+  /** The minutes two readings count as one within, or those of a reading's own day. */
+  withinMin: number | ((punch: T) => number)
 ): { readonly kept: T[]; readonly repeats: T[] } => {
   const last = new Map<string, number>();
   const kept: T[] = [];
   const repeats: T[] = [];
   for (const punch of punches) {
     const before = last.get(punch.pointId);
-    if (before !== undefined && punch.at - before <= withinMin)
+    const within = typeof withinMin === "number" ? withinMin : withinMin(punch);
+    if (before !== undefined && punch.at - before <= within)
       repeats.push(punch);
     else {
       last.set(punch.pointId, punch.at);
@@ -88,5 +90,79 @@ const splitByDay = (
   return days;
 };
 
+/**
+ * `splitByDay` where a plan was changed on some days (`changes`, in order): a day before a change
+ * has the readings it had before it. `planBy` is a day's plan by the rules of another day.
+ */
+const splitOverChanges = (
+  punches: readonly Punch[],
+  planBy: (day: string, by: string) => DayPlan,
+  changes: readonly string[]
+): ReadonlyMap<string, DayPunches> => {
+  const days = new Map<string, { own: Punch[]; stray: Punch[] }>();
+  for (const punch of punches) {
+    const today = dayOf(punch.at);
+    /** The reading's day by the rules up to `last`. */
+    const placed = (last: string): [string, DayPunches] =>
+      [
+        ...splitByDay([punch], (day) => planBy(day, day < last ? day : last)),
+      ][0] as [string, DayPunches];
+    const near = changes.filter(
+      (change) => change >= shiftDay(today, -1) && change <= shiftDay(today, 1)
+    );
+    let found: [string, DayPunches] | undefined;
+    let first = "";
+    for (const change of near) {
+      const before = placed(shiftDay(change, -1));
+      if (before[0] < change) {
+        found = before;
+        break;
+      }
+      first = change;
+    }
+    const [own, held] = found ?? placed("9999-12-31");
+    // What was no reading of the days before a change does not become one by it.
+    const day = own < first ? first : own;
+    const kept = days.get(day) ?? { own: [], stray: [] };
+    kept.own.push(...held.own);
+    kept.stray.push(...held.stray);
+    days.set(day, kept);
+  }
+  return days;
+};
+
+/**
+ * The readings of each day that count: a second one is left out within the minutes of the day it
+ * belongs to, so a night's morning is judged by the rule of the day the night began.
+ */
+const countedPunches = (
+  punches: readonly Punch[],
+  split: (punches: readonly Punch[]) => ReadonlyMap<string, DayPunches>,
+  withinOf: (day: string) => number
+): ReadonlyMap<string, DayPunches> => {
+  const days = split(punches);
+  const within = new Map<string, number>();
+  for (const [day, { own, stray }] of days)
+    for (const { id } of [...own, ...stray]) within.set(id, withinOf(day));
+  const { repeats } = dedupe(punches, ({ id }) => within.get(id) as number);
+  if (repeats.length === 0) return days;
+  const left = new Set(repeats);
+  const counts = (punch: Punch): boolean => !left.has(punch);
+  return new Map(
+    [...days].map(([day, { own, stray }]) => [
+      day,
+      { own: own.filter(counts), stray: stray.filter(counts) },
+    ])
+  );
+};
+
 export type { DayPunches, Punch };
-export { dedupe, NOTHING, splitByDay, WINDOW_AFTER_MIN, WINDOW_BEFORE_MIN };
+export {
+  countedPunches,
+  dedupe,
+  NOTHING,
+  splitByDay,
+  splitOverChanges,
+  WINDOW_AFTER_MIN,
+  WINDOW_BEFORE_MIN,
+};

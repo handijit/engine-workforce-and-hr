@@ -22,10 +22,9 @@ import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import {
   dayOf,
   dayStart,
-  dedupe,
+  countedPunches,
   instantOf,
   minuteOf,
-  splitByDay,
   timeMinutes,
   timeOf,
   workforceError,
@@ -37,6 +36,7 @@ import { day, id, nothing, range, reason, time } from "../input";
 import { manualPoint } from "../manual-point";
 import { periodText } from "../periods";
 import { readPlans } from "../planner";
+import { createDayRules } from "../rule-past";
 import {
   findsMoments,
   PUNCH_FIELDS,
@@ -310,11 +310,8 @@ const punchesModule = (world: WorkforceWorld): OperationTable => {
 
   /** Refuses a reading of a day whose month is closed: the day its shift says, not the calendar. */
   const requireOpenPunch = (staffId: string, at: number): void => {
-    const { planOf } = readPlans(data).of(staffId);
-    const [own] = splitByDay(
-      [{ id: "", at, pointId: "", way: null }],
-      planOf
-    ).keys();
+    const { split } = readPlans(data).of(staffId);
+    const [own] = split([{ id: "", at, pointId: "", way: null }]).keys();
     periods.requireOpen(own as string);
   };
 
@@ -621,24 +618,32 @@ const punchesModule = (world: WorkforceWorld): OperationTable => {
           void_reason: string | null;
           reversed_by: string | null;
         }[];
-        const { repeats } = dedupe(
-          rows
-            .filter(
-              (row) => row.reversed_by === null && row.decision === "allow"
-            )
-            .map((row) => ({
-              id: row.id,
-              at: minuteOf(row.passed_at),
-              pointId: row.point_id,
-            })),
-          world.setting("punches.dedupMinutes")
+        const ruleOf = createDayRules(data, world.setting);
+        const counted = new Set(
+          [
+            ...countedPunches(
+              rows
+                .filter(
+                  (row) => row.reversed_by === null && row.decision === "allow"
+                )
+                .map((row) => ({
+                  id: row.id,
+                  at: minuteOf(row.passed_at),
+                  pointId: row.point_id,
+                  way: null,
+                })),
+              readPlans(data).of(staff).split,
+              (on) => ruleOf(on).dedupMinutes
+            ).values(),
+          ].flatMap(({ own, stray }) =>
+            [...own, ...stray].map((punch) => punch.id)
+          )
         );
-        const repeated = new Set(repeats.map((punch) => punch.id));
         return rows.map((row) => {
           let state = "counted";
           if (row.reversed_by !== null) state = "void";
           else if (row.decision === "deny") state = "denied";
-          else if (repeated.has(row.id)) state = "repeat";
+          else if (!counted.has(row.id)) state = "repeat";
           const at = minuteOf(row.passed_at);
           return {
             id: row.id,

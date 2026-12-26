@@ -1,3 +1,4 @@
+import { packJournal } from "@handijitcom/data/sqlite";
 import type { WorkforceWorld } from "@handijitcom/engine-workforce-and-hr/sqlite";
 import { createTestWorld } from "@handijitcom/engine-workforce-and-hr/testing";
 import type {
@@ -52,10 +53,13 @@ type Office = TestWorld & {
   };
   readonly day: (staff: string, day: string) => Record<string, unknown>;
   readonly leaveType: (code: string) => string;
+  /** Leaves everything written so far in the packed journal, half a year on. */
+  readonly pack: () => void;
   /** Takes the last step back, as "Geri al" does while its message is the last. */
   readonly undo: () => string;
 };
 
+const DAY = 86_400_000;
 const HEADER = "Kart No;Tarih;Saat";
 
 const createOffice = (
@@ -147,6 +151,26 @@ const createOffice = (
         staff,
         day,
       }).row,
+    pack: () => {
+      const { data } = engine as WorkforceWorld;
+      now += 100 * DAY;
+      data.transaction(() => {
+        for (let count = 0; count < 2500; count += 1)
+          data.journal.event({
+            type: "test.filler",
+            table: "workforce_setting",
+            rowId: "filler",
+          });
+      });
+      now += 100 * DAY;
+      if (
+        packJournal(data.db, data.transaction, {
+          before: data.now(),
+          limit: 100,
+        }) === 0
+      )
+        throw new Error("Nothing was packed");
+    },
     undo: () => {
       const last = world.call<{ step: number }>("core.undo.peek");
       return world.call<{ label: string }>("core.undo", { step: last.step })

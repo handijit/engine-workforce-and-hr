@@ -67,6 +67,16 @@ const CASES: Readonly<
     }
   >
 > = {
+  "core.rules.save": {
+    run: ({ call }) =>
+      call("core.rules.save", {
+        from: DAY,
+        rules: [
+          { key: "attendance.nightStart", value: "19:00" },
+          { key: "attendance.overtimeNeedsApproval", value: true },
+        ],
+      }),
+  },
   [DOCUMENT_CHOICE_CHANNELS.save]: {
     run: ({ call }) =>
       call(DOCUMENT_CHOICE_CHANNELS.save, {

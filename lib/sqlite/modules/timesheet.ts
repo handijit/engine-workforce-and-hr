@@ -19,7 +19,7 @@ import type {
 import { z } from "zod";
 
 import { readDays, waitingDays } from "../day-view";
-import { id, period, reason } from "../input";
+import { day, id, period, reason } from "../input";
 import { periodText } from "../periods";
 import { WORKFORCE_TABLE } from "../schema";
 import { timesheetTable } from "../timesheet-table";
@@ -175,7 +175,7 @@ const readTimesheet = (
 
 /** `timesheet`: a month approved, opened again and given away as a file. */
 const timesheetModule = (world: WorkforceWorld): OperationTable => {
-  const { clock, data, hooks, operations, setting, undo } = world;
+  const { clock, data, hooks, operations, undo } = world;
   const lines = createStore(data, WORKFORCE_TABLE.period_line);
 
   hooks.todayItems.push((today) => {
@@ -206,6 +206,12 @@ const timesheetModule = (world: WorkforceWorld): OperationTable => {
       input: z.object({ period, department: id.nullable().default(null) }),
       run: ({ department, period: month }) =>
         readTimesheet(world, month, department),
+    }),
+    /** The approved months a change from a day on leaves alone. */
+    "timesheet.closed": operation({
+      input: z.object({ from: day }),
+      run: ({ from }) =>
+        world.periods.closed().filter((each) => each >= periodOf(from)),
     }),
     "timesheet.approve": operation({
       input: z.object({ period }),
@@ -252,7 +258,6 @@ const timesheetModule = (world: WorkforceWorld): OperationTable => {
           status: "approved",
           approved_at: clock.now(),
           approval_no: approvalNo,
-          overtime_by_approval: setting("attendance.overtimeNeedsApproval"),
         });
         // Kept as it is approved: what the company changes later never reaches it.
         world.outputs.render({ output: "timesheet", record: month });

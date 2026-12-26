@@ -80,8 +80,11 @@ type UnknownCard = {
 /** `devices.status`. */
 type ReaderStatus = {
   readonly id: string;
+  readonly version: number;
   readonly name: string;
   readonly kind: "card_terminal" | "qr_terminal" | "screen";
+  readonly direction: string;
+  readonly active: boolean;
   readonly state: "unused" | "error" | "waiting" | "silent" | "current";
   readonly lastPassAt: string | null;
   readonly lastImportAt: string | null;

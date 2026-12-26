@@ -17,6 +17,7 @@ const WORKFORCE_OUTPUT_CHANNELS = Object.freeze([
 /** The hand-written operations (engine document section 5.2), each with its access. */
 const WORKFORCE_OPERATIONS: Readonly<Record<string, ChannelAccess>> =
   Object.freeze({
+    "core.rules.save": "write",
     "core.undo.peek": "read",
     "core.document.choices": "read",
     "core.document.choices.save": "write",
@@ -63,6 +64,7 @@ const WORKFORCE_OPERATIONS: Readonly<Record<string, ChannelAccess>> =
     "timesheet.read": "read",
     "timesheet.approve": "write",
     "timesheet.unlock": "write",
+    "timesheet.closed": "read",
     "timesheet.csv": "read",
     "consent.status": "read",
     "consent.notice.record": "write",

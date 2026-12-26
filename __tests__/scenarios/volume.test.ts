@@ -99,6 +99,23 @@ it.runIf(process.env["VOLUME"] === "1")(
     timed("the timesheet", 15_000, () =>
       office.call("timesheet.read", { period: "2026-03" })
     );
+    const morning = office.shift("Sabah");
+    const later = (ends_at: string, valid_from: string): void => {
+      office.save(
+        "shifts.shift-type",
+        { ends_at, valid_from },
+        office.call("shifts.shift-type:get", morning)
+      );
+    };
+    timed("a shift's hours from today", 1_000, () =>
+      later("17:15", "2026-04-01")
+    );
+    timed("a shift's hours from a month ago", 15_000, () =>
+      later("17:30", "2026-03-01")
+    );
+    timed("the timesheet after them", 15_000, () =>
+      office.call("timesheet.read", { period: "2026-03" })
+    );
     timed("search", 150, () =>
       office.call("shell.search", { text: "personel 42" })
     );

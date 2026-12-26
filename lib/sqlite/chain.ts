@@ -17,6 +17,7 @@ import { REPORT_MODULE } from "@handijitcom/report/sqlite";
 import {
   ENGINE,
   WORKFORCE_PAST_SQL,
+  WORKFORCE_RULES_SQL,
   WORKFORCE_SCHEMA_V1_SQL,
   WORKFORCE_TABLES,
 } from "./schema";
@@ -46,6 +47,7 @@ const WORKFORCE_MODULE: EngineModule = defineEngineModule({
     `INSERT OR IGNORE INTO workforce_day_queue (staff_id, from_day, to_day)
       SELECT '', day, day FROM workforce_holiday WHERE kind = 'half_day' AND deleted_at IS NULL`,
     WORKFORCE_PAST_SQL,
+    WORKFORCE_RULES_SQL,
   ],
 });
 
