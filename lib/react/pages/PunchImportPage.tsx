@@ -68,6 +68,7 @@ const PunchImportPage = ({
       isLoading={load.isLoading}
       error={load.error}
       onRetry={load.reload}
+      reads={[load]}
       onFinish={() => undefined}
     />
   ) : (

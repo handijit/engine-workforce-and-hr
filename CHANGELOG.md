@@ -15,6 +15,12 @@ All notable changes to this package are documented here. The format follows
 - "Okumaları al": the file or a column changed while the file before was being counted showed the old count and took the
   new file. It is counted anew, and İleri waits for a file that is being read.
 
+### Changed
+
+- A company's file goes to schema step 5 of `@handijitcom/domain-employee`: a staff account's entry taken back on a later
+  day stays on its own, so a past month's account does not change. A file of Kartlı PDKS 1.0.4 opens with every record.
+- Requires @handijitcom/app-kit ^8.27.0 and @handijitcom/domain-employee ^1.8.1.
+
 ## [2.1.1] - 2026-12-26
 
 ### Fixed
