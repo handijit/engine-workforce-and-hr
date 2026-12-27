@@ -10,7 +10,8 @@ const BUDGETS = {
   // 56 kB with the rules each day was worked out by (`rule-past.ts`).
   "build/sqlite.mjs": 57_000,
   // 50.2 kB with the cells edited in place, the forms' own locks and "Şu günden geçerli".
-  "build/react.mjs": 51_000,
+  // 2.1.2: a month's sheet and a counted file kept to their own (50.55 kB measured).
+  "build/react.mjs": 51_500,
   "build/testing.mjs": 3_000,
   "build/main.mjs": 4_000,
   "build/preload.mjs": 1_000,

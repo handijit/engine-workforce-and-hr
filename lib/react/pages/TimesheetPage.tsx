@@ -195,7 +195,8 @@ const Sheet = ({
     navigation.replace({ view: "timesheet", period: next });
   const openMonth = ({ staff }: Row): void =>
     navigation.navigate({ view: "staff", id: staff, tab: "calendar" });
-  const sheet = load.data;
+  // Another month's sheet is not this one's: "Onayla" would close the month it was read for.
+  const sheet = load.data?.period === period ? load.data : null;
   const problem = chosen.error ?? load.error;
   return (
     <Page

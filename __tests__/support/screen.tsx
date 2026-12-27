@@ -68,6 +68,7 @@ const openProgram = async (
     sheet = [],
     printer = () => ({ printed: true, error: null }),
     isReadOnly = false,
+    answers = () => undefined,
   }: {
     readonly office?: Office;
     readonly sheet?: readonly (readonly string[])[];
@@ -75,6 +76,11 @@ const openProgram = async (
     readonly printer?: () => { printed: boolean; error: string | null };
     /** The license is over: the records are only read. */
     readonly isReadOnly?: boolean;
+    /** Answers a call of the page in the program's place, or later than it would. */
+    readonly answers?: (
+      channel: string,
+      input: unknown
+    ) => Promise<unknown> | undefined;
   } = {}
 ): Promise<Office> => {
   // The page's day is the file's: the computer's own would be another from the next midnight on.
@@ -87,8 +93,12 @@ const openProgram = async (
     invoke: (channel: string, input?: unknown): Promise<unknown> => {
       if (channel === "program:invoke") {
         const asked = input as { channel: string; input?: unknown };
+        const other = answers(asked.channel, asked.input);
+        if (other !== undefined) return other;
         return Promise.resolve(office.answer(asked.channel, asked.input));
       }
+      const own = answers(channel, input);
+      if (own !== undefined) return own;
       if (channel === "program:info")
         return Promise.resolve({
           version: "0.1.0",

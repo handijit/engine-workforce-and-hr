@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-27
+
+### Fixed
+
+- Puantaj: "Onayla", "Yazdır" and the Excel and CSV files pressed right after another month was chosen were the month
+  before's, which was still drawn. Until the chosen month arrives nothing of another one is shown or offered.
+- "Okumaları al": the file or a column changed while the file before was being counted showed the old count and took the
+  new file. It is counted anew, and İleri waits for a file that is being read.
+
 ## [2.1.1] - 2026-12-26
 
 ### Fixed

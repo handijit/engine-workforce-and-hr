@@ -17,7 +17,7 @@ import {
   UIVariant,
 } from "@handijitcom/ui";
 import type { ReactElement } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { PunchCount, ReaderStatus } from "../answers";
 import { ChoiceField } from "../fields";
@@ -92,8 +92,11 @@ const PunchImportWizard = ({
   const [mapping, setMapping] = useState<Mapping>({});
   const [count, setCount] = useState<PunchCount | null>(null);
   const [isPicking, setPicking] = useState(false);
+  /** Counts every change of what is taken: a count of the file before it is not this one's. */
+  const changes = useRef(0);
   const pick = async (): Promise<void> => {
     if (reader === null) return;
+    changes.current += 1;
     setPicking(true);
     await act(async () => {
       const picked = await desk.pickFile(reader);
@@ -219,16 +222,25 @@ const PunchImportWizard = ({
               isPicking={isPicking}
               onPick={() => void pick()}
               onMapping={(next) => {
+                changes.current += 1;
                 setMapping(next);
                 setCount(null);
               }}
             />
           ),
           validate: async () => {
+            if (isPicking) return "Dosya okunuyor.";
             if (file === null) return "Okuyucunun dosyasını seçin.";
             if (file.isTaken) return "Bu dosya daha önce alınmış.";
+            const asked = changes.current;
             try {
-              setCount(await call<PunchCount>("punches.import.preview", input));
+              const answer = await call<PunchCount>(
+                "punches.import.preview",
+                input
+              );
+              if (asked !== changes.current)
+                return "Dosya ya da sütunları değişti; yeniden ilerleyin.";
+              setCount(answer);
               return null;
             } catch (error) {
               return sayFailure(error);

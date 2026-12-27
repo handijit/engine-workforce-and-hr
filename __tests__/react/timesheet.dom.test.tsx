@@ -1,5 +1,5 @@
 // Puantaj has one step: the days are worked out by themselves, "Onayla" closes the month.
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect, it } from "vitest";
 
 import { createOffice, line } from "../support/office";
@@ -46,4 +46,40 @@ it("keeps Onayla closed in a month nobody worked in, and says why", async () => 
       String(approve.hasAttribute("disabled"))
   ).toBe("true");
   expect(document.body.textContent).toContain("Bu ay çalışan personel yok.");
+});
+
+// Guard: "Aralık" chosen and Onayla pressed at once approved the month that was still drawn.
+it("offers nothing of the month before while the chosen one is read", async () => {
+  const office = createOffice("2026-04-01");
+  const { card_code: code } = office.person("Ada Kaya");
+  const reader = office.terminal();
+  for (const day of ["2026-02-03", "2026-03-03"])
+    office.take(reader, line(code, day, "08:00", "17:00"), `${day}.csv`);
+  let arrive: () => void = () => undefined;
+  await openProgram("Puantaj", {
+    office,
+    answers: (channel, input) =>
+      channel === "timesheet.read" &&
+      (input as { period: string }).period === "2026-02"
+        ? new Promise((resolve) => {
+            arrive = () => resolve(office.answer(channel, input));
+          })
+        : undefined,
+  });
+  // Last month waits for its approval, so it is the one that opens.
+  await screen.findByRole("table", { name: "Mart 2026 puantajı" });
+  expect(screen.getByRole("button", { name: /^Onayla/ })).toBeTruthy();
+  await click("Önceki ay");
+  await waitFor(() => {
+    expect(screen.queryByRole("button", { name: /^Onayla/ })).toBeNull();
+  });
+  expect(
+    screen.queryByRole("table", { name: "Mart 2026 puantajı" })
+  ).toBeNull();
+  await act(async () => {
+    arrive();
+    await Promise.resolve();
+  });
+  await screen.findByRole("table", { name: "Şubat 2026 puantajı" });
+  expect(screen.getByRole("button", { name: /^Onayla/ })).toBeTruthy();
 });
