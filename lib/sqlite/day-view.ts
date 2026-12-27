@@ -60,14 +60,21 @@ const INSIDE = `coalesce((SELECT p.direction = 'in' FROM entrycontrol_pass p
     AND p.reverses_id IS NULL AND p.deleted_at IS NULL
   ORDER BY p.passed_at DESC, p.id DESC LIMIT 1), 0)`;
 
-const DAY_FROM = `workforce_day d
-  JOIN employee_staff s ON s.id = d.staff_id AND s.deleted_at IS NULL
+/** The days with their people, a removed one's too. */
+const ALL_FROM = `workforce_day d
+  JOIN employee_staff s ON s.id = d.staff_id
   LEFT JOIN employee_department u ON u.id = s.department_id
   LEFT JOIN workforce_shift_type v ON v.id = d.shift_type_id
   LEFT JOIN workforce_day_approval a ON a.staff_id = d.staff_id AND a.day = d.day
     AND a.deleted_at IS NULL`;
+/** The days of the people in the file. */
+const DAY_FROM = ALL_FROM.replace(
+  "s.id = d.staff_id",
+  "s.id = d.staff_id AND s.deleted_at IS NULL"
+);
 
-const SELECT = `SELECT d.staff_id AS staff, s.name, s.code, u.name AS department, d.day,
+const selectFrom = (from: string): string =>
+  `SELECT d.staff_id AS staff, s.name, s.code, u.name AS department, d.day,
     v.name AS shift, d.planned_start AS plannedStart, d.planned_end AS plannedEnd,
     d.first_in AS firstIn, d.last_out AS lastOut, d.worked_min AS workedMin,
     d.late_min AS lateMin, d.early_min AS earlyMin, d.missing_min AS missingMin,
@@ -75,7 +82,7 @@ const SELECT = `SELECT d.staff_id AS staff, s.name, s.code, u.name AS department
     a.overtime_approved_min AS approvedMin,
     d.night_min AS nightMin, d.status, d.day_code AS dayCode, d.issues_json AS issues,
     a.accepted_issues_json AS accepted, coalesce(a.note, '') AS note, ${INSIDE} AS isInside
-  FROM ${DAY_FROM}`;
+  FROM ${from}`;
 
 const minute = (instant: string | null): number | null =>
   instant === null ? null : minuteOf(instant);
@@ -85,12 +92,13 @@ const readDays = (
   { data, minuteNow }: WorkforceWorld,
   where: string,
   params: readonly (string | number | null)[],
-  orderBy = "s.name_sort, s.id, d.day"
+  orderBy = "s.name_sort, s.id, d.day",
+  from = DAY_FROM
 ): readonly DayView[] => {
   const now = minuteNow();
   return (
     data.db
-      .prepare(`${SELECT} WHERE ${where} ORDER BY ${orderBy}`)
+      .prepare(`${selectFrom(from)} WHERE ${where} ORDER BY ${orderBy}`)
       .all(...params) as Raw[]
   ).map(({ accepted, isInside, issues, ...row }) => {
     const facts = {
@@ -116,6 +124,21 @@ const readDays = (
   });
 };
 
+/** One person's days from a day to another, a removed one's too: an approved month keeps them. */
+const readPersonDays = (
+  world: WorkforceWorld,
+  staffId: string,
+  from: string,
+  to: string
+): readonly DayView[] =>
+  readDays(
+    world,
+    "d.staff_id = ? AND d.day BETWEEN ? AND ?",
+    [staffId, from, to],
+    "d.day",
+    ALL_FROM
+  );
+
 /** The days of the open months that wait for a correction. */
 const waitingDays = (
   world: WorkforceWorld,
@@ -132,4 +155,4 @@ const waitingDays = (
   ).filter(({ open }) => open.length > 0);
 
 export type { DayView };
-export { DAY_FROM, readDays, waitingDays };
+export { DAY_FROM, readDays, readPersonDays, waitingDays };

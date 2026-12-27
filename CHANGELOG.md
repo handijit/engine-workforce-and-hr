@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.3] - 2026-12-27
+
+### Fixed
+
+- "Geri al" of an import removed people who had readings, leaves, a right to leave, a notice or a month in the
+  timesheet since. They stay, as "Sil" keeps them, and the answer says why; the others go.
+- A file in which an import taken back before had removed such a person: their page, month, days and leave form open
+  under their name, to be read only ("Silindi").
+
 ## [2.1.2] - 2026-12-27
 
 ### Fixed

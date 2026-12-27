@@ -26,13 +26,13 @@ import type {
 } from "@handijitcom/engine-workforce-and-hr";
 import { z } from "zod";
 
-import { DAY_FROM, readDays, waitingDays } from "../day-view";
+import { DAY_FROM, readDays, readPersonDays, waitingDays } from "../day-view";
 import type { DayView } from "../day-view";
 import { day, id, period, range, reason } from "../input";
 import { readPlans } from "../planner";
 import { WORKFORCE_TABLE } from "../schema";
 import type { WorkforceWorld } from "../world";
-import { needStaff } from "./staff";
+import { knownStaff } from "./staff";
 
 const VIEWS = [
   "all",
@@ -117,7 +117,7 @@ const attendanceModule = (world: WorkforceWorld): OperationTable => {
   const approvals = createStore(data, WORKFORCE_TABLE.day_approval);
 
   const needDay = (staff: string, on: string): DayView => {
-    const [row] = readDays(world, "d.staff_id = ? AND d.day = ?", [staff, on]);
+    const [row] = readPersonDays(world, staff, on, on);
     if (row === undefined)
       throw workforceError("NOT_FOUND", "Bu günün kaydı yok.", "day");
     return row;
@@ -247,13 +247,9 @@ const attendanceModule = (world: WorkforceWorld): OperationTable => {
     "attendance.month": operation({
       input: z.object({ staff: id, period }),
       run: ({ period: month, staff }) => {
-        needStaff(world, staff);
+        knownStaff(world, staff);
         const { from, to } = periodDays(month);
-        const rows = readDays(
-          world,
-          "d.staff_id = ? AND d.day BETWEEN ? AND ?",
-          [staff, from, to]
-        );
+        const rows = readPersonDays(world, staff, from, to);
         return {
           days: rows,
           totals: periodTotals(

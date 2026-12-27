@@ -28,12 +28,12 @@ import type { OutputCode } from "@handijitcom/engine-workforce-and-hr";
 import { createStore } from "@handijitcom/data/sqlite";
 import { z } from "zod";
 
-import { readDays } from "./day-view";
+import { readDays, readPersonDays } from "./day-view";
 import type { DayView } from "./day-view";
 import { day, id, period } from "./input";
 import { readBalance } from "./modules/leave";
 import type { LeaveBalance } from "./modules/leave";
-import { activeCards, needStaff } from "./modules/staff";
+import { activeCards, knownStaff } from "./modules/staff";
 import { readTimesheet } from "./modules/timesheet";
 import { periodText } from "./periods";
 import { readPlans } from "./planner";
@@ -92,7 +92,7 @@ const registerOutputs = (world: WorkforceWorld): void => {
   const { clock, data, outputs, record } = world;
 
   const personOf = (staffId: string) => {
-    const person = needStaff(world, staffId);
+    const person = knownStaff(world, staffId);
     const department =
       person.departmentId === null
         ? ""
@@ -156,15 +156,13 @@ const registerOutputs = (world: WorkforceWorld): void => {
     code: "staff-month",
     layouts: { A4: STAFF_MONTH },
     title: (staffId, params) =>
-      `${periodText(read(z.object({ period }), params).period)} · ${needStaff(world, staffId).name}`,
+      `${periodText(read(z.object({ period }), params).period)} · ${knownStaff(world, staffId).name}`,
     data: (staffId, company, params) => {
       const { period: month } = read(z.object({ period }), params);
       const { from, to } = periodDays(month);
-      const days = readDays(world, "d.staff_id = ? AND d.day BETWEEN ? AND ?", [
-        staffId,
-        from,
-        to,
-      ]).filter(({ status }) => status !== "not_employed");
+      const days = readPersonDays(world, staffId, from, to).filter(
+        ({ status }) => status !== "not_employed"
+      );
       const totals = periodTotals(
         days.map((row) => ({ ...row, overtimeMin: row.countedOvertimeMin }))
       );
@@ -347,7 +345,7 @@ const registerOutputs = (world: WorkforceWorld): void => {
     layouts: { A4: PRIVACY_NOTICE },
     choices: DOCUMENT_RULES["privacy-notice"],
     title: (staffId) =>
-      `${OUTPUT_NAMES["privacy-notice"] as string} · ${needStaff(world, staffId).name}`,
+      `${OUTPUT_NAMES["privacy-notice"] as string} · ${knownStaff(world, staffId).name}`,
     data: (staffId, company) => ({
       company,
       document: {

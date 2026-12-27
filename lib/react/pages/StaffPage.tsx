@@ -1,9 +1,12 @@
 import { todayIso } from "@handijitcom/app-kit";
+import type { ReadOnlyNotice } from "@handijitcom/app-kit";
 import {
   ContentCard,
+  ReadOnlyProvider,
   RecordPage,
   TableCard,
   useNavigation,
+  useReadOnly,
   WriteButton,
 } from "@handijitcom/app-kit/react";
 import {
@@ -143,6 +146,12 @@ const limitText = ({ kind, limitMin, minutes, on }: Limit): string => {
   }
 };
 
+/** A person an import taken back before 2.1.3 removed, while their readings or leaves stand. */
+const REMOVED: ReadOnlyNotice = {
+  message: "Bu personel silinmiş; okumaları ve izinleri duruyor.",
+  tooltip: "Bu personel silinmiş; kaydı yalnız okunur.",
+};
+
 /** Personel: the card, the month, the readings, the leaves, the cards and the privacy records. */
 const StaffPage = ({
   id,
@@ -198,8 +207,10 @@ const StaffPage = ({
     label: "QR kartı yazdır",
     onClick: () => print({ output: "qr-card", record: id }),
   };
+  const isRemoved = person !== undefined && person.deleted_at !== null;
+  const readOnly = useReadOnly();
   return (
-    <>
+    <ReadOnlyProvider notice={isRemoved ? REMOVED : readOnly}>
       <RecordPage
         title={person?.name ?? term("staff")}
         {...(person === undefined
@@ -207,7 +218,10 @@ const StaffPage = ({
           : {
               status: person.active
                 ? { label: "Çalışıyor", tone: "success" as const }
-                : { label: "Ayrıldı", tone: "neutral" as const },
+                : {
+                    label: isRemoved ? "Silindi" : "Ayrıldı",
+                    tone: "neutral" as const,
+                  },
               meta: [
                 `Sicil ${person.code}`,
                 person.department_name,
@@ -618,7 +632,7 @@ const StaffPage = ({
           )}
         </>
       )}
-    </>
+    </ReadOnlyProvider>
   );
 };
 

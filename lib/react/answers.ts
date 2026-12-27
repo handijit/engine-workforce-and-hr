@@ -148,6 +148,8 @@ type LeaveRow = {
 type StaffRow = {
   readonly id: string;
   readonly version: number;
+  /** Set on a removed person whose readings, leaves or months still stand: only read. */
+  readonly deleted_at: string | null;
   readonly name: string;
   readonly code: string;
   readonly tckn: string | null;

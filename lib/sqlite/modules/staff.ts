@@ -10,7 +10,7 @@ import type {
   CredentialId,
   CredentialKind,
 } from "@handijitcom/domain-entry-control";
-import type { RecordService } from "@handijitcom/engine-kit";
+import type { RecordService, RecordServiceRow } from "@handijitcom/engine-kit";
 import {
   operation,
   operationTable,
@@ -42,6 +42,10 @@ const HISTORY = [
   "SELECT 1 FROM workforce_notice WHERE staff_id = ? AND deleted_at IS NULL",
   "SELECT 1 FROM workforce_period_line WHERE staff_id = ?",
 ] as const;
+
+/** Whether the person has rows that keep their card. */
+const hasHistory = ({ data }: WorkforceWorld, staffId: string): boolean =>
+  HISTORY.some((sql) => data.db.prepare(sql).get(staffId) !== undefined);
 
 const CARDS = `FROM entrycontrol_credential c WHERE c.contact_type = '${STAFF_TYPE}'
   AND c.contact_id = t.id AND c.active = 1 AND c.deleted_at IS NULL`;
@@ -91,6 +95,19 @@ const needStaff = (
   return card;
 };
 
+/**
+ * A person a leave, a reading or a month still names, for what only reads: an import taken back
+ * before 2.1.3 removed the card of one who had them.
+ */
+const knownStaff = (world: WorkforceWorld, staffId: string): Staff => {
+  const { staff } = world.services.employee;
+  const card =
+    staff.get(staffId) ??
+    (hasHistory(world, staffId) ? staff.get(staffId, { deleted: true }) : null);
+  if (card === null) throw workforceError("NOT_FOUND", "Personel bulunamadı.");
+  return card;
+};
+
 /** The next personnel number after the highest one in use. */
 const nextCode = ({ data }: WorkforceWorld): string => {
   const { last } = data.db
@@ -106,6 +123,7 @@ const nextCode = ({ data }: WorkforceWorld): string => {
 const employeeRecord = (world: WorkforceWorld): RecordService => {
   const { clock, data } = world;
   const { employee, entry, party } = world.services;
+  const cards = createStore(data, EMPLOYEE_TABLES.staff);
   const terms = createStore(data, WORKFORCE_TABLE.staff_terms);
   const assignments = createStore(data, WORKFORCE_TABLE.schedule_assignment);
   const rights = createStore(data, WORKFORCE_TABLE.leave_entitlement);
@@ -113,8 +131,13 @@ const employeeRecord = (world: WorkforceWorld): RecordService => {
     terms.list({ where: "staff_id = ?", params: [staffId] })[0] as
       TermsRow | undefined;
 
-  /** Takes back what stands beside a card that has no history. */
+  /** Takes back what stands beside a card that has no history; one that has it is refused. */
   const clearBeside = (staffId: string): void => {
+    if (hasHistory(world, staffId))
+      throw workforceError(
+        "BLOCKED",
+        "Okuması, izni ya da puantajı olan personel silinmez; “İşten ayrıldı” deyin."
+      );
     for (const card of activeCards(world, staffId))
       entry.credentials.remove(card.id, card.version);
     for (const store of [assignments, rights, terms])
@@ -153,6 +176,45 @@ const employeeRecord = (world: WorkforceWorld): RecordService => {
     sorts: { code: "CAST(t.code AS INTEGER), t.code_key" },
     filters: { active: "(t.status = 'active')", department: "t.department_id" },
   });
+
+  /** The row of a removed person who has history: their page still opens, to be read. */
+  const removedRow = (staffId: string): RecordServiceRow | null => {
+    const card = cards.get(staffId, { deleted: true });
+    if (card === undefined || !hasHistory(world, staffId)) return null;
+    const { id: own, version, created_at, updated_at, deleted_at } = card;
+    return {
+      id: own as string,
+      version: version as number,
+      created_at: created_at as string,
+      updated_at: updated_at as string,
+      deleted_at: deleted_at as string,
+      name: card["name"],
+      code: card["code"],
+      hired_on: card["hired_on"],
+      left_on: card["left_on"],
+      department: card["department_id"],
+      title: card["title"] || null,
+      note: card["note"] || null,
+      active: false,
+      weekly_hours: 45,
+      night_consent: false,
+      // What went with the card.
+      ...Object.fromEntries(
+        [
+          "tckn",
+          "birth_date",
+          "department_name",
+          "phone",
+          "leave_seniority_from",
+          "card_code",
+          "method",
+          "leave_balance",
+          "schedule",
+          "schedule_name",
+        ].map((field) => [field, null])
+      ),
+    };
+  };
 
   const record = staffRecord(data, employee, {
     contacts: party.contacts,
@@ -235,14 +297,8 @@ const employeeRecord = (world: WorkforceWorld): RecordService => {
     save,
     undoInsert,
     ...view,
+    get: (staffId) => view.get(staffId) ?? removedRow(staffId),
     remove: (item, previous) => {
-      if (
-        HISTORY.some((sql) => data.db.prepare(sql).get(item.id) !== undefined)
-      )
-        throw workforceError(
-          "BLOCKED",
-          "Okuması, izni ya da puantajı olan personel silinmez; “İşten ayrıldı” deyin."
-        );
       clearBeside(item.id);
       record.remove(item, previous);
     },
@@ -478,4 +534,11 @@ const staffModule = (world: WorkforceWorld): OperationTable => {
   };
 };
 
-export { activeCards, issueCard, needStaff, staffModule, stopLeavers };
+export {
+  activeCards,
+  issueCard,
+  knownStaff,
+  needStaff,
+  staffModule,
+  stopLeavers,
+};
