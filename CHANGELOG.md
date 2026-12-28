@@ -24,6 +24,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
+- Giriş çıkış and Düzeltmeler open with their first tab, Tümü.
 - The lists tell more without a page being opened: the state, the telephone, the overtime, the shift and the note of a
   day; the title, the telephone and the first day of a person; the department and the note of a leave; what is left
   first in the balances. The timesheet shows work on holidays, lateness and the department. A card says when it was given.

@@ -19,10 +19,10 @@ import { DayDrawer } from "../parts/day-drawer";
 import type { IssuesTab, Route } from "../routes";
 
 const TABS = [
+  { id: "all", label: "Tümü" },
   { id: "single_punch", label: "Tek okuma" },
   { id: "off_shift", label: "Vardiya dışı" },
   { id: "unknown", label: "Tanınmayan kart" },
-  { id: "all", label: "Tümü" },
 ] as const satisfies readonly {
   readonly id: IssuesTab;
   readonly label: string;

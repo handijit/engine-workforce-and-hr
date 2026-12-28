@@ -30,11 +30,11 @@ import { TakenFiles } from "../parts/taken-files";
 import type { AttendanceTab, DayTab, Route } from "../routes";
 
 const TABS = [
+  { id: "all", label: "Tümü" },
   { id: "late", label: "Geç kalan" },
   { id: "early", label: "Erken çıkan" },
   { id: "absent", label: "Gelmeyen" },
   { id: "inside", label: "İçeride" },
-  { id: "all", label: "Tümü" },
 ] as const satisfies readonly { readonly id: DayTab; readonly label: string }[];
 
 /** Bugün's boxes that have no tab: a choice over every day. */
