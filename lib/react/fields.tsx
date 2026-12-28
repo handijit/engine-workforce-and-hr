@@ -5,12 +5,13 @@ import {
   Field,
   FormGridItem,
   Input,
+  Radio,
   SegmentedControl,
   Select,
 } from "@handijitcom/ui";
 import type { FormGridSpan } from "@handijitcom/ui";
 import type { ReactElement } from "react";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { useNamed } from "./kit";
 import type { Named, Page } from "./kit";
@@ -142,6 +143,76 @@ const SegmentField = <Value extends string>({
   </FormGridItem>
 );
 
+/** Why something is done: the usual reasons all in sight, or the user's own words. */
+const ReasonField = ({
+  choices,
+  error,
+  onChange,
+  value,
+}: {
+  readonly choices: readonly string[];
+  readonly error?: string | undefined;
+  readonly value: string;
+  readonly onChange: (reason: string) => void;
+}): ReactElement => {
+  const name = useId();
+  const [isOther, setOther] = useState(false);
+  return (
+    <>
+      <FormGridItem span={12}>
+        <Field
+          {...fieldOf({
+            label: "Neden",
+            isRequired: true,
+            error: isOther ? undefined : error,
+          })}
+        >
+          {({ id, ...aria }) => (
+            <div
+              {...aria}
+              id={id}
+              role="radiogroup"
+              aria-label="Neden"
+              className="workforce-choices"
+            >
+              {choices.map((choice) => (
+                <Radio
+                  key={choice}
+                  name={name}
+                  label={choice}
+                  checked={!isOther && value === choice}
+                  onChange={() => {
+                    setOther(false);
+                    onChange(choice);
+                  }}
+                />
+              ))}
+              <Radio
+                name={name}
+                label="Başka bir neden"
+                checked={isOther}
+                onChange={() => {
+                  setOther(true);
+                  onChange("");
+                }}
+              />
+            </div>
+          )}
+        </Field>
+      </FormGridItem>
+      {isOther && (
+        <TextField
+          label="Nedeni yazın"
+          isRequired
+          error={error}
+          value={value}
+          onChange={onChange}
+        />
+      )}
+    </>
+  );
+};
+
 type Person = Named & {
   readonly code: string;
   readonly department_name: string | null;
@@ -247,6 +318,7 @@ export {
   ChoiceField,
   DepartmentSelect,
   MomentField,
+  ReasonField,
   optionsOf,
   SegmentField,
   StaffField,

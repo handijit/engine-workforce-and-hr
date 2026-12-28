@@ -25,7 +25,7 @@ import type { Periods } from "./periods";
 import { readPlans } from "./planner";
 import type { Plans } from "./planner";
 import type { DayRules } from "./rule-past";
-import { STAFF_TYPE } from "./services";
+import { saysStart, STAFF_TYPE } from "./services";
 
 type Range = { from: string; to: string };
 
@@ -156,13 +156,13 @@ const createDays = (
         day_code, issues_json, computed_at, needs_approval)
       VALUES (${Array.from({ length: 18 }, () => "?").join(", ")})`
   );
-  // The first day the file knows about: the first reading of a person that counts, or the day the
+  // The first day the file knows about: the first reading of a reader (`saysStart`), or the day the
   // file was made. A pattern given from a day of hire years back says nothing about those years.
   const firstDay = db.prepare(
     `SELECT min(
-        coalesce((SELECT passed_at FROM entrycontrol_pass
-          WHERE subject_type = '${STAFF_TYPE}' AND reversed_by IS NULL AND reverses_id IS NULL
-          ORDER BY passed_at LIMIT 1), '9999'),
+        coalesce((SELECT p.passed_at FROM entrycontrol_pass p
+          WHERE ${saysStart("p")} AND p.reversed_by IS NULL
+          ORDER BY p.passed_at LIMIT 1), '9999'),
         coalesce((SELECT min(created_at) FROM data_company), '9999')) AS at`
   );
   const lastDay = db.prepare(

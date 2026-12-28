@@ -730,7 +730,10 @@ const CalendarTab = ({
   const [period, setPeriod] = useState(periodOf(todayIso()));
   const [open, setOpen] = useState<string | null>(null);
   const load = useLoad(
-    () => call<StaffMonth>("attendance.month", { staff, period }),
+    async () => ({
+      ...(await call<StaffMonth>("attendance.month", { staff, period })),
+      period,
+    }),
     [staff, period, round]
   );
   const totals = load.data?.totals;
@@ -741,8 +744,18 @@ const CalendarTab = ({
         actions={<MonthField value={period} onChange={setPeriod} />}
       >
         {load.error !== null && <Alert tone="danger">{load.error}</Alert>}
-        {load.data?.days.length === 0 && <p>Bu ayda hesaplanmış gün yok.</p>}
-        <MonthCalendar days={load.data?.days ?? []} onOpen={setOpen} />
+        {load.data !== null && (
+          <>
+            {load.data.empty.length > 0 && (
+              <p>Boş günde kayıt yok; okuma eklemek için güne basın.</p>
+            )}
+            <MonthCalendar
+              period={load.data.period}
+              month={load.data}
+              onOpen={setOpen}
+            />
+          </>
+        )}
       </ContentCard>
       {totals !== undefined && (
         <ContentCard title="Ayın toplamı">
@@ -789,6 +802,8 @@ const PunchesTab = ({
 }): ReactElement => {
   const { call } = useEngine();
   const [period, setPeriod] = useState(periodOf(todayIso()));
+  /** The day a reading was opened with. */
+  const [open, setOpen] = useState<string | null>(null);
   const load = useLoad(
     () =>
       call<readonly PunchRow[]>("punches.list", {
@@ -798,59 +813,71 @@ const PunchesTab = ({
     [staff, period, round]
   );
   return (
-    <TableCard
-      title={`Okumalar · ${monthText(period)}`}
-      toolbar={<MonthField value={period} onChange={setPeriod} />}
-      footer={`${String(load.data?.length ?? 0)} okuma`}
-    >
-      <DataTable<PunchRow>
-        label="Okumalar"
-        density="compact"
-        rows={load.data ?? []}
-        getRowKey={(punch) => punch.id}
-        isLoading={load.isLoading && load.data === null}
-        error={load.error}
-        emptyMessage="Bu ayın okuması yok."
-        columns={[
-          {
-            key: "day",
-            label: "Gün",
-            readOnly: "log",
-            render: ({ day }) => dayText(day),
-          },
-          {
-            key: "time",
-            label: "Saat",
-            readOnly: "log",
-            render: ({ time }) => time,
-          },
-          {
-            key: "way",
-            label: "Yön",
-            readOnly: "log",
-            render: ({ way }) => (way === "in" ? "Giriş" : "Çıkış"),
-          },
-          {
-            key: "reader",
-            label: "Okuyucu",
-            readOnly: "log",
-            render: ({ reader, source }) =>
-              source === "manual" ? PUNCH_SOURCES.manual : reader,
-          },
-          {
-            key: "state",
-            label: "Durum",
-            readOnly: "computed",
-            render: ({ state }) => (
-              <StatusBadge tone={PUNCH_STATES[state].tone}>
-                {PUNCH_STATES[state].label}
-              </StatusBadge>
-            ),
-          },
-          { key: "note", label: "Neden", readOnly: "log", render: punchNote },
-        ]}
-      />
-    </TableCard>
+    <>
+      <TableCard
+        title={`Okumalar · ${monthText(period)}`}
+        toolbar={<MonthField value={period} onChange={setPeriod} />}
+        footer={`${String(load.data?.length ?? 0)} okuma. Okuma eklemek ya da düzeltmek için Aylık takvim'de günü açın.`}
+      >
+        <DataTable<PunchRow>
+          label="Okumalar"
+          density="compact"
+          rows={load.data ?? []}
+          getRowKey={(punch) => punch.id}
+          onRowActivate={(punch) => setOpen(punch.day)}
+          isLoading={load.isLoading && load.data === null}
+          error={load.error}
+          emptyMessage="Bu ayın okuması yok."
+          columns={[
+            {
+              key: "day",
+              label: "Gün",
+              readOnly: "log",
+              render: ({ day }) => dayText(day),
+            },
+            {
+              key: "time",
+              label: "Saat",
+              readOnly: "log",
+              render: ({ time }) => time,
+            },
+            {
+              key: "way",
+              label: "Yön",
+              readOnly: "log",
+              render: ({ way }) => (way === "in" ? "Giriş" : "Çıkış"),
+            },
+            {
+              key: "reader",
+              label: "Okuyucu",
+              readOnly: "log",
+              render: ({ reader, source }) =>
+                source === "manual" ? PUNCH_SOURCES.manual : reader,
+            },
+            {
+              key: "state",
+              label: "Durum",
+              readOnly: "computed",
+              render: ({ state }) => (
+                <StatusBadge tone={PUNCH_STATES[state].tone}>
+                  {PUNCH_STATES[state].label}
+                </StatusBadge>
+              ),
+            },
+            { key: "note", label: "Neden", readOnly: "log", render: punchNote },
+          ]}
+        />
+      </TableCard>
+      {open !== null && (
+        <DayDrawer
+          staff={staff}
+          day={open}
+          hasPersonLink={false}
+          onClose={() => setOpen(null)}
+          onChanged={load.reload}
+        />
+      )}
+    </>
   );
 };
 

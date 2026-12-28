@@ -8,6 +8,11 @@
 @import "@handijitcom/domain-attachment/styles.css";
 
 /* The parts of a page or a drawer, one under the other. */
+.workforce-choices {
+  display: grid;
+  gap: var(--hd-space-2);
+}
+
 .workforce-stack {
   display: grid;
   gap: var(--hd-space-4);
@@ -163,7 +168,13 @@
   cursor: pointer;
 }
 
-.workforce-month__day:hover {
+.workforce-month__day:disabled {
+  background: none;
+  color: var(--hd-text-2);
+  cursor: default;
+}
+
+.workforce-month__day:hover:enabled {
   background: var(--hd-bg-inset);
 }
 

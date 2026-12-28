@@ -66,6 +66,8 @@ type StaffMonth = {
   readonly days: readonly DayRow[];
   readonly totals: PeriodTotals;
   readonly isClosed: boolean;
+  /** The days up to today nothing is known of: they are opened to write a reading. */
+  readonly empty: readonly string[];
 };
 
 /** A card nobody holds (`punches.unknown.list`). */
@@ -75,6 +77,8 @@ type UnknownCard = {
   readonly firstAt: string;
   readonly lastAt: string;
   readonly readers: string;
+  /** Why its readings are not its holder's; empty for a card nobody holds. */
+  readonly why: string;
 };
 
 /** `devices.status`. */

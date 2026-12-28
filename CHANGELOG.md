@@ -6,6 +6,28 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- An empty past day opens in the month calendar and takes a reading; every day stands under its own weekday.
+- "Geri al" beside a reading that was left out counts it again (`punches.void.reverse`).
+- Accepting a day with one reading asks whether the hour its shift says is written or the day stays without hours.
+- The usual reasons are picked instead of written, or the user's own is typed.
+- A new file starts with the year's public holidays, in December with the next year's as well.
+- A new person who starts later, or whose name is another's, is told after saving. The leave balances show the personnel
+  number.
+
+### Fixed
+
+- A reading written by hand for a day long past made everybody absent since that day. It is of its person alone now: the
+  days begin with the first reading of a reader, or the day the file was made. What such a reading already said in a file
+  stays (schema step 5).
+- "Çıkış ekle": the day went back to the one that was opened when the way was changed.
+- A way out before the day's first reading is refused with the hour, instead of becoming the way in.
+- Somebody whose way in was after the middle of the shift is late; a day whose only reading is over an hour after the
+  shift's end is told under "Vardiya dışı" too. A day already worked out changes when something of it does.
+- A card whose holder has not started yet, or has left, says so on the entry screen and in Düzeltmeler.
+- The daily report says "İçeride" of somebody still inside, as the lists do.
+
 ## [2.1.3] - 2026-12-27
 
 ### Fixed

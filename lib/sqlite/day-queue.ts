@@ -1,6 +1,6 @@
 import type { SqlConnection } from "@handijitcom/data/sqlite";
 
-import { STAFF_TYPE } from "./services";
+import { saysStart, STAFF_TYPE } from "./services";
 
 /** Every day a file can hold, for a change without an end. */
 const FIRST = "'1900-01-01'";
@@ -44,9 +44,9 @@ const LOCAL_DAY = "date($.passed_at, '+3 hours')";
 const isStaff = `$.subject_type = '${STAFF_TYPE}'`;
 
 /** A reading before every other one that counts: the file knows its days from another day on. */
-const isFirst = `${isStaff} AND $.reverses_id IS NULL AND NOT EXISTS (
+const isFirst = `${saysStart("$")} AND NOT EXISTS (
   SELECT 1 FROM entrycontrol_pass p WHERE p.passed_at < $.passed_at
-    AND p.subject_type = '${STAFF_TYPE}' AND p.reversed_by IS NULL AND p.reverses_id IS NULL)`;
+    AND ${saysStart("p")} AND p.reversed_by IS NULL)`;
 
 /** The days from a rule's change on: a pattern's are those of the people who follow it. */
 const RULE_CHANGED = `SELECT '', date($.until_on, '+1 day'), ${LAST} WHERE $.kind <> 'schedule'

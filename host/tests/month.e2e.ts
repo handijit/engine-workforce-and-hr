@@ -170,9 +170,6 @@ test("a month from the terminal's file to the destruction of its readings", asyn
     const box = dialog(page);
     await field(box, "Saat").fill("17:00");
     await button(box, "Kaydet").click();
-    await expect(box.getByText(/Nedenini yazın/)).toBeVisible();
-    await field(box, "Neden").fill("Çıkış okutmayı unuttu");
-    await button(box, "Kaydet").click();
     await expect(page.getByTestId("day-drawer")).toContainText("Elle");
     await closeDrawer(page);
     await page.keyboard.press("Escape");
@@ -211,7 +208,7 @@ test("a month from the terminal's file to the destruction of its readings", asyn
     await closeDrawer(page);
     await openMonth();
     await button(page, "Kilidi aç").click();
-    await field(dialog(page), "Neden").fill("Fazla çalışma eklenecek");
+    await dialog(page).getByLabel("Yanlış bir gün düzeltilecek").check();
     await button(dialog(page), "Kilidi aç").click();
     await expect(page.getByText("Açık", { exact: true })).toBeVisible();
     await button(page, "Onayla").click();

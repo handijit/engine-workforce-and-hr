@@ -258,9 +258,11 @@ const LeaveDialog = ({
             </FormGridItem>
           )}
           {(count.data?.after ?? 0) < 0 && (
-            <Alert tone="warning" variant="inline">
-              Yıllık izin bakiyesi eksiye düşer.
-            </Alert>
+            <FormGridItem span={12}>
+              <Alert tone="warning" variant="inline">
+                Yıllık izin bakiyesi eksiye düşer.
+              </Alert>
+            </FormGridItem>
           )}
         </>
       )}

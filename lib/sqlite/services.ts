@@ -17,7 +17,7 @@ import { minuteOf, dayOf } from "@handijitcom/engine-workforce-and-hr";
 
 import { createCardMove, moveReferences, referencesTo } from "./merge";
 import { createEmployments } from "./employment";
-import { WORKFORCE_TABLES } from "./schema";
+import { BY_HAND_UNTIL, WORKFORCE_TABLES } from "./schema";
 
 /** The record type a card or a reading names a person of the staff by. */
 const STAFF_TYPE = "employee.staff";
@@ -44,6 +44,16 @@ const REFERENCES = {
   "party.contact": referencesTo(WORKFORCE_TABLES, "party_contact"),
   "party.account": referencesTo(WORKFORCE_TABLES, "party_account"),
 } as const;
+
+/**
+ * Whether a reading (`p`) says from when the file knows its days: a reader's does; one written by
+ * hand for a day long past is of its person alone, or everybody would be absent since that day.
+ * Those written before the rule keep what they said.
+ */
+const saysStart = (p: string): string =>
+  `${p}.subject_type = '${STAFF_TYPE}' AND ${p}.reverses_id IS NULL
+    AND (${p}.source <> 'manual' OR ${p}.created_at <= coalesce((SELECT trim(value_json, '"')
+      FROM workforce_setting WHERE key = '${BY_HAND_UNTIL}' AND deleted_at IS NULL), ''))`;
 
 /**
  * Whether a reading of a card is its holder's: on a day they work here, and never from before the
@@ -142,4 +152,4 @@ const createServices = (
 };
 
 export type { WorkforceServices };
-export { createServices, STAFF_TYPE };
+export { createServices, saysStart, STAFF_TYPE };

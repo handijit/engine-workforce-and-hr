@@ -12,7 +12,14 @@ import { WholeNumberInput } from "@handijitcom/app-kit/react";
 import { Field, FormGridItem } from "@handijitcom/ui";
 
 import type { DayRow } from "../answers";
-import { MomentField, SegmentField, StaffField, TextField } from "../fields";
+import {
+  ChoiceField,
+  MomentField,
+  ReasonField,
+  SegmentField,
+  StaffField,
+  TextField,
+} from "../fields";
 import { dayText, labelIn, useRun } from "../kit";
 import type { Named } from "../kit";
 import { ActionDialog, ReasonDialog, reasonProblem } from "./action";
@@ -29,9 +36,28 @@ type DayDialogProps = {
   readonly onDone: () => void;
 };
 
-/** What a day lacks: the way out of a day somebody came to, else the way in. */
-const missingWay = ({ firstIn }: Pick<DayRow, "firstIn">): Way =>
-  firstIn === null ? "in" : "out";
+/** Why a reading is written by hand, most of the time. */
+const FORGOTTEN = [
+  "Kartını unuttu",
+  "Okuyucu bozuktu",
+  "Dış görevdeydi",
+] as const;
+const LEFT_OUT = ["Yanlışlıkla okutuldu", "Kartı başkası okuttu"];
+const AS_IT_IS = ["Saati bilinmiyor", "Süresi önemli değil"];
+
+/**
+ * What a day lacks: the way out of a day somebody came to, else the way in. Somebody first read
+ * after the shift had ended was not read on the way in.
+ */
+const missingWay = ({
+  firstIn,
+  lastOut,
+  plannedEnd,
+}: Pick<DayRow, "firstIn" | "lastOut" | "plannedEnd">): Way =>
+  firstIn === null ||
+  (lastOut === null && plannedEnd !== null && firstIn > plannedEnd)
+    ? "in"
+    : "out";
 
 /** The day a forgotten reading most likely belongs to: a night's way out is the morning after. */
 const likelyDay = ({ day, plannedEnd }: DayRow, way: Way): string =>
@@ -45,9 +71,11 @@ const ManualDialog = ({
 }: DayDialogProps): ReactElement => {
   const { ask } = useRun();
   const [way, setWay] = useState<Way>(missingWay(row));
-  const [day, setDay] = useState(likelyDay(row, missingWay(row)));
+  // The day follows the way only until it is chosen by hand.
+  const [chosenDay, setDay] = useState<string | null>(null);
+  const day = chosenDay ?? likelyDay(row, way);
   const [time, setTime] = useState("");
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState<string>(FORGOTTEN[0]);
   const planned = way === "in" ? row.plannedStart : row.plannedEnd;
   return (
     <ActionDialog
@@ -91,10 +119,7 @@ const ManualDialog = ({
             options={WAYS}
             value={way}
             error={problem("way")}
-            onChange={(next) => {
-              setWay(next);
-              setDay(likelyDay(row, next));
-            }}
+            onChange={setWay}
           />
           <MomentField
             label="Gün"
@@ -105,9 +130,8 @@ const ManualDialog = ({
             value={day}
             onChange={setDay}
           />
-          <TextField
-            label="Neden"
-            isRequired
+          <ReasonField
+            choices={FORGOTTEN}
             error={problem("reason")}
             value={reason}
             onChange={setReason}
@@ -118,30 +142,98 @@ const ManualDialog = ({
   );
 };
 
-/** Olduğu gibi kabul: the day stays as it was worked out, and says why. */
+/** The moment the reading a day lacks was due by its shift; null when that says nothing. */
+const dueMoment = (row: DayRow): number | null => {
+  const way = missingWay(row);
+  const due = way === "in" ? row.plannedStart : row.plannedEnd;
+  const read = row.firstIn ?? row.lastOut;
+  if (due === null || read === null) return null;
+  return (way === "in" ? due < read : due > read) ? minuteOf(due) : null;
+};
+
+/**
+ * Olduğu gibi kabul: the day stays as it was worked out, and says why. A day with one reading has
+ * no hours, so the hour its shift says is offered first.
+ */
 const AcceptDialog = ({
   onClose,
   onDone,
   row,
 }: DayDialogProps): ReactElement => {
   const { ask } = useRun();
+  const [reason, setReason] = useState("");
+  const [choice, setChoice] = useState<"write" | "leave" | null>(null);
+  const way = missingWay(row);
+  const due = row.open.includes("single_punch") ? dueMoment(row) : null;
+  const isWriting = due !== null && choice === "write";
   return (
-    <ReasonDialog
+    <ActionDialog
       title="Günü olduğu gibi kabul et"
       description={`${row.name} · ${dayText(row.day)} · ${row.open
         .map((issue) => labelIn(ISSUES, issue))
-        .join(", ")}. Gün düzeltme listesinden çıkar; süresi değişmez.`}
-      submitLabel="Kabul et"
+        .join(", ")}. Gün düzeltme listesinden çıkar.`}
+      submitLabel={isWriting ? "Saati yaz" : "Kabul et"}
+      fields={["reason"]}
       onClose={onClose}
-      onSubmit={async (reason) => {
-        await ask(
-          "attendance.issues.accept",
-          { staff: row.staff, day: row.day, issues: row.open, reason },
-          { done: "Gün olduğu gibi kabul edildi.", onUndone: onDone }
-        );
+      check={() => ({
+        choice: due !== null && choice === null ? "Birini seçin." : undefined,
+        reason: reasonProblem(reason),
+      })}
+      onSubmit={async () => {
+        if (due !== null && choice === "write")
+          await ask(
+            "punches.manual.add",
+            {
+              staff: row.staff,
+              day: dayOf(due),
+              time: timeOf(due),
+              way,
+              reason,
+            },
+            { done: "Okuma eklendi." }
+          );
+        else
+          await ask(
+            "attendance.issues.accept",
+            { staff: row.staff, day: row.day, issues: row.open, reason },
+            { done: "Gün olduğu gibi kabul edildi.", onUndone: onDone }
+          );
         onDone();
       }}
-    />
+    >
+      {(problem) => (
+        <>
+          {due !== null && (
+            <ChoiceField<"write" | "leave">
+              label={way === "in" ? "Eksik giriş" : "Eksik çıkış"}
+              isRequired
+              error={problem("choice")}
+              options={[
+                {
+                  value: "write",
+                  label: `${way === "in" ? "Giriş" : "Çıkış"} ${timeOf(due)} yazılsın`,
+                },
+                {
+                  value: "leave",
+                  label: "Saatsiz kalsın: gün sayılır, çalışma süresi yazılmaz",
+                },
+              ]}
+              value={choice}
+              onChange={(next) => {
+                setChoice(next);
+                setReason("");
+              }}
+            />
+          )}
+          <ReasonField
+            choices={isWriting ? FORGOTTEN : AS_IT_IS}
+            error={problem("reason")}
+            value={reason}
+            onChange={setReason}
+          />
+        </>
+      )}
+    </ActionDialog>
   );
 };
 
@@ -161,6 +253,7 @@ const VoidDialog = ({
       title="Okumayı geçersiz say"
       description={`Saat ${punch.time} okuması çalışma süresine katılmaz; kayıtta nedeniyle birlikte durur.`}
       submitLabel="Geçersiz say"
+      choices={LEFT_OUT}
       onClose={onClose}
       onSubmit={async (reason) => {
         await ask(
@@ -242,8 +335,11 @@ const AssignCardDialog = ({
   code,
   onClose,
   onDone,
+  why,
 }: {
   readonly code: string;
+  /** Why the card's holder has none of its readings; empty for a card nobody holds. */
+  readonly why: string;
   readonly onClose: () => void;
   readonly onDone: () => void;
 }): ReactElement => {
@@ -252,7 +348,7 @@ const AssignCardDialog = ({
   return (
     <ActionDialog
       title="Kartı personele bağla"
-      description={`Kart no ${code}. Bekleyen okumaları seçtiğiniz personelin günlerine geçer.`}
+      description={`Kart no ${code}. ${why === "" ? "" : `${why}. `}Bekleyen okumaları seçtiğiniz personelin günlerine geçer.`}
       submitLabel="Bağla"
       fields={["staff"]}
       onClose={onClose}

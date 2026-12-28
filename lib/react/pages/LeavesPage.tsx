@@ -216,6 +216,12 @@ const LeavesPage = ({
                 ),
               },
               {
+                key: "code",
+                label: "Sicil no",
+                readOnly: "page",
+                render: ({ code }) => code,
+              },
+              {
                 key: "department",
                 label: "Departman",
                 readOnly: "page",

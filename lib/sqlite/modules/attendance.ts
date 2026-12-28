@@ -8,6 +8,7 @@ import {
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import {
   COUNTED_OVERTIME,
+  daysIn,
   dayStart,
   instantOf,
   ISSUE_CODES,
@@ -28,6 +29,7 @@ import { z } from "zod";
 
 import { DAY_FROM, readDays, readPersonDays, waitingDays } from "../day-view";
 import type { DayView } from "../day-view";
+import { createEmployments, worksOn } from "../employment";
 import { day, id, period, range, reason } from "../input";
 import { readPlans } from "../planner";
 import { WORKFORCE_TABLE } from "../schema";
@@ -113,7 +115,7 @@ type ApprovalRow = {
 
 /** `attendance`: the days worked out, what waits in them, overtime and the legal limits. */
 const attendanceModule = (world: WorkforceWorld): OperationTable => {
-  const { data, days, hooks, operations, periods } = world;
+  const { clock, data, days, hooks, operations, periods } = world;
   const approvals = createStore(data, WORKFORCE_TABLE.day_approval);
 
   const needDay = (staff: string, on: string): DayView => {
@@ -121,6 +123,53 @@ const attendanceModule = (world: WorkforceWorld): OperationTable => {
     if (row === undefined)
       throw workforceError("NOT_FOUND", "Bu günün kaydı yok.", "day");
     return row;
+  };
+  const employments = createEmployments(data.db);
+  /** The days a person worked here and nothing is known of: a reading can be written to them. */
+  const emptyDays = (
+    staff: string,
+    from: string,
+    to: string,
+    known: ReadonlySet<string>
+  ): readonly string[] => {
+    const today = clock.today();
+    const stays = employments.of(staff);
+    return daysIn(from, to < today ? to : today).filter(
+      (each) => !known.has(each) && worksOn(stays, each)
+    );
+  };
+  /** A day from before the readings, as a day with none. */
+  const emptyDay = (staff: string, on: string): DayView => {
+    const { code, name } = knownStaff(world, staff);
+    if (emptyDays(staff, on, on, new Set()).length === 0)
+      throw workforceError("NOT_FOUND", "Bu günün kaydı yok.", "day");
+    return {
+      staff,
+      name,
+      code: code ?? "",
+      department: null,
+      day: on,
+      shift: null,
+      plannedStart: null,
+      plannedEnd: null,
+      firstIn: null,
+      lastOut: null,
+      workedMin: 0,
+      lateMin: 0,
+      earlyMin: 0,
+      missingMin: 0,
+      overtimeMin: 0,
+      countedOvertimeMin: 0,
+      approvedMin: null,
+      nightMin: 0,
+      status: "unplanned",
+      dayCode: "",
+      issues: [],
+      accepted: [],
+      state: "unknown",
+      open: [],
+      note: "",
+    };
   };
   /** Changes a day's approval, made with its first change. */
   const approve = (
@@ -230,7 +279,7 @@ const attendanceModule = (world: WorkforceWorld): OperationTable => {
           limit: 10,
         });
         return {
-          row: needDay(staff, on),
+          row: readPersonDays(world, staff, on, on)[0] ?? emptyDay(staff, on),
           punches: [...(own?.own ?? []), ...(own?.stray ?? [])].map(
             (punch) => punch.id
           ),
@@ -256,6 +305,12 @@ const attendanceModule = (world: WorkforceWorld): OperationTable => {
             rows.map((row) => ({ ...row, overtimeMin: row.countedOvertimeMin }))
           ),
           isClosed: periods.isClosed(from),
+          empty: emptyDays(
+            staff,
+            from,
+            to,
+            new Set(rows.map((row) => row.day))
+          ),
         };
       },
     }),

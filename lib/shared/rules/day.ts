@@ -34,6 +34,9 @@ const BLOCKING_ISSUES: readonly IssueCode[] = Object.freeze([
   "unknown_order",
 ]);
 
+/** Up to so long after the shift's end a single reading is taken for the way out, in minutes. */
+const LEAVING_MIN = 60;
+
 /** The letters of the timesheet that are not a leave type's. */
 const DAY_CODES = Object.freeze({
   worked: "X",
@@ -278,12 +281,19 @@ const calculateDay = (facts: DayFacts): DayResult => {
       : 0;
   if (punches.own.length === 1) {
     // Late is told while the person is still inside; a reading of the shift's second half may as
-    // well be the way out of somebody who forgot the way in.
+    // well be the way out of somebody who forgot the way in, unless its way is said.
     const isWayIn =
+      first.way === "in" ||
+      (first.way === null &&
+        expected !== null &&
+        first.at < (expected.from + expected.to) / 2);
+    const lateMin = isWayIn ? lateOf(first.at) : 0;
+    // The only reading of the day is after the shift has ended: nobody was read in it.
+    const isAfter =
       first.way !== "out" &&
       expected !== null &&
-      first.at < (expected.from + expected.to) / 2;
-    const lateMin = isWayIn ? lateOf(first.at) : 0;
+      expected.to > expected.from &&
+      first.at > expected.to + LEAVING_MIN;
     return {
       ...blank,
       ...(first.way === "out" ? { lastOut: first.at } : { firstIn: first.at }),
@@ -291,7 +301,10 @@ const calculateDay = (facts: DayFacts): DayResult => {
       missingMin: lateMin,
       status: "incomplete",
       dayCode,
-      issues: ["single_punch", ...stray],
+      issues: [
+        "single_punch",
+        ...(isAfter && stray.length === 0 ? (["off_shift"] as const) : stray),
+      ],
     };
   }
 

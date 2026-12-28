@@ -26,7 +26,8 @@ it("approves last month in one step, and opens it again with a reason", async ()
   expect(screen.queryByRole("button", { name: "Kilitle" })).toBeNull();
 
   await click("Kilidi aç");
-  fireEvent.change(await screen.findByLabelText(/^Neden/), {
+  fireEvent.click(await screen.findByLabelText("Başka bir neden"));
+  fireEvent.change(await screen.findByLabelText(/^Nedeni yazın/), {
     target: { value: "Bir gün izinliymiş" },
   });
   const [, submit] = screen.getAllByRole("button", { name: "Kilidi aç" });

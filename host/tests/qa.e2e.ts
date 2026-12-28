@@ -292,7 +292,6 @@ const TASKS: readonly TaskSpec[] = [
       await openRow(own, ONE_READING);
       await click(own, "Çıkış ekle");
       await field(box(own), "Saat").fill("17:00");
-      await field(box(own), "Neden").fill("Çıkış okutmayı unuttu");
       await click(box(own), "Kaydet");
       await own.getByText("Okuma eklendi.").waitFor();
     },
@@ -343,7 +342,9 @@ const TASKS: readonly TaskSpec[] = [
       for (let left = await waiting.count(); left > 0; left -= 1) {
         await openLink(waiting.first());
         await click(own, "Olduğu gibi kabul et");
-        await field(box(own), "Neden").fill("Çıkış saati bilinmiyor");
+        await box(own).getByRole("combobox", { name: "Eksik çıkış" }).click();
+        await own.getByRole("option", { name: /^Saatsiz kalsın/ }).click();
+        await box(own).getByLabel("Saati bilinmiyor").check();
         await click(box(own), "Kabul et");
         await own.getByText("Gün olduğu gibi kabul edildi.").first().waitFor();
         await closeDrawer(own);

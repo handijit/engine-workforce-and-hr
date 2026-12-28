@@ -22,15 +22,18 @@ import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import {
   dayOf,
   dayStart,
+  dayText,
   countedPunches,
   instantOf,
   minuteOf,
+  shiftDay,
   timeMinutes,
   timeOf,
   workforceError,
 } from "@handijitcom/engine-workforce-and-hr";
 import { z } from "zod";
 
+import { createPunchReader } from "../days";
 import { createEmployments } from "../employment";
 import { day, id, nothing, range, reason, time } from "../input";
 import { manualPoint } from "../manual-point";
@@ -65,6 +68,8 @@ type UnknownCard = {
   readonly firstAt: string;
   readonly lastAt: string;
   readonly readers: string;
+  /** Why its readings are nobody's though it has a holder; empty without one. */
+  readonly why: string;
 };
 
 type RowError = { readonly row: number; readonly message: string };
@@ -315,15 +320,51 @@ const punchesModule = (world: WorkforceWorld): OperationTable => {
     periods.requireOpen(own as string);
   };
 
+  /**
+   * Refuses a way out before everything read that day: the day would begin with it. A day with no
+   * reading takes it, and waits for its way in.
+   */
+  const requireWayIn = (staffId: string, at: number): void => {
+    const { split } = readPlans(data).of(staffId);
+    const on = dayOf(at);
+    const read = createPunchReader(data)(
+      staffId,
+      shiftDay(on, -1),
+      shiftDay(on, 1)
+    );
+    const [own] = split([{ id: "", at, pointId: "", way: null }]).keys();
+    const first = split(read).get(own as string)?.own[0];
+    if (first === undefined || first.at < at) return;
+    throw workforceError(
+      "INVALID",
+      `Çıkış girişten önce olamaz: günün ilk okuması ${timeOf(first.at)}. Daha geç bir saat yazın ya da önce girişi ekleyin.`,
+      "time"
+    );
+  };
+
   const needPass = (passId: string) => {
     const pass = entry.passes.get(passId as PassId);
     if (pass === null) throw workforceError("NOT_FOUND", "Okuma bulunamadı.");
     return pass;
   };
 
+  /** Why a reading of a card that has a holder is not theirs; empty for a card nobody holds. */
+  const holderNote = (code: string): string => {
+    const holder = entry.credentials.byCode(code)?.contact ?? null;
+    if (holder === null) return "";
+    const today = clock.today();
+    const stays = createEmployments(data.db).of(holder.id);
+    const next = stays.find(({ from }) => from > today);
+    if (next !== undefined)
+      return `Kartın sahibinin işe girişi ${dayText(next.from)}`;
+    return stays.length > 0 && stays.every(({ to }) => to !== null)
+      ? "Kartın sahibi işten ayrılmış"
+      : "";
+  };
+
   /** Every card nobody holds, the last read first; one read in two spellings is one card. */
   const unknownCards = (): readonly UnknownCard[] => {
-    const cards = new Map<string, UnknownCard>();
+    const cards = new Map<string, Omit<UnknownCard, "why">>();
     for (const row of data.db
       .prepare(
         `SELECT p.presented_code AS code, count(*) AS count, min(p.passed_at) AS firstAt,
@@ -333,7 +374,7 @@ const punchesModule = (world: WorkforceWorld): OperationTable => {
             AND p.subject_id IS NULL
           GROUP BY p.presented_code ORDER BY lastAt DESC, p.presented_code`
       )
-      .all() as UnknownCard[]) {
+      .all() as Omit<UnknownCard, "why">[]) {
       const key = codeKey(row.code);
       const seen = cards.get(key);
       cards.set(
@@ -347,7 +388,10 @@ const punchesModule = (world: WorkforceWorld): OperationTable => {
             }
       );
     }
-    return [...cards.values()];
+    return [...cards.values()].map((card) => ({
+      ...card,
+      why: holderNote(card.code),
+    }));
   };
 
   hooks.todayItems.push(() => {
@@ -538,6 +582,7 @@ const punchesModule = (world: WorkforceWorld): OperationTable => {
           way: pass.direction,
           at: pass.passedAt,
           code: pass.code,
+          why: pass.subject === null ? holderNote(pass.code) : "",
         };
       },
     }),
@@ -566,6 +611,7 @@ const punchesModule = (world: WorkforceWorld): OperationTable => {
             "time"
           );
         requireOpenPunch(staff, at);
+        if (way === "out") requireWayIn(staff, at);
         return {
           id: entry.passes.addManual({
             pointId: manualPoint(world),
@@ -585,6 +631,40 @@ const punchesModule = (world: WorkforceWorld): OperationTable => {
         if (pass.subject !== null)
           requireOpenPunch(pass.subject.id, minuteOf(pass.passedAt));
         entry.passes.reverse(pass.id, { reason: why });
+        return {};
+      },
+    }),
+    /** Counts a reading left out before again: written anew as it was, for the log is only added to. */
+    "punches.void.reverse": operation({
+      input: z.object({ id }),
+      write: true,
+      run: ({ id: passId }) => {
+        const pass = needPass(passId);
+        if (
+          pass.subject === null ||
+          pass.reversedBy === null ||
+          pass.reversesId !== null
+        )
+          throw workforceError("WRONG_STATUS", "Bu okuma zaten sayılıyor.");
+        const at = minuteOf(pass.passedAt);
+        requireOpenPunch(pass.subject.id, at);
+        if (
+          data.db
+            .prepare(
+              `SELECT 1 FROM entrycontrol_pass WHERE subject_id = ? AND passed_at = ?
+                AND decision = 'allow' AND reversed_by IS NULL AND reverses_id IS NULL
+                AND deleted_at IS NULL`
+            )
+            .get(pass.subject.id, pass.passedAt) !== undefined
+        )
+          throw workforceError("WRONG_STATUS", "Bu okuma zaten sayılıyor.");
+        entry.passes.addManual({
+          pointId: manualPoint(world),
+          subject: pass.subject,
+          at: pass.passedAt,
+          direction: pass.direction,
+          reason: "Geçersiz sayılması geri alındı",
+        });
         return {};
       },
     }),

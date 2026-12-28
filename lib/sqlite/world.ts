@@ -19,6 +19,7 @@ import type {
 } from "@handijitcom/engine-workforce-and-hr";
 import {
   isAwaited,
+  isDayOver,
   minuteOf,
   nextRight,
   SETTING_DEFAULTS,
@@ -165,6 +166,17 @@ const createWorld = (
         status: status as DayStatus,
         plannedStart:
           plannedStart === null ? null : minuteOf(String(plannedStart)),
+      },
+      minuteNow()
+    )
+      ? 1
+      : 0
+  );
+  engine.db.raw.function("workforce_day_over", (day, plannedEnd) =>
+    isDayOver(
+      {
+        day: String(day),
+        plannedEnd: plannedEnd === null ? null : minuteOf(String(plannedEnd)),
       },
       minuteNow()
     )

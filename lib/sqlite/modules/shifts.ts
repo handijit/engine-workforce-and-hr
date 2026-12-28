@@ -463,8 +463,8 @@ const shiftsModule = (world: WorkforceWorld): OperationTable => {
   const { bridge, clock, data, operations, periods } = world;
   const holidays = createStore(data, WORKFORCE_TABLE.holiday);
 
-  // The holidays of a year are added by the user: this year's, those of a leave that is written
-  // already, and in December those of the year to come.
+  // A new file starts with this year's holidays (`shifts.setup`); the user adds the rest: those of
+  // a leave that is written already, and in December those of the year to come.
   world.hooks.todayItems.push((today) => {
     const hasStaff =
       data.db
@@ -492,6 +492,27 @@ const shiftsModule = (world: WorkforceWorld): OperationTable => {
       tone: "warning",
     }));
   });
+
+  /** Writes a year's official days the file does not have yet, those `isChosen` picks. */
+  const addHolidays = (
+    year: number,
+    isChosen: (on: string) => boolean = () => true
+  ): number => {
+    const chosen = suggestHolidays(world, year).filter(
+      ({ day: on, isKept }) => !isKept && isChosen(on)
+    );
+    for (const { day: on, halfFrom, kind, name } of chosen) {
+      periods.requireOpen(on);
+      holidays.insert({
+        day: on,
+        name,
+        kind,
+        half_from: halfFrom,
+        source: "tr_codes",
+      });
+    }
+    return chosen.length;
+  };
 
   return {
     ...bridge(SHIFT_TYPE, shiftTypeRecord(world)),
@@ -522,6 +543,14 @@ const shiftsModule = (world: WorkforceWorld): OperationTable => {
               shift_type_id: offset < 5 ? morning : null,
             })),
           });
+          // This year's holidays, and in December those of the year to come.
+          const today = clock.today();
+          for (const year of listMissingHolidayYears(
+            world,
+            today,
+            shiftDay(today, 31)
+          ))
+            addHolidays(year);
           return { added: READY_SHIFTS.length };
         },
       }),
@@ -649,25 +678,13 @@ const shiftsModule = (world: WorkforceWorld): OperationTable => {
         }),
         undo: "Resmî tatiller eklendi",
         run: ({ days, year }) => {
-          const chosen = suggestHolidays(world, year).filter(
-            ({ day: on, isKept }) => days.includes(on) && !isKept
-          );
-          for (const { day: on, halfFrom, kind, name } of chosen) {
-            periods.requireOpen(on);
-            holidays.insert({
-              day: on,
-              name,
-              kind,
-              half_from: halfFrom,
-              source: "tr_codes",
-            });
-          }
+          const count = addHolidays(year, (on) => days.includes(on));
           recountLeaves(
             world,
             `${String(year)}-01-01`,
             `${String(year)}-12-31`
           );
-          return { count: chosen.length };
+          return { count };
         },
       }),
     }),

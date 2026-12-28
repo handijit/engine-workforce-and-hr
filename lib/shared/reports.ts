@@ -83,7 +83,8 @@ const BY_DEPARTMENT = {
 
 /** A day still ahead, by the rule the screens say it with (`isAwaited`). */
 const AWAITED = "workforce_awaited(d.status, d.planned_start)";
-const STATUS = `CASE WHEN ${AWAITED} THEN 'Bekleniyor' ELSE CASE d.status WHEN 'present' THEN 'Geldi' WHEN 'incomplete' THEN 'Tek okuma'
+const STATUS = `CASE WHEN ${AWAITED} THEN 'Bekleniyor' ELSE CASE d.status WHEN 'present' THEN 'Geldi' WHEN 'incomplete' THEN
+  CASE WHEN workforce_day_over(d.day, d.planned_end) THEN 'Tek okuma' ELSE 'İçeride' END
   WHEN 'absent' THEN 'Gelmedi' WHEN 'leave' THEN 'İzinli' WHEN 'holiday' THEN 'Tatil'
   WHEN 'weekly_off' THEN 'Hafta tatili' ELSE 'Çalışma düzeni yok' END END`;
 
@@ -241,7 +242,8 @@ const REPORTS: readonly ReportDefinition[] = Object.freeze([
     id: "timesheet-summary",
     group: "timesheet",
     title: "Puantaj özeti",
-    description: "Onaylı ayların kişi başına toplamları.",
+    description:
+      "Onaylı ayların kişi başına toplamları. Bir ay, Puantaj'da onaylanınca burada görünür.",
     keywords: "puantaj aylık toplam onaylı bordro",
     source: `SELECT d.id AS id, m.period || '-01' AS day, m.period AS period, ${WHO},
         json_extract(d.totals_json, '$.workedDays') AS worked_days,

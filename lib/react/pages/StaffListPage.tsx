@@ -7,7 +7,7 @@ import {
   useEngine,
   useLoad,
 } from "@handijitcom/app-kit/program-react";
-import { DataTable } from "@handijitcom/ui";
+import { DataTable, toast } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
@@ -101,6 +101,26 @@ const StaffListPage = ({
     onOpen: openPerson,
   });
   const scheduleCell = useScheduleCell(schedules, page.reload);
+  /** Says what was most likely not meant; the page of the person opens either way. */
+  const tellUnusual = async (
+    id: string,
+    name: string,
+    hiredOn: string
+  ): Promise<void> => {
+    if (hiredOn > todayIso())
+      toast.warning(
+        `${name} işe ${dayText(hiredOn)} günü başlıyor; kartı o güne kadar geçmez.`
+      );
+    const { rows } = await call<Page<StaffRow>>("staff.employee:list", {
+      search: name,
+      limit: 20,
+    });
+    const twin = rows.find((row) => row.id !== id && row.name === name);
+    if (twin !== undefined)
+      toast.warning(
+        `${name} adında bir personel daha var (sicil ${twin.code}). Aynı kişiyse yeni kaydı silin.`
+      );
+  };
   const add = {
     label: `Yeni ${lower("staff")}`,
     onClick: () => setAdding(true),
@@ -230,8 +250,9 @@ const StaffListPage = ({
           }}
           title={`Yeni ${lower("staff")}`}
           onClose={() => setAdding(false)}
-          onSaved={({ id }) => {
+          onSaved={({ hired_on, id, name }) => {
             setAdding(false);
+            void tellUnusual(String(id), String(name), String(hired_on));
             navigation.navigate({ view: "staff", id: String(id) });
           }}
         />

@@ -19,6 +19,8 @@ const DAY_STATES = Object.freeze([
   { value: "weekly_off", label: "Hafta tatili", tone: "neutral" },
   { value: "unplanned", label: "Çalışma düzeni yok", tone: "warning" },
   { value: "not_employed", label: "Çalışmıyor", tone: "neutral" },
+  // A day from before the first reading: nobody was away on it.
+  { value: "unknown", label: "Kayıt yok", tone: "neutral" },
 ] as const satisfies readonly (Choice & { readonly tone: Tone })[]);
 
 type DayState = (typeof DAY_STATES)[number]["value"];

@@ -5,7 +5,7 @@ import type { ReactElement, ReactNode } from "react";
 import { useState } from "react";
 
 import { act, sayFailure } from "../kit";
-import { TextField } from "../fields";
+import { ReasonField } from "../fields";
 
 type Problems = Readonly<Record<string, string | undefined>>;
 
@@ -84,10 +84,11 @@ const ActionDialog = ({
 
 /** What the engine asks of a reason, said before it is asked. */
 const reasonProblem = (reason: string): string | undefined =>
-  reason.trim().length < 5 ? "Nedenini yazın (en az 5 harf)." : undefined;
+  reason.trim().length < 5 ? "Nedenini seçin ya da yazın." : undefined;
 
 /** An action that asks why, like leaving a day as it is. */
 const ReasonDialog = ({
+  choices,
   description,
   onClose,
   onSubmit,
@@ -97,6 +98,8 @@ const ReasonDialog = ({
   readonly title: string;
   readonly description: string;
   readonly submitLabel: string;
+  /** The usual reasons, to be picked instead of written. */
+  readonly choices: readonly string[];
   readonly onClose: () => void;
   readonly onSubmit: (reason: string) => Promise<unknown>;
 }): ReactElement => {
@@ -112,9 +115,8 @@ const ReasonDialog = ({
       onSubmit={() => onSubmit(reason)}
     >
       {(problem) => (
-        <TextField
-          label="Neden"
-          isRequired
+        <ReasonField
+          choices={choices}
           error={problem("reason")}
           value={reason}
           onChange={setReason}

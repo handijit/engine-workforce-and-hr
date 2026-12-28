@@ -19,6 +19,7 @@ import {
   WORKFORCE_PAST_SQL,
   WORKFORCE_RULES_SQL,
   WORKFORCE_SCHEMA_V1_SQL,
+  WORKFORCE_START_SQL,
   WORKFORCE_TABLES,
 } from "./schema";
 
@@ -48,6 +49,7 @@ const WORKFORCE_MODULE: EngineModule = defineEngineModule({
       SELECT '', day, day FROM workforce_holiday WHERE kind = 'half_day' AND deleted_at IS NULL`,
     WORKFORCE_PAST_SQL,
     WORKFORCE_RULES_SQL,
+    WORKFORCE_START_SQL,
   ],
 });
 

@@ -199,7 +199,9 @@ const IssuesPage = ({
                     ? each.row.open
                         .map((issue) => labelIn(ISSUES, issue))
                         .join(", ")
-                    : "Tanınmayan kart"}
+                    : each.card.why === ""
+                      ? "Tanınmayan kart"
+                      : each.card.why}
                 </StatusBadge>
               ),
             },
@@ -217,6 +219,7 @@ const IssuesPage = ({
       {open?.kind === "card" && (
         <AssignCardDialog
           code={open.card.code}
+          why={open.card.why}
           onClose={() => setOpen(null)}
           onDone={() => {
             setOpen(null);

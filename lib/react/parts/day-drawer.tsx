@@ -36,6 +36,7 @@ import {
   Facts,
   labelIn,
   minutesText,
+  useRun,
 } from "../kit";
 import type { Route } from "../routes";
 
@@ -84,6 +85,7 @@ const DayDrawer = ({
   readonly onClose: () => void;
 }): ReactElement => {
   const { call } = useEngine();
+  const { run } = useRun();
   const navigation = useNavigation<Route>();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [round, setRound] = useState(0);
@@ -107,6 +109,14 @@ const DayDrawer = ({
     close();
     setRound((value) => value + 1);
     onChanged();
+  };
+  const restore = async (id: string): Promise<void> => {
+    await run(
+      "punches.void.reverse",
+      { id },
+      { done: "Okuma yeniden sayılıyor." }
+    );
+    done();
   };
   const row = data?.row;
   const isOpen = data?.isClosed === false;
@@ -172,6 +182,13 @@ const DayDrawer = ({
               <Alert tone="info" variant="inline">
                 Bu ayın puantajı onaylı; günleri değiştirmek için
                 Puantaj&apos;dan kilidi açın.
+              </Alert>
+            )}
+            {isOpen && row.open.includes("single_punch") && (
+              <Alert tone="info" variant="inline">
+                Günün tek okuması var; eksik saati ekleyin. Gece çalıştıysa
+                günün vardiyasını gece vardiyası yapın: akşamki giriş ile
+                sabahki çıkış aynı güne yazılır.
               </Alert>
             )}
             {row.note !== "" && (
@@ -265,7 +282,21 @@ const DayDrawer = ({
                         srLabel: "İşlemler",
                         align: "end" as const,
                         render: (punch: PunchRow) =>
-                          punch.state === "void" ? null : (
+                          punch.state === "void" ? (
+                            data.readings.some(
+                              ({ state, time }) =>
+                                state !== "void" && time === punch.time
+                            ) ? null : (
+                              <WriteButton
+                                type="button"
+                                variant={UIVariant.GHOST}
+                                size={UISize.XSMALL}
+                                onClick={() => restore(punch.id)}
+                              >
+                                Geri al
+                              </WriteButton>
+                            )
+                          ) : (
                             <WriteButton
                               type="button"
                               variant={UIVariant.GHOST}

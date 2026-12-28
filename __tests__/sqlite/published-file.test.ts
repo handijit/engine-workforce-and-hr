@@ -139,3 +139,87 @@ it("opens the file of Kartlı PDKS 1.0.4 with every record and every answer", ()
   for (const { period, table } of SAID.timesheets)
     expect(plain(ask("timesheet.read", { period })), period).toEqual(table);
 });
+
+// A reading by hand for a day long past used to say from when the file knows its days. What a file
+// said by one written before the update stays; one written after it is of its person alone.
+it("keeps what an old reading by hand said of the days since", () => {
+  const directory = mkdtempSync(join(tmpdir(), "workforce-by-hand-"));
+  const data = join(directory, "data");
+  mkdirSync(data);
+  const file = join(data, "data.sqlite");
+  writeFileSync(file, gunzipSync(readFileSync(FIXTURE)));
+  const old = new DatabaseSync(file);
+  const people = old
+    .prepare("SELECT id FROM employee_staff ORDER BY name")
+    .all()
+    .map(({ id }) => String(id)) as [string, string];
+  old.exec(`UPDATE employee_staff SET hired_on = '2025-12-01';
+    UPDATE workforce_schedule_assignment SET starts_on = '2025-12-01';`);
+  const [pass] = old.prepare("SELECT * FROM entrycontrol_pass LIMIT 1").all();
+  const written: Row = {
+    ...pass,
+    id: "01a2b526-0000-7000-8000-000000000002",
+    subject_id: people[0],
+    passed_at: "2025-12-15T05:00:00.000Z",
+    source: "manual",
+    credential_id: null,
+  };
+  const columns = Object.keys(written);
+  old
+    .prepare(
+      `INSERT INTO entrycontrol_pass (${columns.join(", ")})
+        VALUES (${columns.map(() => "?").join(", ")})`
+    )
+    .run(...(Object.values(written) as (string | number | null)[]));
+  old.close();
+
+  const host = createWorkforceDataHost({
+    program: defineWorkforceProgram({
+      id: "test",
+      name: "Test",
+      glyph: "program-frame",
+    }),
+    stylesheet: "",
+    now: () => Date.parse("2026-02-11T09:30:00+03:00"),
+  });
+  onTestFinished(() => {
+    host.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  host.answer(1, {
+    type: "init",
+    dataDirectory: data,
+    backupDirectory: join(directory, "backups"),
+  });
+  let id = 1;
+  const ask = (channel: string, input: object): Row => {
+    const reply = host.answer(++id, {
+      type: "op",
+      channel,
+      input,
+      actorId: null,
+    });
+    return (reply.ok ? reply.result : reply) as Row;
+  };
+  const absent = (): unknown =>
+    (
+      ask("attendance.month", { staff: people[1], period: "2025-12" })[
+        "value"
+      ] as { totals: Row }
+    ).totals["absent"];
+  const range = { staff: null, from: "2025-12-01", to: "2025-12-31" };
+  expect(ask("attendance.rebuild", range)).toMatchObject({ ok: true });
+  // From the fifteenth on, five days a week.
+  expect(absent()).toBe(13);
+  expect(
+    ask("punches.manual.add", {
+      staff: people[0],
+      day: "2025-12-03",
+      time: "08:00",
+      way: "in",
+      reason: "Kartını unuttu",
+    })
+  ).toMatchObject({ ok: true });
+  ask("attendance.rebuild", range);
+  expect(absent()).toBe(13);
+});

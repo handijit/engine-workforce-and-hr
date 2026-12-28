@@ -522,6 +522,15 @@ const WORKFORCE_RULES_SQL = [
   "ALTER TABLE workforce_period DROP COLUMN overtime_by_approval;",
 ].join("\n\n");
 
+/** The setting that says up to when a reading by hand could tell from when the file knows its days. */
+const BY_HAND_UNTIL = "attendance.byHandUntil";
+/** What the readings written by hand before the rule said of the past stays as it was. */
+const WORKFORCE_START_SQL = `INSERT INTO workforce_setting
+    (id, version, created_at, updated_at, key, value_json)
+  SELECT '01a2b526-0000-7000-8000-00000000a7d1', 1, max(created_at), max(created_at),
+    '${BY_HAND_UNTIL}', '"' || max(created_at) || '"'
+  FROM entrycontrol_pass WHERE source = 'manual' HAVING max(created_at) IS NOT NULL;`;
+
 /** The declarations of the tables with common columns by their short name, for the store. */
 const WORKFORCE_TABLE = Object.freeze({
   setting: SETTING.table,
@@ -544,11 +553,13 @@ const SETTING_TABLE = SETTING.table;
 
 export type { WorkforceTableName };
 export {
+  BY_HAND_UNTIL,
   ENGINE,
   SETTING_TABLE,
   WORKFORCE_PAST_SQL,
   WORKFORCE_RULES_SQL,
   WORKFORCE_SCHEMA_V1_SQL,
+  WORKFORCE_START_SQL,
   WORKFORCE_TABLE,
   WORKFORCE_TABLES,
 };

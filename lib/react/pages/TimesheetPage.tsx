@@ -427,6 +427,7 @@ const Steps = ({
           title="Ayın kilidini aç"
           description={`${sheet.title} yeniden açılır; günleri değişebilir ve ay yeniden onaylanır. Neden kayda geçer.`}
           submitLabel="Kilidi aç"
+          choices={["Eksik okuma yazılacak", "Yanlış bir gün düzeltilecek"]}
           onClose={() => setUnlocking(false)}
           onSubmit={async (reason) => {
             await ask(

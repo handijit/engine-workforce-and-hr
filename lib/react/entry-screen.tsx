@@ -10,6 +10,8 @@ type Scan = {
   readonly name: string;
   readonly way: "in" | "out";
   readonly at: string;
+  /** Why a card with a holder does not count; empty for a card nobody holds. */
+  readonly why: string;
 };
 type Shown = {
   readonly tone: "in" | "out" | "refused";
@@ -34,7 +36,7 @@ const calendar = new Intl.DateTimeFormat("tr-TR", {
   timeZone: "Europe/Istanbul",
 });
 
-const shownOf = ({ at, isKnown, name, way }: Scan): Shown =>
+const shownOf = ({ at, isKnown, name, way, why }: Scan): Shown =>
   isKnown
     ? {
         tone: way,
@@ -43,8 +45,11 @@ const shownOf = ({ at, isKnown, name, way }: Scan): Shown =>
       }
     : {
         tone: "refused",
-        title: "Kart tanınmadı",
-        text: "Yöneticinize haber verin.",
+        title: why === "" ? "Kart tanınmadı" : "Kart bugün geçmiyor",
+        text:
+          why === ""
+            ? "Yöneticinize haber verin."
+            : `${why}. Yöneticinize haber verin.`,
       };
 
 /** The wall clock, drawn again every second. */

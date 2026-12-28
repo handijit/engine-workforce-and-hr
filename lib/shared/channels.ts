@@ -38,6 +38,7 @@ const WORKFORCE_OPERATIONS: Readonly<Record<string, ChannelAccess>> =
     "punches.screen.scan": "write",
     "punches.manual.add": "write",
     "punches.void": "write",
+    "punches.void.reverse": "write",
     "punches.list": "read",
     "punches.unknown.list": "read",
     "punches.unknown.assign": "write",
