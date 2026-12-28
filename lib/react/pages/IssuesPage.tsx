@@ -14,7 +14,7 @@ import { useState } from "react";
 import type { DayRow, UnknownCard } from "../answers";
 import { AssignCardDialog } from "../dialogs/attendance";
 import { DepartmentSelect } from "../fields";
-import { clockText, dayText, labelIn, useSettled } from "../kit";
+import { clockText, dayText, labelIn, phoneText, useSettled } from "../kit";
 import { DayDrawer } from "../parts/day-drawer";
 import type { IssuesTab, Route } from "../routes";
 
@@ -163,6 +163,22 @@ const IssuesPage = ({
               ),
             },
             {
+              key: "issue",
+              label: "Sorun",
+              readOnly: "computed",
+              render: (each) => (
+                <StatusBadge tone="warning">
+                  {each.kind === "day"
+                    ? each.row.open
+                        .map((issue) => labelIn(ISSUES, issue))
+                        .join(", ")
+                    : each.card.why === ""
+                      ? "Tanınmayan kart"
+                      : each.card.why}
+                </StatusBadge>
+              ),
+            },
+            {
               key: "day",
               label: "Gün",
               readOnly: "log",
@@ -190,20 +206,18 @@ const IssuesPage = ({
                   : `${String(each.card.count)} okuma`,
             },
             {
-              key: "issue",
-              label: "Sorun",
-              readOnly: "computed",
-              render: (each) => (
-                <StatusBadge tone="warning">
-                  {each.kind === "day"
-                    ? each.row.open
-                        .map((issue) => labelIn(ISSUES, issue))
-                        .join(", ")
-                    : each.card.why === ""
-                      ? "Tanınmayan kart"
-                      : each.card.why}
-                </StatusBadge>
-              ),
+              key: "shift",
+              label: "Vardiya",
+              readOnly: "log",
+              render: (each) =>
+                each.kind === "day" ? (each.row.shift ?? "–") : "–",
+            },
+            {
+              key: "phone",
+              label: "Telefon",
+              readOnly: "log",
+              render: (each) =>
+                each.kind === "day" ? phoneText(each.row.phone) : "–",
             },
           ]}
         />

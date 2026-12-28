@@ -72,8 +72,18 @@ const TOTALS: readonly {
     text: (each) => minutesText(each.overtimeMin),
   },
   { key: "night", label: "Gece", text: (each) => minutesText(each.nightMin) },
+  {
+    key: "holiday-work",
+    label: "Tatilde",
+    text: (each) => minutesText(each.holidayWorkMin),
+  },
   { key: "leave", label: "İzin", text: (each) => days(leaveDays(each)) },
   { key: "absent", label: "Gelmedi", text: (each) => days(each.absent) },
+  {
+    key: "late",
+    label: "Geç",
+    text: (each) => minutesText(each.lateMin),
+  },
 ];
 
 const columnsOf = (
@@ -84,7 +94,6 @@ const columnsOf = (
     key: "name",
     label: "Personel",
     isAlwaysVisible: true,
-    isSticky: true,
     readOnly: "page",
     render: (row) => (
       <RecordLink onOpen={() => onOpen(row)}>{row.name}</RecordLink>
@@ -104,6 +113,12 @@ const columnsOf = (
     readOnly: "computed",
     render: ({ totals }) => text(totals),
   })),
+  {
+    key: "department",
+    label: "Departman",
+    readOnly: "page",
+    render: ({ department }) => department ?? "–",
+  },
 ];
 
 const TABS = [
@@ -194,7 +209,12 @@ const Sheet = ({
   const show = (next: string): void =>
     navigation.replace({ view: "timesheet", period: next });
   const openMonth = ({ staff }: Row): void =>
-    navigation.navigate({ view: "staff", id: staff, tab: "calendar" });
+    navigation.navigate({
+      view: "staff",
+      id: staff,
+      tab: "calendar",
+      ...(period === null ? {} : { period }),
+    });
   // Another month's sheet is not this one's: "Onayla" would close the month it was read for.
   const sheet = load.data?.period === period ? load.data : null;
   const problem = chosen.error ?? load.error;

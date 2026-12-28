@@ -15,6 +15,7 @@ type DayRow = {
   readonly name: string;
   readonly code: string;
   readonly department: string | null;
+  readonly phone: string | null;
   readonly day: string;
   readonly shift: string | null;
   readonly plannedStart: string | null;
@@ -123,6 +124,7 @@ type Balance = {
   readonly next: { readonly accruedOn: string; readonly days: number };
 };
 type BalanceRow = Balance & {
+  readonly seniorityFrom: string;
   readonly staff: string;
   readonly name: string;
   readonly code: string;
@@ -135,6 +137,7 @@ type LeaveRow = {
   readonly version: number;
   readonly staff: string;
   readonly staff_name: string;
+  readonly department_name: string | null;
   readonly type: string;
   readonly type_name: string;
   readonly starts_on: string;
@@ -180,6 +183,8 @@ type CardRow = {
   readonly kind: "card" | "qr";
   readonly code: string;
   readonly state: "active" | "lost" | "passive";
+  readonly label: string | null;
+  readonly given_on: string;
 };
 
 /** `timesheet.read`. */

@@ -155,9 +155,11 @@ const REMOVED: ReadOnlyNotice = {
 /** Personel: the card, the month, the readings, the leaves, the cards and the privacy records. */
 const StaffPage = ({
   id,
+  period,
   tab = "summary",
 }: {
   readonly id: string;
+  readonly period?: string;
   readonly tab?: StaffPageTab;
 }): ReactElement => {
   const { call, print, term } = useEngine();
@@ -292,12 +294,12 @@ const StaffPage = ({
           },
           {
             id: "print",
-            label: "Aylık dökümü yazdır",
+            label: "Giriş çıkış dökümünü yazdır",
             onSelect: () =>
               print({
                 output: "staff-month",
                 record: id,
-                params: { period: month },
+                params: periodDays(month),
               }),
           },
           ...(person?.active === true
@@ -320,7 +322,12 @@ const StaffPage = ({
         ]}
         activeTabId={tab}
         onTabChange={(next) =>
-          navigation.replace({ view: "staff", id, tab: next as StaffPageTab })
+          navigation.replace({
+            view: "staff",
+            id,
+            tab: next as StaffPageTab,
+            ...(period === undefined ? {} : { period }),
+          })
         }
         isLoading={load.isLoading && data === null}
         error={load.error}
@@ -344,7 +351,7 @@ const StaffPage = ({
             id: "calendar",
             label: "Aylık takvim",
             frame: "cards",
-            content: <CalendarTab staff={id} round={round} />,
+            content: <CalendarTab staff={id} round={round} opened={period} />,
           },
           {
             id: "punches",
@@ -412,6 +419,12 @@ const StaffPage = ({
                           {labelIn(CREDENTIAL_STATES, state)}
                         </StatusBadge>
                       ),
+                    },
+                    {
+                      key: "given_on",
+                      label: "Verildiği gün",
+                      readOnly: "log",
+                      render: (card) => dayText(card.given_on),
                     },
                     {
                       key: "actions",
@@ -720,14 +733,16 @@ const MonthField = ({
 );
 
 const CalendarTab = ({
+  opened = periodOf(todayIso()),
   round,
   staff,
 }: {
+  readonly opened?: string | undefined;
   readonly staff: string;
   readonly round: number;
 }): ReactElement => {
   const { call } = useEngine();
-  const [period, setPeriod] = useState(periodOf(todayIso()));
+  const [period, setPeriod] = useState(opened);
   const [open, setOpen] = useState<string | null>(null);
   const load = useLoad(
     async () => ({
@@ -970,6 +985,18 @@ const LeavesTab = ({
                 </RecordLink>
               ),
             },
+            {
+              key: "document",
+              label: "Belge",
+              readOnly: "page",
+              render: (row) =>
+                row.lacks_document ? (
+                  <StatusBadge tone="warning">Belge bekliyor</StatusBadge>
+                ) : (
+                  "–"
+                ),
+            },
+            { key: "note", label: "Not", render: ({ note }) => note ?? "–" },
           ])}
         />
       </TableCard>

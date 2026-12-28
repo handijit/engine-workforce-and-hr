@@ -216,16 +216,16 @@ const LeavesPage = ({
                 ),
               },
               {
-                key: "code",
-                label: "Sicil no",
-                readOnly: "page",
-                render: ({ code }) => code,
-              },
-              {
-                key: "department",
-                label: "Departman",
-                readOnly: "page",
-                render: (row) => row.department ?? "–",
+                key: "left",
+                label: "Kalan",
+                readOnly: "computed",
+                isNumeric: true,
+                render: ({ left }) =>
+                  left < 0 ? (
+                    <StatusBadge tone="danger">{String(left)}</StatusBadge>
+                  ) : (
+                    String(left)
+                  ),
               },
               {
                 key: "right",
@@ -242,23 +242,29 @@ const LeavesPage = ({
                 render: ({ used }) => String(used),
               },
               {
-                key: "left",
-                label: "Kalan",
-                readOnly: "computed",
-                isNumeric: true,
-                render: ({ left }) =>
-                  left < 0 ? (
-                    <StatusBadge tone="danger">{String(left)}</StatusBadge>
-                  ) : (
-                    String(left)
-                  ),
-              },
-              {
                 key: "next",
                 label: "Sıradaki hak",
                 readOnly: "computed",
                 render: ({ next }) =>
                   `${dayText(next.accruedOn)}: ${String(next.days)} gün`,
+              },
+              {
+                key: "department",
+                label: "Departman",
+                readOnly: "page",
+                render: (row) => row.department ?? "–",
+              },
+              {
+                key: "seniority",
+                label: "Kıdem başlangıcı",
+                readOnly: "page",
+                render: ({ seniorityFrom }) => dayText(seniorityFrom),
+              },
+              {
+                key: "code",
+                label: "Sicil no",
+                readOnly: "page",
+                render: ({ code }) => code,
               },
             ]}
           />
@@ -307,6 +313,13 @@ const LeavesPage = ({
                     "–"
                   ),
               },
+              {
+                key: "department",
+                label: "Departman",
+                readOnly: "page",
+                render: (row) => row.department_name ?? "–",
+              },
+              { key: "note", label: "Not", render: ({ note }) => note ?? "–" },
             ])}
           />
         )}

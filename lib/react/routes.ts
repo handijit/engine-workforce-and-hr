@@ -26,6 +26,8 @@ type Route =
       readonly view: "staff";
       readonly id: string;
       readonly tab?: StaffPageTab;
+      /** The month its calendar opens with. */
+      readonly period?: string;
     }
   | {
       readonly view: "schedules";

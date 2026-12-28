@@ -17,7 +17,14 @@ import { ChevronLeft, ChevronRight } from "react-bootstrap-icons";
 
 import type { DayRow, ReaderStatus } from "../answers";
 import { DepartmentSelect } from "../fields";
-import { clockText, DayBadge, minutesText, useDesk, useSettled } from "../kit";
+import {
+  clockText,
+  DayBadge,
+  minutesText,
+  phoneText,
+  useDesk,
+  useSettled,
+} from "../kit";
 import { DayDrawer } from "../parts/day-drawer";
 import { TakenFiles } from "../parts/taken-files";
 import type { AttendanceTab, DayTab, Route } from "../routes";
@@ -221,16 +228,10 @@ const AttendancePage = ({
               ),
             },
             {
-              key: "department",
-              label: "Departman",
-              readOnly: "page",
-              render: ({ department: unit }) => unit ?? "–",
-            },
-            {
-              key: "shift",
-              label: "Vardiya",
+              key: "state",
+              label: "Durum",
               readOnly: "computed",
-              render: ({ shift }) => shift ?? "–",
+              render: ({ state }) => <DayBadge state={state} />,
             },
             {
               key: "in",
@@ -261,10 +262,49 @@ const AttendancePage = ({
               render: ({ lateMin }) => minutesText(lateMin),
             },
             {
-              key: "state",
-              label: "Durum",
+              key: "early",
+              label: "Erken çıkış",
               readOnly: "computed",
-              render: ({ state }) => <DayBadge state={state} />,
+              isNumeric: true,
+              render: ({ earlyMin }) => minutesText(earlyMin),
+            },
+            {
+              key: "overtime",
+              label: "Fazla",
+              readOnly: "computed",
+              isNumeric: true,
+              render: ({ countedOvertimeMin }) =>
+                minutesText(countedOvertimeMin),
+            },
+            {
+              key: "shift",
+              label: "Vardiya",
+              readOnly: "computed",
+              render: ({ shift }) => shift ?? "–",
+            },
+            {
+              key: "department",
+              label: "Departman",
+              readOnly: "page",
+              render: ({ department: unit }) => unit ?? "–",
+            },
+            {
+              key: "phone",
+              label: "Telefon",
+              readOnly: "page",
+              render: ({ phone }) => phoneText(phone),
+            },
+            {
+              key: "code",
+              label: "Sicil no",
+              readOnly: "page",
+              render: ({ code }) => code,
+            },
+            {
+              key: "note",
+              label: "Not",
+              readOnly: "page",
+              render: ({ note }) => (note === "" ? "–" : note),
             },
           ]}
         />

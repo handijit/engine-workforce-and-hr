@@ -23,7 +23,7 @@ import type {
   DayState,
   Tone,
 } from "@handijitcom/engine-workforce-and-hr";
-import { StatusBadge, toast } from "@handijitcom/ui";
+import { formatPhone, StatusBadge, toast } from "@handijitcom/ui";
 import type { ReactElement, ReactNode } from "react";
 import {
   createContext,
@@ -129,6 +129,9 @@ const clockText = (instant: string | null): string =>
   instant === null ? "–" : timeOf(minuteOf(instant));
 const minutesText = (minutes: number): string =>
   minutes === 0 ? "–" : durationText(minutes);
+/** A telephone as a table shows it. */
+const phoneText = (phone: string | null): string =>
+  phone === null ? "–" : formatPhone(phone);
 const dayText = (day: string | null | undefined): string =>
   day === null || day === undefined ? "–" : formatDay(day);
 
@@ -369,6 +372,7 @@ export {
   labelIn,
   minutesText,
   monthText,
+  phoneText,
   READER_STATES,
   saveCell,
   sayFailure,

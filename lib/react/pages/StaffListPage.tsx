@@ -7,13 +7,14 @@ import {
   useEngine,
   useLoad,
 } from "@handijitcom/app-kit/program-react";
-import { DataTable, toast } from "@handijitcom/ui";
+import { STAFF_STATE } from "@handijitcom/engine-workforce-and-hr";
+import { DataTable, StatusBadge, toast } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
 import type { StaffRow } from "../answers";
 import { DepartmentSelect } from "../fields";
-import { dayText, useNamed, useSettled, useTabPage } from "../kit";
+import { dayText, phoneText, useNamed, useSettled, useTabPage } from "../kit";
 import type { Page } from "../kit";
 import { useEditableColumns } from "../parts/editable";
 import { useScheduleCell } from "../parts/schedule-cell";
@@ -195,47 +196,75 @@ const StaffListPage = ({
           onRowActivate={openPerson}
           columns={editable([
             {
-              key: "code",
-              label: "Sicil no",
-              render: ({ code }) => code,
-            },
-            {
               key: "name",
               label: "Ad soyad",
               isAlwaysVisible: true,
               render: ({ name }) => name,
             },
+            ...(tab === "all"
+              ? [
+                  {
+                    key: "active",
+                    label: "Durum",
+                    readOnly: "page" as const,
+                    render: ({ active }: StaffRow) => (
+                      <StatusBadge tone={active ? "success" : "neutral"}>
+                        {active ? STAFF_STATE.active : STAFF_STATE.left}
+                      </StatusBadge>
+                    ),
+                  },
+                ]
+              : []),
             {
               key: "department",
               label: "Departman",
               render: (row) => row.department_name ?? "–",
             },
+            { key: "title", label: "Görev", render: (row) => row.title ?? "–" },
             {
-              key: "method",
-              label: "Kart / QR",
-              render: ({ method }) => method ?? "Yok",
+              key: "phone",
+              label: "Telefon",
+              render: ({ phone }) => phoneText(phone),
             },
+            ...(tab === "left"
+              ? []
+              : [
+                  {
+                    key: "schedule",
+                    label: "Çalışma düzeni",
+                    render: (row: StaffRow) => row.schedule_name ?? "Yok",
+                    edit: scheduleCell,
+                  },
+                  {
+                    key: "leave_balance",
+                    label: "Kalan izin (gün)",
+                    isNumeric: true,
+                    render: (row: StaffRow) =>
+                      row.leave_balance === null
+                        ? "–"
+                        : String(row.leave_balance),
+                  },
+                  {
+                    key: "method",
+                    label: "Kart / QR",
+                    render: ({ method }: StaffRow) => method ?? "Yok",
+                  },
+                ]),
             {
-              key: "schedule",
-              label: "Çalışma düzeni",
-              render: (row) => row.schedule_name ?? "Yok",
-              edit: scheduleCell,
+              key: "hired_on",
+              label: "İşe giriş",
+              render: (row) => dayText(row.hired_on),
             },
-            tab === "left"
-              ? {
-                  key: "left_on",
-                  label: "İşten çıkış",
-                  render: (row: StaffRow) => dayText(row.left_on),
-                }
-              : {
-                  key: "leave_balance",
-                  label: "Kalan izin (gün)",
-                  isNumeric: true,
-                  render: (row: StaffRow) =>
-                    row.leave_balance === null
-                      ? "–"
-                      : String(row.leave_balance),
-                },
+            ...(tab === "active"
+              ? []
+              : [
+                  {
+                    key: "left_on",
+                    label: "İşten çıkış",
+                    render: (row: StaffRow) => dayText(row.left_on),
+                  },
+                ]),
+            { key: "code", label: "Sicil no", render: ({ code }) => code },
           ])}
         />
       </ListPage>
