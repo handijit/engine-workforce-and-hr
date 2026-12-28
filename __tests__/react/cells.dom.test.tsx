@@ -160,7 +160,7 @@ it("writes a person's number, department and pattern in the list; one who left k
   await waitFor(() => {
     expect(row(office, "staff.employee", ada.id)["department"]).toBe(unit.id);
   });
-  // A choice opens the row's next cell.
+  await openCell("Ada Kaya", /^Çalışma düzeni/);
   await pick(/Hep akşam/);
   await waitFor(() => {
     expect(row(office, "staff.employee", ada.id)["schedule"]).toBe(other.id);

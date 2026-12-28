@@ -186,11 +186,11 @@ describe("S01: a month by card, from the file to the timesheet", () => {
     expect(html).toMatch(/<td[^>]*>1\d\d:[0-5]\d<\/td>/);
     expect(html).not.toMatch(/<td[^>]*>\d+\.\d+<\/td>/);
     expect(
-      office.call<{ fileName: string }>("outputs.excel", {
+      office.call<{ fileName: object }>("outputs.excel", {
         output: "timesheet",
         record: "2026-03",
       }).fileName
-    ).toBe("puantaj-2026-03.xlsx");
+    ).toEqual({ document: "Puantaj", detail: "2026-03" });
   });
 
   it("does not approve a month before its end, or one that has not begun", () => {

@@ -96,6 +96,16 @@ it("opens the file of Kartlı PDKS 1.0.4 with every record and every answer", ()
   ).toMatchObject({ ok: true });
 
   const after = readAll(file);
+  // The program's own papers nobody changed are written anew by a newer program; what was printed
+  // is kept by its own version.
+  const isOwnPaper = ({ builtin, version }: Row): boolean =>
+    builtin === 1 && version === 1;
+  const papers = before.get("doctemplate_template") ?? [];
+  expect(papers.every(isOwnPaper)).toBe(true);
+  expect(after.get("doctemplate_template")?.map(({ id }) => id)).toEqual(
+    expect.arrayContaining(papers.map(({ id }) => id))
+  );
+  before.delete("doctemplate_template");
   for (const [table, rows] of before) {
     // A column a step adds is not of the old file; everything the old file said is said still.
     const kept = (after.get(table) ?? []).map((row) =>
