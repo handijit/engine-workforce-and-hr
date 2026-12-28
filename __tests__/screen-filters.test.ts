@@ -109,3 +109,16 @@ test("the lists take every filter the screens send", () => {
   expect(filters.length).toBeGreaterThan(6);
   expect(filters.filter((each) => !known.has(each))).toEqual([]);
 });
+
+test("only the tabs named after their days narrow a list to them: every other opens with what is years old", () => {
+  const ranges = new Set(
+    ALL_RECORDS.flatMap(({ channel, id, list }) =>
+      (list.filters ?? [])
+        .filter(({ kind }) => kind === "date-range")
+        .flatMap((filter) => [`${channel} ${filter.id}`, `${id} ${filter.id}`])
+    )
+  );
+  expect([...asked()].filter((each) => ranges.has(each)).sort()).toEqual([
+    "leave.leave range",
+  ]);
+});

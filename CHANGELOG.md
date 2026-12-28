@@ -18,6 +18,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
+- The leave form says "Departman", as every other paper and screen does.
 - Requires @handijitcom/domain-party ^1.26.0 and @handijitcom/domain-employee ^1.9.0.
 
 ### Fixed

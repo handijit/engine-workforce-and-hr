@@ -80,7 +80,7 @@ const LEAVE_FORM = template(
   `<div class="hd-boxes">
 ${box("PERSONEL", "{{person.name}}", " hd-field--2")}
 ${box("SİCİL NO", '{{person.code | default:"–"}}')}
-${box("BÖLÜM", '{{person.department | default:"–"}}')}
+${box("DEPARTMAN", '{{person.department | default:"–"}}')}
 ${box("İŞE GİRİŞ", "{{person.hiredOn}}")}
 ${box("İZİN TÜRÜ", "{{leave.type}}", " hd-field--2")}
 ${box("SÜRE", "{{leave.length}}")}
