@@ -163,7 +163,7 @@ it("says why the card of somebody not here is not read", () => {
 it("starts a file with the year's holidays, and in December with the next year's", () => {
   const years = (start: string): string[] => [
     ...new Set(
-      createOffice(start)
+      createOffice(start, { hasHolidays: true })
         .rows("shifts.holiday")
         .map(({ day }) => String(day).slice(0, 4))
     ),

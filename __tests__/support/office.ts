@@ -62,9 +62,16 @@ type Office = TestWorld & {
 const DAY = 86_400_000;
 const HEADER = "Kart No;Tarih;Saat";
 
+/**
+ * An office without a public holiday, whatever the day it opens on: a test writes the ones it is
+ * about. `hasHolidays` leaves those a new file starts with.
+ */
 const createOffice = (
   start = "2026-04-01",
-  options: TestWorldOptions = {}
+  {
+    hasHolidays = false,
+    ...options
+  }: TestWorldOptions & { readonly hasHolidays?: boolean } = {}
 ): Office => {
   let now = Date.parse(`${start}T06:00:00+03:00`);
   let engine: WorkforceWorld | undefined;
@@ -93,6 +100,9 @@ const createOffice = (
       limit: 100,
     }).rows;
   world.call("shifts.setup");
+  if (!hasHolidays)
+    for (const { id, version } of rows("shifts.holiday"))
+      world.call("shifts.holiday:remove", { id, version });
   world.call("leave.setup");
   world.call("devices.setup");
   let cards = 1000;

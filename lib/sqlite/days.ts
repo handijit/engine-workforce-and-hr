@@ -165,6 +165,12 @@ const createDays = (
           ORDER BY p.passed_at LIMIT 1), '9999'),
         coalesce((SELECT min(created_at) FROM data_company), '9999')) AS at`
   );
+  /** A person's own first reading: one by hand may be of a day before the file's first. */
+  const ownFirst = db.prepare(
+    `SELECT passed_at AS at FROM entrycontrol_pass WHERE subject_type = '${STAFF_TYPE}'
+      AND subject_id = ? AND reversed_by IS NULL AND reverses_id IS NULL AND deleted_at IS NULL
+      ORDER BY passed_at LIMIT 1`
+  );
   const lastDay = db.prepare(
     "SELECT max(day) AS day FROM workforce_day WHERE day <= ?"
   );
@@ -264,9 +270,15 @@ const createDays = (
         night,
         hasNightConsent: person.night_consent === 1,
       });
-      // Nobody was away on a day the file did not know yet.
-      if (day >= first || result.status !== "absent")
-        writeDay(person.id, result, at, needsApproval);
+      // Nobody was away on a day the file did not know yet; of the months before it, only what
+      // was read by hand is known.
+      const isKnown =
+        day < `${periodOf(first)}-01`
+          ? result.status === "present" ||
+            result.status === "incomplete" ||
+            result.issues.length > 0
+          : day >= first || result.status !== "absent";
+      if (isKnown) writeDay(person.id, result, at, needsApproval);
     }
     return days.length;
   };
@@ -298,7 +310,7 @@ const createDays = (
 
   /**
    * Works out each person's ranges. The days kept are those from the month a person came, or the
-   * file's first day, to the month they left, up to today; the days of closed months stay as they
+   * file's first day (earlier, only what was read of them), to the month they left, up to today; the days of closed months stay as they
    * were approved.
    */
   const run = (asked: ReadonlyMap<string, readonly Range[]>): Settled => {
@@ -320,6 +332,12 @@ const createDays = (
     for (const id of ids) {
       const person = people.get(id);
       const stays = employments.of(id);
+      const own = ownFirst.get(id) as { at: string } | undefined;
+      const begins = [
+        `${periodOf(first)}-01`,
+        // A night's way out is of the day before.
+        own === undefined ? first : shiftDay(dayOf(minuteOf(own.at)), -1),
+      ].sort()[0] as string;
       const ranges = joined([...everyone, ...(asked.get(id) ?? [])]);
       for (const range of ranges)
         for (const part of openParts(range, closed)) {
@@ -334,7 +352,7 @@ const createDays = (
             .at(-1) as string;
           const from = [
             part.from,
-            `${periodOf(first)}-01`,
+            begins,
             `${periodOf(earliest.from)}-01`,
           ].sort()[2] as string;
           const to = [part.to, today, last].sort()[0] as string;

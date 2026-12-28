@@ -138,7 +138,9 @@ it("says that a new person's name is another's, and that they start later", asyn
   office.person("Ada Kaya");
   await openProgram("Personel", { office });
   await click("Yeni personel");
-  await set(/^Ad/, "Ada Kaya");
+  fireEvent.change(within(box()).getByLabelText(/^Ad/), {
+    target: { value: "Ada Kaya" },
+  });
   await set(/^İşe giriş/, "2030-01-01");
   await click("Kaydet");
   await screen.findByText(/işe 01\.01\.2030 günü başlıyor/);
