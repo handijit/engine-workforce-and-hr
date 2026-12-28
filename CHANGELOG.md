@@ -16,6 +16,10 @@ All notable changes to this package are documented here. The format follows
 - A new person who starts later, or whose name is another's, is told after saving. The leave balances show the personnel
   number.
 
+### Changed
+
+- Requires @handijitcom/domain-party ^1.26.0 and @handijitcom/domain-employee ^1.9.0.
+
 ### Fixed
 
 - A reading written by hand for a day long past made everybody absent since that day. It is of its person alone now: the
