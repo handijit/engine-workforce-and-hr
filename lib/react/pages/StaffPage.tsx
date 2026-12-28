@@ -1,7 +1,12 @@
-import { todayIso } from "@handijitcom/app-kit";
-import type { ReadOnlyNotice } from "@handijitcom/app-kit";
+import {
+  periodOf as daysOf,
+  periodText as daysText,
+  todayIso,
+} from "@handijitcom/app-kit";
+import type { Period, ReadOnlyNotice } from "@handijitcom/app-kit";
 import {
   ContentCard,
+  PeriodPicker,
   ReadOnlyProvider,
   RecordPage,
   TableCard,
@@ -22,7 +27,6 @@ import {
   durationText,
   ENTITLEMENT_SOURCES,
   NOTICE_ENTITY,
-  periodDays,
   periodOf,
 } from "@handijitcom/engine-workforce-and-hr";
 import {
@@ -31,6 +35,7 @@ import {
   DataTable,
   DateField,
   Drawer,
+  FormDialog,
   RecordLink,
   StatusBadge,
   UISize,
@@ -116,6 +121,7 @@ type EntitlementRow = {
 };
 
 type Plain =
+  | "print"
   | "edit"
   | "terms"
   | "card"
@@ -204,7 +210,6 @@ const StaffPage = ({
   const noticeColumns = useEditableColumns<NoticeRow>("consent.notice", {
     onChanged: changed,
   });
-  const month = periodOf(todayIso());
   const printQr = {
     label: "QR kartı yazdır",
     onClick: () => print({ output: "qr-card", record: id }),
@@ -295,12 +300,7 @@ const StaffPage = ({
           {
             id: "print",
             label: "Giriş çıkış dökümünü yazdır",
-            onSelect: () =>
-              print({
-                output: "staff-month",
-                record: id,
-                params: periodDays(month),
-              }),
+            onSelect: ask("print"),
           },
           ...(person?.active === true
             ? [
@@ -578,6 +578,15 @@ const StaffPage = ({
               }}
             />
           )}
+          {dialog.kind === "print" && (
+            <PrintDaysDialog
+              onClose={close}
+              onPrint={async (params) => {
+                close();
+                await print({ output: "staff-month", record: id, params });
+              }}
+            />
+          )}
           {dialog.kind === "leave" && (
             <LeaveDialog person={person} onClose={close} onDone={changed} />
           )}
@@ -713,6 +722,29 @@ const BalanceFacts = ({
   </Facts>
 );
 
+/** Which days of the person are printed: this month, or whatever is chosen, every day too. */
+const PrintDaysDialog = ({
+  onClose,
+  onPrint,
+}: {
+  readonly onClose: () => void;
+  readonly onPrint: (days: Period) => Promise<void>;
+}): ReactElement => {
+  const [days, setDays] = useState<Period>(() => daysOf("month", todayIso()));
+  return (
+    <FormDialog
+      isOpen
+      title="Giriş çıkış dökümünü yazdır"
+      submitLabel="Yazdır"
+      onClose={onClose}
+      onSubmit={() => onPrint(days)}
+      testId="print-days"
+    >
+      <PeriodPicker value={days} onChange={setDays} />
+    </FormDialog>
+  );
+};
+
 /** The month a tab shows. */
 const MonthField = ({
   onChange,
@@ -816,22 +848,25 @@ const PunchesTab = ({
   readonly round: number;
 }): ReactElement => {
   const { call } = useEngine();
-  const [period, setPeriod] = useState(periodOf(todayIso()));
+  const [days, setDays] = useState<Period>(() => daysOf("month", todayIso()));
   /** The day a reading was opened with. */
   const [open, setOpen] = useState<string | null>(null);
   const load = useLoad(
     () =>
       call<readonly PunchRow[]>("punches.list", {
         staff,
-        ...periodDays(period),
+        ...days,
       }),
-    [staff, period, round]
+    [staff, days.from, days.to, round]
   );
   return (
     <>
       <TableCard
-        title={`Okumalar · ${monthText(period)}`}
-        toolbar={<MonthField value={period} onChange={setPeriod} />}
+        title={`Okumalar · ${daysText(days)}`}
+        toolbar={
+          // The readings of a person are not paged: they are asked for between two days.
+          <PeriodPicker value={days} onChange={setDays} hasEveryDay={false} />
+        }
         footer={`${String(load.data?.length ?? 0)} okuma. Okuma eklemek ya da düzeltmek için Aylık takvim'de günü açın.`}
       >
         <DataTable<PunchRow>
@@ -842,7 +877,7 @@ const PunchesTab = ({
           onRowActivate={(punch) => setOpen(punch.day)}
           isLoading={load.isLoading && load.data === null}
           error={load.error}
-          emptyMessage="Bu ayın okuması yok."
+          emptyMessage="Bu günlerde okuma yok."
           columns={[
             {
               key: "day",
