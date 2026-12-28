@@ -348,7 +348,7 @@ const credentialRecord = (world: WorkforceWorld): RecordService => {
       table: ENTRY_CONTROL_TABLES.credential,
       joins: "JOIN employee_staff s ON s.id = t.contact_id",
       select: `t.contact_id AS staff, s.name AS staff_name, s.code AS staff_code, t.kind AS kind,
-        t.code AS code, NULLIF(t.label, '') AS label,
+        t.code AS code, NULLIF(t.label, '') AS label, report_day(t.created_at) AS given_on,
         CASE WHEN t.active = 1 THEN 'active' WHEN t.inactive_reason = 'lost' THEN 'lost'
           ELSE 'passive' END AS state`,
       where: `t.contact_type = '${STAFF_TYPE}' AND t.kind IN ('card', 'qr')`,

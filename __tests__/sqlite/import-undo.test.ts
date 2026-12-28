@@ -124,7 +124,7 @@ it("opens what a file of before names a removed person by", () => {
   ).toHaveLength(2);
   for (const [output, record, params] of [
     ["leave-form", holiday, {}],
-    ["staff-month", ayse.id, { period: "2026-01" }],
+    ["staff-month", ayse.id, { from: "2026-01-01", to: "2026-01-31" }],
   ] as const)
     expect(
       office.call<{ html: string }>("outputs.render", {

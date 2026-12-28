@@ -207,7 +207,7 @@ describe("the lists", () => {
     // A person without a pattern: the lists say so.
     for (const [output, record, params] of [
       ["day-list", "2026-04-06", {}],
-      ["staff-month", other.id, { period: "2026-04" }],
+      ["staff-month", other.id, { from: "2026-04-01", to: "2026-04-30" }],
     ] as const)
       expect(
         office.call<{ html: string }>("outputs.render", {

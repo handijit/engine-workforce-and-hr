@@ -3,7 +3,7 @@ import type { DocumentChoiceRules } from "@handijitcom/doc-template";
 /** Each output's name, on screen and as a file, by the code a page asks for it with. */
 const NAMES = {
   timesheet: "Aylık puantaj cetveli",
-  "staff-month": "Personel aylık giriş çıkış dökümü",
+  "staff-month": "Personel giriş çıkış dökümü",
   "day-list": "Günlük giriş çıkış listesi",
   "leave-form": "İzin istek formu",
   "qr-card": "QR personel kartı",

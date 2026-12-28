@@ -53,7 +53,10 @@ it("leaves the boxes out of the sheet, never of what is printed to be signed", (
   expect(sheet).not.toMatch(PRINTED_PHONE);
   expect(sheet).toContain("Teşekkürler");
   expect(
-    office.print("staff-month", office.person.id, { period: "2026-03" })
+    office.print("staff-month", office.person.id, {
+      from: "2026-03-01",
+      to: "2026-03-31",
+    })
   ).not.toMatch(WITHOUT_SIGNS);
   // The law's text: who answers for the data can be reached, and nothing is added under it.
   const notice = office.print("privacy-notice", office.person.id);

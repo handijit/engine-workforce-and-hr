@@ -214,6 +214,7 @@ const CREDENTIAL = defineRecord({
       help: "QR seçerseniz kod kendiliğinden üretilir.",
     },
     label: { kind: "text", label: "Not", maxLength: 200 },
+    given_on: { kind: "date", label: "Verildiği gün", readOnly: true },
     state: {
       kind: "choice",
       label: "Durum",

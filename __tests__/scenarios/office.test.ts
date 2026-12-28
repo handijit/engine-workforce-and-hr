@@ -630,9 +630,9 @@ describe("the printed papers and the reports", () => {
       return paper.html;
     };
     expect(print("timesheet", "2026-04")).toContain("onaylanmadı");
-    expect(print("staff-month", person.id, { period: "2026-04" })).toContain(
-      "Tek okuma"
-    );
+    expect(
+      print("staff-month", person.id, { from: "2026-04-01", to: "2026-04-30" })
+    ).toContain("Tek okuma");
     expect(print("day-list", "2026-04-01")).toContain("Geç kaldı");
     expect(
       print("day-list", "2026-04-01", { department: department.id })
@@ -645,12 +645,12 @@ describe("the printed papers and the reports", () => {
       "yol izni"
     );
     for (const [output, record, params] of [
-      ["staff-month", person.id, {}],
+      ["staff-month", person.id, { from: "2026-04-02", to: "2026-04-01" }],
       ["day-list", "dün", {}],
       ["timesheet", "2026", {}],
       ["leave-form", "yok", {}],
       ["purge-report", "yok", {}],
-      ["staff-month", "yok", { period: "2026-04" }],
+      ["staff-month", "yok", { from: "2026-04-01", to: "2026-04-30" }],
     ] as const)
       expect(
         office.refusal("outputs.render", { output, record, params })

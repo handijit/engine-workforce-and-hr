@@ -21,6 +21,9 @@ const sign = (title: string, name = ""): string =>
   `<div><span class="hd-sign__title">${title}</span>${name}</div>`;
 const box = (label: string, value: string, look = ""): string =>
   `<div class="hd-field${look}"><div class="hd-field__label">${label}</div><div class="hd-field__value">${value}</div></div>`;
+/** A box that is left out when nothing is written for it. */
+const filled = (label: string, field: string): string =>
+  `{{#if ${field}}}${box(label, `{{${field}}}`)}{{/if}}`;
 /** A table whose cells are already words. */
 const TABLE = `<table class="hd-table">
 <thead><tr>{{#each columns as column}}<th>{{column}}</th>{{/each}}</tr></thead>
@@ -47,13 +50,13 @@ ${sign("TARİH", "{{#if approvedOn}}{{approvedOn}}{{/if}}")}
   }
 );
 
-/** A person's month, day by day, for their signature. */
+/** A person's days, one by one, for their signature. */
 const STAFF_MONTH = template(
   "staff-month",
   `<div class="hd-boxes">
 ${box("PERSONEL", "{{person.name}}", " hd-field--2")}
-${box("SİCİL NO", '{{person.code | default:"–"}}')}
-${box("DEPARTMAN", '{{person.department | default:"–"}}')}
+${filled("SİCİL NO", "person.code")}
+${filled("DEPARTMAN", "person.department")}
 </div>
 ${TABLE}
 <p class="hd-note">{{summary}}</p>
@@ -79,8 +82,8 @@ const LEAVE_FORM = template(
   "leave-form",
   `<div class="hd-boxes">
 ${box("PERSONEL", "{{person.name}}", " hd-field--2")}
-${box("SİCİL NO", '{{person.code | default:"–"}}')}
-${box("DEPARTMAN", '{{person.department | default:"–"}}')}
+${filled("SİCİL NO", "person.code")}
+${filled("DEPARTMAN", "person.department")}
 ${box("İŞE GİRİŞ", "{{person.hiredOn}}")}
 ${box("İZİN TÜRÜ", "{{leave.type}}", " hd-field--2")}
 ${box("SÜRE", "{{leave.length}}")}

@@ -71,6 +71,7 @@ const WORKFORCE_OPERATIONS: Readonly<Record<string, ChannelAccess>> =
     "consent.notice.record": "write",
     "consent.retention.list": "read",
     "consent.retention.purge": "write",
+    "dashboard.bar": "read",
     "dashboard.today": "read",
     "dashboard.report.list": "read",
     "dashboard.report.get": "read",

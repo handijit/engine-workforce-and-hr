@@ -39,7 +39,7 @@ const said = (office: Office, person: Row, day: string) => {
   const { html } = office.call<{ html: string }>("outputs.render", {
     output: "staff-month",
     record: person.id,
-    params: { period: "2026-03" },
+    params: { from: "2026-03-01", to: "2026-03-31" },
   });
   return {
     state: own?.state,

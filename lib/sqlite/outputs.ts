@@ -13,6 +13,7 @@ import {
   minuteOf,
   OUTPUT_NAMES,
   periodDays,
+  periodOf,
   periodTotals,
   PRIVACY_NOTICE,
   PURGE_REPORT,
@@ -83,6 +84,37 @@ const document = (code: OutputCode, subtitle = "") => ({
   subtitle,
 });
 
+/** The days a person's paper is asked for; an end that is not given is open. */
+const DAYS = z
+  .object({
+    from: day.nullable().default(null),
+    to: day.nullable().default(null),
+  })
+  .refine(({ from, to }) => from === null || to === null || from <= to, {
+    message: "Başlangıç günü bitişten sonra olamaz.",
+    path: ["from"],
+  });
+type Days = z.infer<typeof DAYS>;
+/** Those days in words: a whole month by its name. */
+const daysText = ({ from, to }: Days): string => {
+  if (from === null && to === null) return "Tüm tarihler";
+  if (from !== null && to !== null) {
+    const month = periodOf(from);
+    const whole = periodDays(month);
+    if (whole.from === from && whole.to === to) return periodText(month);
+  }
+  return [from, to].map((on) => (on === null ? "" : dayText(on))).join(" – ");
+};
+/** The same in a file's name: "2026-04", "2026-04-01-2026-04-15"; the day it is saved for every day. */
+const daysDetail = ({ from, to }: Days, today: string): string => {
+  if (from !== null && to !== null) {
+    const month = periodOf(from);
+    const whole = periodDays(month);
+    if (whole.from === from && whole.to === to) return month;
+  }
+  return [from, to ?? today].filter(Boolean).join("-");
+};
+
 const cells = (row: readonly (string | number | null)[]) => ({
   cells: row.map((cell) => String(cell ?? "")),
 });
@@ -139,8 +171,8 @@ const registerOutputs = (world: WorkforceWorld): void => {
             : dayText(dayOf(minuteOf(sheet.approvedAt))),
       };
     },
+    fileName: (month) => ({ document: "Puantaj", detail: month }),
     excel: (month) => ({
-      fileName: `puantaj-${month}.xlsx`,
       tables: [
         timesheetTable(readTimesheet(world, read(period, month)), "file"),
       ],
@@ -156,19 +188,26 @@ const registerOutputs = (world: WorkforceWorld): void => {
     code: "staff-month",
     layouts: { A4: STAFF_MONTH },
     title: (staffId, params) =>
-      `${periodText(read(z.object({ period }), params).period)} · ${knownStaff(world, staffId).name}`,
+      `${daysText(read(DAYS, params))} · ${knownStaff(world, staffId).name}`,
+    fileName: (staffId, params) => ({
+      of: knownStaff(world, staffId).name,
+      document: "Giriş çıkış dökümü",
+      detail: daysDetail(read(DAYS, params), clock.today()),
+    }),
     data: (staffId, company, params) => {
-      const { period: month } = read(z.object({ period }), params);
-      const { from, to } = periodDays(month);
-      const days = readPersonDays(world, staffId, from, to).filter(
-        ({ status }) => status !== "not_employed"
-      );
+      const asked = read(DAYS, params);
+      const days = readPersonDays(
+        world,
+        staffId,
+        asked.from ?? "0000",
+        asked.to ?? "9999"
+      ).filter(({ status }) => status !== "not_employed");
       const totals = periodTotals(
         days.map((row) => ({ ...row, overtimeMin: row.countedOvertimeMin }))
       );
       return {
         company,
-        document: document("staff-month", periodText(month)),
+        document: document("staff-month", daysText(asked)),
         person: personOf(staffId),
         columns: [
           "Gün",
@@ -202,6 +241,10 @@ const registerOutputs = (world: WorkforceWorld): void => {
   outputs.register({
     code: "day-list",
     layouts: { A4: DAY_LIST },
+    fileName: (on) => ({
+      document: OUTPUT_NAMES["day-list"] as string,
+      detail: on,
+    }),
     data: (on, company, params) => {
       const { department } = read(
         z.object({ department: id.nullable().default(null) }),
@@ -267,6 +310,11 @@ const registerOutputs = (world: WorkforceWorld): void => {
     layouts: { A4: LEAVE_FORM },
     title: (_leaveId, _params, { person }) =>
       `${OUTPUT_NAMES["leave-form"] as string} · ${(person as { name: string }).name}`,
+    fileName: (_leaveId, _params, { leave, person }) => ({
+      of: (person as { name: string }).name,
+      document: OUTPUT_NAMES["leave-form"] as string,
+      detail: (leave as { from: string }).from.slice(0, 10),
+    }),
     data: (leaveId, company) => {
       const leave = record(LEAVE.id).get(leaveId);
       if (leave === null) throw workforceError("NOT_FOUND", "İzin bulunamadı.");
@@ -308,6 +356,14 @@ const registerOutputs = (world: WorkforceWorld): void => {
   outputs.register({
     code: "qr-card",
     layouts: { "card-cr80": QR_CARD, A4: QR_CARD_SHEET },
+    fileName: (_staffIds, _params, { cards }) => {
+      const [first, ...others] = cards as { name: string }[];
+      return {
+        of: others.length === 0 ? first?.name : null,
+        document: OUTPUT_NAMES["qr-card"] as string,
+        detail: others.length === 0 ? null : clock.today(),
+      };
+    },
     // The record is one person, or several joined with commas: a sheet holds ten cards.
     data: (staffIds, company) => ({
       company,
@@ -346,6 +402,10 @@ const registerOutputs = (world: WorkforceWorld): void => {
     choices: DOCUMENT_RULES["privacy-notice"],
     title: (staffId) =>
       `${OUTPUT_NAMES["privacy-notice"] as string} · ${knownStaff(world, staffId).name}`,
+    fileName: (staffId) => ({
+      of: knownStaff(world, staffId).name,
+      document: OUTPUT_NAMES["privacy-notice"] as string,
+    }),
     data: (staffId, company) => ({
       company,
       document: {
@@ -361,6 +421,10 @@ const registerOutputs = (world: WorkforceWorld): void => {
   outputs.register({
     code: "purge-report",
     layouts: { A4: PURGE_REPORT },
+    fileName: (_purgeId, _params, { purgedOn }) => ({
+      document: OUTPUT_NAMES["purge-report"] as string,
+      detail: purgedOn as string,
+    }),
     data: (purgeId, company) => {
       const purge = createStore(data, WORKFORCE_TABLE.purge).get(purgeId);
       if (purge === undefined)

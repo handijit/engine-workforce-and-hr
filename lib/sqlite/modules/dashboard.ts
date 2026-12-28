@@ -1,4 +1,8 @@
-import { REPORT_GROUPS, REPORTS } from "@handijitcom/engine-workforce-and-hr";
+import {
+  BAR_VIEWS,
+  REPORT_GROUPS,
+  REPORTS,
+} from "@handijitcom/engine-workforce-and-hr";
 import { operation, operationTable } from "@handijitcom/engine-kit/sqlite";
 import type { OperationTable } from "@handijitcom/engine-kit/sqlite";
 import { reportOutput } from "@handijitcom/report/print";
@@ -32,6 +36,18 @@ const dashboardModule = (world: WorkforceWorld): OperationTable => {
   outputs.register(reportOutput(reports));
   return operationTable(operations, "dashboard", {
     ...reports.operations,
+    /** What the bottom bar says of today. */
+    "dashboard.bar": operation({
+      input: nothing,
+      run: () => {
+        const counts = countViews(
+          readDays(world, "d.day = ?", [clock.today()])
+        );
+        return Object.fromEntries(
+          BAR_VIEWS.map((view) => [view, counts[view]])
+        );
+      },
+    }),
     /** Bugün: how the day stands, and what waits for somebody. */
     "dashboard.today": operation({
       input: nothing,

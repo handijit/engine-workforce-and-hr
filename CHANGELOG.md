@@ -16,10 +16,23 @@ All notable changes to this package are documented here. The format follows
 - A new person who starts later, or whose name is another's, is told after saving. The leave balances show the personnel
   number.
 
+- `dashboard.bar`: who came, who did not, who was late and who is on leave today, each as many as the view of Giriş çıkış
+  it opens has (`BAR_VIEWS`).
+- A person's paper of days (`staff-month`) takes any two days (`from`, `to`); an end that is not given is open. A month
+  is still named as one. `period` is asked no more.
+- A saved PDF or Excel file is named after the person, the paper and its days.
+
 ### Changed
 
+- The lists tell more without a page being opened: the state, the telephone, the overtime, the shift and the note of a
+  day; the title, the telephone and the first day of a person; the department and the note of a leave; what is left
+  first in the balances. The timesheet shows work on holidays, lateness and the department. A card says when it was given.
+- A row of the timesheet opens the person's calendar with the sheet's own month.
+- A paper leaves out a box nothing is written in.
 - The leave form says "Departman", as every other paper and screen does.
-- Requires @handijitcom/domain-party ^1.26.0 and @handijitcom/domain-employee ^1.9.0.
+- Requires @handijitcom/domain-party ^1.26.0, @handijitcom/domain-employee ^1.10.0, @handijitcom/engine-kit ^2.33.0,
+  @handijitcom/doc-template ^1.9.0, @handijitcom/app-kit ^8.31.1, @handijitcom/electron ^2.9.0 and
+  @handijitcom/ui ^4.31.0.
 
 ### Fixed
 

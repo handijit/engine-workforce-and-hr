@@ -148,6 +148,7 @@ const attendanceModule = (world: WorkforceWorld): OperationTable => {
       name,
       code: code ?? "",
       department: null,
+      phone: null,
       day: on,
       shift: null,
       plannedStart: null,

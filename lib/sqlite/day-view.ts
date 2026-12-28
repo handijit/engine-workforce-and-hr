@@ -21,6 +21,7 @@ type DayView = {
   readonly name: string;
   readonly code: string;
   readonly department: string | null;
+  readonly phone: string | null;
   readonly day: string;
   /** The planned shift's name; null without one. */
   readonly shift: string | null;
@@ -63,6 +64,7 @@ const INSIDE = `coalesce((SELECT p.direction = 'in' FROM entrycontrol_pass p
 /** The days with their people, a removed one's too. */
 const ALL_FROM = `workforce_day d
   JOIN employee_staff s ON s.id = d.staff_id
+  LEFT JOIN party_contact c ON c.id = s.contact_id
   LEFT JOIN employee_department u ON u.id = s.department_id
   LEFT JOIN workforce_shift_type v ON v.id = d.shift_type_id
   LEFT JOIN workforce_day_approval a ON a.staff_id = d.staff_id AND a.day = d.day
@@ -74,7 +76,8 @@ const DAY_FROM = ALL_FROM.replace(
 );
 
 const selectFrom = (from: string): string =>
-  `SELECT d.staff_id AS staff, s.name, s.code, u.name AS department, d.day,
+  `SELECT d.staff_id AS staff, s.name, s.code, u.name AS department,
+    NULLIF(c.phone_e164, '') AS phone, d.day,
     v.name AS shift, d.planned_start AS plannedStart, d.planned_end AS plannedEnd,
     d.first_in AS firstIn, d.last_out AS lastOut, d.worked_min AS workedMin,
     d.late_min AS lateMin, d.early_min AS earlyMin, d.missing_min AS missingMin,

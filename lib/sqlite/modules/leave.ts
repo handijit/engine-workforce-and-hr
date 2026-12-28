@@ -153,8 +153,9 @@ const hourMinutes = (from: string, to: string): number =>
 const leaveRecord = (world: WorkforceWorld): RecordService =>
   tableRecord(world.data, {
     table: WORKFORCE_TABLE.leave,
-    joins: `${STAFF_JOIN} JOIN workforce_leave_type y ON y.id = t.leave_type_id`,
-    select: `${STAFF_COLUMNS}, t.leave_type_id AS type, y.name AS type_name,
+    joins: `${STAFF_JOIN} JOIN workforce_leave_type y ON y.id = t.leave_type_id
+      LEFT JOIN employee_department u ON u.id = s.department_id`,
+    select: `${STAFF_COLUMNS}, u.name AS department_name, t.leave_type_id AS type, y.name AS type_name,
       y.day_code AS day_code, t.starts_on AS starts_on, t.ends_on AS ends_on, t.unit AS unit,
       t.from_time AS from_time, t.to_time AS to_time, t.work_days AS work_days,
       t.minutes AS minutes, NULLIF(t.note, '') AS note,
@@ -439,6 +440,7 @@ const leaveModule = (world: WorkforceWorld): OperationTable => {
               name: row.name,
               code: row.code,
               department: row.department,
+              seniorityFrom: row.seniority_from,
               ...balanceOf(row, clock.today()),
             })),
           };
