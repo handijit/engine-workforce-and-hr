@@ -12,6 +12,7 @@ import {
   TableCard,
   useNavigation,
   useReadOnly,
+  useTabState,
   WriteButton,
 } from "@handijitcom/app-kit/react";
 import {
@@ -774,7 +775,7 @@ const CalendarTab = ({
   readonly round: number;
 }): ReactElement => {
   const { call } = useEngine();
-  const [period, setPeriod] = useState(opened);
+  const [period, setPeriod] = useTabState("month", opened);
   const [open, setOpen] = useState<string | null>(null);
   const load = useLoad(
     async () => ({

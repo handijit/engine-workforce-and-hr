@@ -2,6 +2,7 @@ import { todayIso } from "@handijitcom/app-kit";
 import {
   ListPage,
   useNavigation,
+  useTabState,
   WriteButton,
 } from "@handijitcom/app-kit/react";
 import {
@@ -107,14 +108,17 @@ const SchedulesPage = ({
   readonly year?: number;
 }): ReactElement => {
   // The lists under the shift types stay where they were left.
-  const [last, setLast] = useState<ListTab>("patterns");
+  const [last, setLast] = useTabState<ListTab>("last", "patterns");
   const tab = open === "shifts" ? last : open;
   const { call, term } = useEngine();
   const { ask } = useRun();
   const navigation = useNavigation<Route>();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useTabState("search", "");
   const settled = useSettled(search.trim());
-  const [department, setDepartment] = useState<string | null>(null);
+  const [department, setDepartment] = useTabState<string | null>(
+    "department",
+    null
+  );
   const [chosen, setChosen] = useState<ReadonlyMap<string, Named>>(new Map());
   const [dialog, setDialog] = useState<Dialog | null>(
     asked === undefined ? null : { kind: "suggest" }

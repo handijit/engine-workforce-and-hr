@@ -3,6 +3,7 @@ import {
   Page,
   PatternState,
   useNavigation,
+  useTabState,
   WriteButton,
 } from "@handijitcom/app-kit/react";
 import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
@@ -191,7 +192,10 @@ const Sheet = ({
   const navigation = useNavigation<Route>();
   const now = periodOf(todayIso());
   const last = shiftPeriod(now, -1);
-  const [department, setDepartment] = useState<string | null>(null);
+  const [department, setDepartment] = useTabState<string | null>(
+    "department",
+    null
+  );
   // Nothing asked: last month while it waits for its approval, else this one.
   const chosen = useLoad(async () => {
     if (asked !== undefined) return asked;

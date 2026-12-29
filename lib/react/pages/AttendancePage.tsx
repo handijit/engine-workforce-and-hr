@@ -1,5 +1,9 @@
 import { formatDay, todayIso } from "@handijitcom/app-kit";
-import { ListPage, useNavigation } from "@handijitcom/app-kit/react";
+import {
+  ListPage,
+  useNavigation,
+  useTabState,
+} from "@handijitcom/app-kit/react";
 import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
 import { shiftDay } from "@handijitcom/engine-workforce-and-hr";
 import {
@@ -69,13 +73,16 @@ const AttendancePage = ({
   const desk = useDesk();
   const navigation = useNavigation<Route>();
   // The list under the files stays where it was left.
-  const [last, setLast] = useState<DayTab>("all");
+  const [last, setLast] = useTabState<DayTab>("last", "all");
   const tab = opened === "files" ? last : opened;
   const today = todayIso();
-  const day = asked ?? today;
-  const [search, setSearch] = useState("");
+  const day = asked === undefined || asked === "today" ? today : asked;
+  const [search, setSearch] = useTabState("search", "");
   const settled = useSettled(search.trim());
-  const [department, setDepartment] = useState<string | null>(null);
+  const [department, setDepartment] = useTabState<string | null>(
+    "department",
+    null
+  );
   const [open, setOpen] = useState<DayRow | null>(null);
   const load = useLoad(
     () =>
@@ -109,7 +116,8 @@ const AttendancePage = ({
       ...TABS.map(({ id, label }) => ({
         id,
         label,
-        count: load.data?.counts[id] ?? null,
+        // "Kimler" narrows the first list: its count is of who is in it.
+        count: load.data?.counts[id === "all" && isWho(tab) ? tab : id] ?? null,
       })),
       { id: "files", label: "Alınan dosyalar" },
     ],

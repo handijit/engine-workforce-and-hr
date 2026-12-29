@@ -1,5 +1,9 @@
 import { formatDateTime } from "@handijitcom/app-kit";
-import { ListPage, useNavigation } from "@handijitcom/app-kit/react";
+import {
+  ListPage,
+  useNavigation,
+  useTabState,
+} from "@handijitcom/app-kit/react";
 import {
   ListCount,
   useEngine,
@@ -45,8 +49,11 @@ const IssuesPage = ({
 }): ReactElement => {
   const { call } = useEngine();
   const navigation = useNavigation<Route>();
-  const [search, setSearch] = useState("");
-  const [department, setDepartment] = useState<string | null>(null);
+  const [search, setSearch] = useTabState("search", "");
+  const [department, setDepartment] = useTabState<string | null>(
+    "department",
+    null
+  );
   const [open, setOpen] = useState<Waiting | null>(null);
   const settled = useSettled(search.trim());
   const days = useMoreList<

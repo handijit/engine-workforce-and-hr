@@ -19,6 +19,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { FC, ReactNode } from "react";
 
 import { EntryScreen } from "./entry-screen";
+import { BAR } from "./bar";
 import { HELP } from "./help";
 import { createDesk, DeskContext } from "./kit";
 import { MENU, SETTINGS_ITEM } from "./menu";
@@ -67,9 +68,6 @@ const isWriteRoute = (route: Route): boolean =>
 /** A whole program on the engine: app-kit's frame with the program's menu and screens. */
 const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
   const glyph = program.glyph as ProgramFrameProps<Route>["glyph"];
-  // An import may be taken back from its message while another screen is open: that screen is
-  // then drawn again and reads what is left.
-  const [imports, setImports] = useState(0);
   const items = useMemo(
     () =>
       program.menu.map((id) => {
@@ -86,8 +84,6 @@ const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
     () => createHelpScreenOf([...items, SETTINGS_ITEM]),
     [items]
   );
-  /** The screens that show what an import wrote read it again, taken back from wherever it is. */
-  const drawAnew = useCallback(() => setImports((count) => count + 1), []);
   const [isEntering, setEntering] = useState(false);
   const enter = useCallback(() => setEntering(true), []);
   const leave = useCallback(() => setEntering(false), []);
@@ -120,37 +116,31 @@ const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
   const screenOf = (route: Route): ReactNode => {
     switch (route.view) {
       case "today":
-        return <TodayPage key={imports} />;
+        return <TodayPage />;
       case "attendance":
-        return <AttendancePage key={imports} {...route} />;
+        return <AttendancePage {...route} />;
       case "punch-import":
-        return <PunchImportPage onUndone={drawAnew} />;
+        return <PunchImportPage />;
       case "issues":
-        return <IssuesPage key={imports} {...route} />;
+        return <IssuesPage {...route} />;
       case "staff-list":
-        return <StaffListPage key={imports} {...route} />;
+        return <StaffListPage {...route} />;
       case "staff":
-        return <StaffPage key={`${route.id} ${String(imports)}`} {...route} />;
+        return <StaffPage key={route.id} {...route} />;
       case "schedules":
         return <SchedulesPage {...route} />;
       case "schedule":
         return <SchedulePage key={route.id} id={route.id} />;
       case "leaves":
-        return <LeavesPage key={imports} {...route} />;
+        return <LeavesPage {...route} />;
       case "timesheet":
-        return <TimesheetPage key={imports} {...route} />;
+        return <TimesheetPage {...route} />;
       case "reports":
         return <ReportsScreen />;
       case "report":
         return <ReportDetailScreen key={route.id} id={route.id} />;
       case "import":
-        return (
-          <ImportPage
-            onDone={(outcome) => {
-              if (outcome !== "cancelled") drawAnew();
-            }}
-          />
-        );
+        return <ImportPage />;
       case "settings":
         // Not keyed by the section: a screen drawn anew would lose its unsaved fields.
         return (
@@ -169,6 +159,8 @@ const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
       initial={{ view: "today" }}
       items={items}
       settings={SETTINGS_ITEM}
+      tabs
+      bar={BAR}
       search={
         <ProgramSearch<Route>
           routeOf={routeOf}

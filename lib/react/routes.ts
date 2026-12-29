@@ -17,6 +17,7 @@ type Route =
   | {
       readonly view: "attendance";
       readonly tab?: AttendanceTab;
+      /** `today`: whichever day it is when it is looked at. */
       readonly day?: string;
     }
   | { readonly view: "punch-import" }

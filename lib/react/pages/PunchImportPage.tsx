@@ -6,7 +6,11 @@ import {
   Wizard,
   WriteButton,
 } from "@handijitcom/app-kit/react";
-import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
+import {
+  useEngine,
+  useLoad,
+  useTakenBack,
+} from "@handijitcom/app-kit/program-react";
 import {
   Alert,
   Button,
@@ -46,12 +50,7 @@ const KIND_TEXT = {
 } as const;
 
 /** Okumaları al: the reader, its file, what the file brings, and the readings taken. */
-const PunchImportPage = ({
-  onUndone,
-}: {
-  /** The readings were taken back from the message, on whichever screen it stood. */
-  readonly onUndone: () => void;
-}): ReactElement => {
+const PunchImportPage = (): ReactElement => {
   const { call } = useEngine();
   const load = useLoad(
     () => call<readonly ReaderStatus[]>("devices.status"),
@@ -72,19 +71,18 @@ const PunchImportPage = ({
       onFinish={() => undefined}
     />
   ) : (
-    <PunchImportWizard readers={readers} onUndone={onUndone} />
+    <PunchImportWizard readers={readers} />
   );
 };
 
 const PunchImportWizard = ({
-  onUndone,
   readers,
 }: {
-  readonly onUndone: () => void;
   readonly readers: readonly ReaderStatus[];
 }): ReactElement => {
   const { call } = useEngine();
   const { ask } = useRun();
+  const takenBack = useTakenBack();
   const desk = useDesk();
   const navigation = useNavigation<Route>();
   const [step, setStep] = useState(readers.length === 1 ? 1 : 0);
@@ -115,7 +113,8 @@ const PunchImportWizard = ({
         id,
       });
       toast.success(`${String(undone)} okuma geri alındı.`);
-      onUndone();
+      // From the message, on whichever screen it stands: that one reads again.
+      takenBack();
     });
   return (
     <Wizard

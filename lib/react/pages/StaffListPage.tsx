@@ -1,5 +1,9 @@
 import { todayIso } from "@handijitcom/app-kit";
-import { ListPage, useNavigation } from "@handijitcom/app-kit/react";
+import {
+  ListPage,
+  useNavigation,
+  useTabState,
+} from "@handijitcom/app-kit/react";
 import {
   ListCount,
   loadTiles,
@@ -53,13 +57,16 @@ const StaffListPage = ({
 }): ReactElement => {
   const isPanel = open === "departments" || open === "privacy";
   // The lists under the other tabs stay where they were left.
-  const [last, setLast] = useState<ListTab>("active");
+  const [last, setLast] = useTabState<ListTab>("last", "active");
   const tab = isPanel ? last : open;
   const { call, lower, term } = useEngine();
   const navigation = useNavigation<Route>();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useTabState("search", "");
   const settled = useSettled(search.trim());
-  const [department, setDepartment] = useState<string | null>(null);
+  const [department, setDepartment] = useTabState<string | null>(
+    "department",
+    null
+  );
   const [isAdding, setAdding] = useState(false);
   const schedules = useNamed("shifts.schedule");
   const queryOf = (filters: object) => ({

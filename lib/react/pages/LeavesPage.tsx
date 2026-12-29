@@ -1,5 +1,9 @@
 import { todayIso } from "@handijitcom/app-kit";
-import { ListPage, useNavigation } from "@handijitcom/app-kit/react";
+import {
+  ListPage,
+  useNavigation,
+  useTabState,
+} from "@handijitcom/app-kit/react";
 import {
   ListCount,
   loadTiles,
@@ -63,15 +67,18 @@ const LeavesPage = ({
   readonly tab?: LeavesTab;
 }): ReactElement => {
   // The lists under the leave types stay where they were left.
-  const [last, setLast] = useState<ListTab>("month");
+  const [last, setLast] = useTabState<ListTab>("last", "month");
   const tab = open === "types" ? last : open;
   const { call } = useEngine();
   const navigation = useNavigation<Route>();
   const types = useNamed("leave.type");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useTabState("search", "");
   const settled = useSettled(search.trim());
   const [type, setType] = useState<string | null>(null);
-  const [department, setDepartment] = useState<string | null>(null);
+  const [department, setDepartment] = useTabState<string | null>(
+    "department",
+    null
+  );
   const [shown, setShown] = useState<string | null>(null);
   const [writing, setWriting] = useState<Named | "anybody" | null>(null);
   const isBalances = tab === "balances";

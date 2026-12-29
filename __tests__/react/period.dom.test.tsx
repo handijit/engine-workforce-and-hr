@@ -26,6 +26,8 @@ it("reads and prints a person's days between any two days, and all of them", asy
   await click("Ayşe Kaya");
   fireEvent.click(await screen.findByRole("tab", { name: /^Okumalar/ }));
   await screen.findByText("Bu günlerde okuma yok.");
+  fireEvent.click(await screen.findByRole("combobox", { name: "Dönem" }));
+  fireEvent.click(await screen.findByRole("option", { name: "Tarih seç" }));
   fireEvent.change(await screen.findByLabelText(/Başlangıç/), {
     target: { value: "2026-01-01" },
   });
