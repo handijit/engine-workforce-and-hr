@@ -41,6 +41,9 @@ All notable changes to this package are documented here. The format follows
 
 ### Fixed
 
+- "Süzgeci temizle" stands over the first list of "Giriş çıkış" narrowed by "Kimler" and brings everybody back; the lists
+  without a department ("Tanınmayan kart", the patterns, the single days, the holidays) no longer count one chosen in
+  another tab.
 - A day looked at over a list no longer waits there after its person's page was opened from it.
 - A reading written by hand for a day long past made everybody absent since that day. It is of its person alone now: the
   days begin with the first reading of a reader, or the day the file was made. What such a reading already said in a file

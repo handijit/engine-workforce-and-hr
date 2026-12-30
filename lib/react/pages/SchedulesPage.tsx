@@ -328,7 +328,7 @@ const SchedulesPage = ({
         error={page.error}
         onRetry={page.reload}
         isEmpty={loaded?.rows.length === 0}
-        isFiltered={settled !== "" || department !== null}
+        isFiltered={settled !== "" || (tab === "people" && department !== null)}
         onClearFilter={() => {
           setSearch("");
           setDepartment(null);

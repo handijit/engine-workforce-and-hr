@@ -104,7 +104,11 @@ const AttendancePage = ({
     readonly day?: string;
   }): void => navigation.replace({ view: "attendance", tab, day, ...next });
   const rows = load.data?.rows ?? [];
-  const isNarrowed = settled !== "" || department !== null;
+  // An empty "Gelenler" says so itself; one with people in it says that others are left out.
+  const isNarrowed =
+    settled !== "" ||
+    department !== null ||
+    (tab !== "all" && isWho(tab) && rows.length > 0);
   const primaryAction = hasFiles
     ? {
         label: "Okumaları al",
@@ -216,6 +220,7 @@ const AttendancePage = ({
         onClearFilter={() => {
           setSearch("");
           setDepartment(null);
+          if (isWho(tab)) show({ tab: "all" });
         }}
         empty={{ title: EMPTY[tab] }}
         testId="attendance"

@@ -136,7 +136,7 @@ const IssuesPage = ({
         error={days.error ?? unknown.error}
         onRetry={reload}
         isEmpty={rows.length === 0}
-        isFiltered={search !== "" || department !== null}
+        isFiltered={search !== "" || (tab !== "unknown" && department !== null)}
         onClearFilter={() => {
           setSearch("");
           setDepartment(null);
