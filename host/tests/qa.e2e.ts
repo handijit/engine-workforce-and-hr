@@ -20,6 +20,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { shiftDay } from "../../lib/shared/rules/clock";
 import { PROGRAM } from "../program";
+import { pressedOf } from "./buttons";
 import {
   ONE_READING,
   answerDialogs,
@@ -71,13 +72,16 @@ const opening =
     if (text !== undefined) await openRow(asPage(page), text);
   };
 
-/** Every screen of the engine; the read-only turn opens no dialog, its ways in are greyed. */
+/**
+ * Every screen of the engine; the read-only turn opens no dialog, its ways in are greyed. A menu
+ * item comes back on the tab it was left on: a page with tabs is opened on one by name.
+ */
 const routes = ({ hasDialogs }: { readonly hasDialogs: boolean }) =>
   [
     { name: "Bugün", open: { menu: "Bugün" } },
     {
       name: "Giriş çıkış",
-      open: { menu: "Giriş çıkış" },
+      open: opening("Giriş çıkış", "Geç kalan"),
       tabs: [
         "Geç kalan",
         "Erken çıkan",
@@ -111,7 +115,7 @@ const routes = ({ hasDialogs }: { readonly hasDialogs: boolean }) =>
     },
     {
       name: "Personel",
-      open: { menu: "Personel" },
+      open: opening("Personel", "Çalışanlar"),
       tabs: ["Çalışanlar", "Ayrılanlar", "Tümü", "Departmanlar", "KVKK"],
       dialogs: [dialog("Yeni personel")],
     },
@@ -198,7 +202,7 @@ const routes = ({ hasDialogs }: { readonly hasDialogs: boolean }) =>
     },
     {
       name: "Puantaj",
-      open: { menu: "Puantaj" },
+      open: opening("Puantaj", "Aylık cetvel"),
       tabs: ["Aylık cetvel", "Kurallar"],
     },
     { name: "Raporlar", open: { menu: "Raporlar" } },
@@ -346,7 +350,11 @@ const TASKS: readonly TaskSpec[] = [
         await own.getByRole("option", { name: /^Saatsiz kalsın/ }).click();
         await box(own).getByLabel("Saati bilinmiyor").check();
         await click(box(own), "Kabul et");
-        await own.getByText("Gün olduğu gibi kabul edildi.").first().waitFor();
+        await own
+          .getByText("Gün olduğu gibi kabul edildi.")
+          .filter({ visible: true })
+          .first()
+          .waitFor();
         await closeDrawer(own);
         await expect(waiting).toHaveCount(left - 1);
       }
@@ -360,6 +368,7 @@ const TASKS: readonly TaskSpec[] = [
       await click(own, "Excel'e aktar");
       await own
         .getByText(/kaydedildi/i)
+        .filter({ visible: true })
         .first()
         .waitFor();
     },
@@ -401,11 +410,18 @@ const TERMS = DEFAULT_TERMS.filter(
   ({ pattern }) => !new RegExp(pattern).test("kart")
 );
 
+/** Where a figure of the bar lands: on its list, whatever it reads that day. */
+const FIGURES: readonly (readonly [RegExp, string])[] = [
+  [/^Gelen [\d•−-]/u, "Giriş çıkış"],
+  [/^Gelmeyen [\d•−-]/u, "Giriş çıkış"],
+  [/^Geç kalan [\d•−-]/u, "Giriş çıkış"],
+  [/^İzinli [\d•−-]/u, "Giriş çıkış"],
+];
 /**
  * Where the home page's boxes lead: a box is a count and its list is a filter of "Giriş çıkış", so
  * the label does not name the screen. The counts follow the weekday the sample is made on.
  */
-const TARGETS = Object.fromEntries([
+const NAMED = Object.fromEntries([
   // What may wait on Bugün, by the hour and the season the test runs at.
   ["Ana kapı: kayıt gelmiyor", "Ayarlar"],
   ["Giriş ekranı: kayıt gelmiyor", "Ayarlar"],
@@ -424,8 +440,17 @@ const TARGETS = Object.fromEntries([
 
 const HELP = {
   open: (page: QaPage): Promise<void> =>
-    asPage(page).getByText("Yardım", { exact: true }).first().click(),
+    asPage(page)
+      .getByText("Yardım", { exact: true })
+      .filter({ visible: true })
+      .first()
+      .click(),
 };
+const TARGETS = new Proxy<Record<string, string>>(NAMED, {
+  get: (named, label) =>
+    named[String(label)] ??
+    FIGURES.find(([begins]) => begins.test(String(label)))?.[1],
+});
 
 const run = async (
   name: string,
@@ -493,13 +518,12 @@ test("QA gates of the read-only program", () =>
 
 // Every button of every screen, a few screens at a time: pressing them changes the data, so each
 // group starts on a sample of its own. What a button does depends on neither theme nor size.
-const GROUP = 5;
 const ALL = routes({ hasDialogs: true });
-for (let from = 0; from < ALL.length; from += GROUP) {
-  const group = ALL.slice(from, from + GROUP);
+for (const [at, { buttons, routes: group }] of pressedOf(ALL).entries()) {
   test(`QA buttons: ${group.map(({ name }) => name).join(", ")}`, () =>
-    run(`buttons-${String(from / GROUP)}`, {
+    run(`buttons-${String(at)}`, {
       routes: group,
+      buttons,
       viewports: [{ width: 1280, height: 800 }],
       themes: ["light"],
       checks: ["buttons"],

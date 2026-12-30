@@ -220,7 +220,10 @@ for (const { name: computer, slowdown, drawsLate } of COMPUTERS)
           const fields = dialog(page)
             .locator(TYPED_IN)
             .filter({ visible: true });
-          const form = dialog(page).locator("form").first();
+          const form = dialog(page)
+            .locator("form")
+            .filter({ visible: true })
+            .first();
           await form.waitFor();
           count = await fields.count();
           if (index < count) {
@@ -232,7 +235,10 @@ for (const { name: computer, slowdown, drawsLate } of COMPUTERS)
         }
         if (hasPeople === true) {
           await open(page);
-          const form = dialog(page).locator("form").first();
+          const form = dialog(page)
+            .locator("form")
+            .filter({ visible: true })
+            .first();
           await form.waitFor();
           const wrong = await findPerson(page);
           if (wrong !== null) lost.push(`${name}, people: ${wrong}`);

@@ -144,6 +144,7 @@ test("every kind of list comes from a CSV and an Excel file", async () => {
         await page
           .getByRole("main")
           .getByText(label, { exact: true })
+          .filter({ visible: true })
           .first()
           .click();
         await button(page, "Dosya seç").click();

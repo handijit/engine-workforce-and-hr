@@ -305,7 +305,9 @@ test("a month of five hundred people is taken in seconds", async () => {
   await button(page, "İleri").click();
   await button(page, "İleri").click();
   await button(page, "İçe aktar").click();
-  await expect(page.getByText(/500/).first()).toBeVisible();
+  await expect(
+    page.getByText(/500/).filter({ visible: true }).first()
+  ).toBeVisible();
   await settings(page, "Cihazlar");
   await button(page, "Yeni okuyucu").click();
   await field(dialog(page), "Ad").fill("Fabrika kapısı");

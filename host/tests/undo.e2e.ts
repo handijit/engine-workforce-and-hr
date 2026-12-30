@@ -25,7 +25,10 @@ test("a message takes back its own act and no other", async () => {
   const { app, page } = await launchHost();
   page.setDefaultTimeout(8_000);
   await passFirstStart(page, { company: "Demir Ticaret", isSample: true });
-  const isLeft = page.getByText("Ayrıldı", { exact: true }).first();
+  const isLeft = page
+    .getByText("Ayrıldı", { exact: true })
+    .filter({ visible: true })
+    .first();
   const leaves = async (): Promise<void> => {
     await button(await act(page, "İşten çıkış"), "Çıkışı kaydet").click();
     await expect(page.getByRole("dialog")).toHaveCount(0);

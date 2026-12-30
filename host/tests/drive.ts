@@ -41,7 +41,11 @@ export const row = (page: Page, text: string | RegExp): Locator =>
 
 /** Opens the record a row is of: its name is the row's first link, the other cells are edited. */
 export const openLink = (row: Locator): Promise<void> =>
-  row.locator("[data-ui-record-link]").first().click();
+  row
+    .locator("[data-ui-record-link]")
+    .filter({ visible: true })
+    .first()
+    .click();
 export const openRow = (page: Page, text: string | RegExp): Promise<void> =>
   openLink(row(page, text));
 
