@@ -167,10 +167,11 @@ const ReasonField = ({
             error: isOther ? undefined : error,
           })}
         >
-          {({ id, ...aria }) => (
+          {({ id, required, ...aria }) => (
             <div
               {...aria}
               id={id}
+              aria-required={required}
               role="radiogroup"
               aria-label="Neden"
               className="workforce-choices"

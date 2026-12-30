@@ -65,6 +65,13 @@ const isWriteRoute = (route: Route): boolean =>
   route.view === "import" ||
   (route.view === "schedule" && route.id === null);
 
+/** What a route asks of its page: all of it but the page's own name. */
+const askedOf = <Asked extends Route>(route: Asked): Omit<Asked, "view"> => {
+  const asked: Omit<Asked, "view"> & { view?: unknown } = { ...route };
+  delete asked.view;
+  return asked;
+};
+
 /** A whole program on the engine: app-kit's frame with the program's menu and screens. */
 const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
   const glyph = program.glyph as ProgramFrameProps<Route>["glyph"];
@@ -118,23 +125,23 @@ const WorkforceProgram: FC<WorkforceProgramProps> = ({ program, bridge }) => {
       case "today":
         return <TodayPage />;
       case "attendance":
-        return <AttendancePage {...route} />;
+        return <AttendancePage {...askedOf(route)} />;
       case "punch-import":
         return <PunchImportPage />;
       case "issues":
-        return <IssuesPage {...route} />;
+        return <IssuesPage {...askedOf(route)} />;
       case "staff-list":
-        return <StaffListPage {...route} />;
+        return <StaffListPage {...askedOf(route)} />;
       case "staff":
-        return <StaffPage key={route.id} {...route} />;
+        return <StaffPage key={route.id} {...askedOf(route)} />;
       case "schedules":
-        return <SchedulesPage {...route} />;
+        return <SchedulesPage {...askedOf(route)} />;
       case "schedule":
         return <SchedulePage key={route.id} id={route.id} />;
       case "leaves":
-        return <LeavesPage {...route} />;
+        return <LeavesPage {...askedOf(route)} />;
       case "timesheet":
-        return <TimesheetPage {...route} />;
+        return <TimesheetPage {...askedOf(route)} />;
       case "reports":
         return <ReportsScreen />;
       case "report":
