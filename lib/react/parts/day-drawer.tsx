@@ -134,9 +134,12 @@ const DayDrawer = ({
                 <Button
                   type="button"
                   variant={UIVariant.GHOST}
-                  onClick={() =>
-                    navigation.navigate({ view: "staff", id: staff })
-                  }
+                  onClick={() => {
+                    // The list under it stays in its tab: come back to, it does not have the
+                    // drawer over it.
+                    onClose();
+                    navigation.navigate({ view: "staff", id: staff });
+                  }}
                 >
                   Personeli aç
                 </Button>
