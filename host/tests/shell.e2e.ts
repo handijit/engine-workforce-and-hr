@@ -81,7 +81,7 @@ test("the lists and the rules are changed on their own pages", async () => {
       .click();
     await expect(name).toHaveValue("Yaz düzeni");
     await menu(page, "Personel");
-    await button(dialog(page), /kaydetmeden|çık/i)
+    await button(dialog(page), /^Sil ve (?:çık|kapat)$/u)
       .first()
       .click();
     await expect(row(page, /Ayşe Demir/)).toBeVisible();
@@ -103,7 +103,7 @@ test("the lists and the rules are changed on their own pages", async () => {
     await expect(box.getByText(/^4 iş günü/)).toBeVisible();
     await expect(box.getByText(/resmî tatilleri eklenmedi/)).toHaveCount(0);
     await button(box, "Vazgeç").click();
-    await button(dialog(page), /kaydetmeden|çık/i)
+    await button(dialog(page), /^Sil ve (?:çık|kapat)$/u)
       .first()
       .click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -157,7 +157,7 @@ test("a person typed or clicked at once is the one picked", async () => {
     await page.keyboard.press("Tab");
     await expect(picker).toContainText("Berk Yılmaz");
     await button(dialog(page), "Vazgeç").click();
-    await button(dialog(page), /kaydetmeden|çık/i)
+    await button(dialog(page), /^Sil ve (?:çık|kapat)$/u)
       .first()
       .click();
     await expect(page.getByRole("dialog")).toHaveCount(0);

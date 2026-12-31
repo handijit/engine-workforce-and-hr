@@ -146,7 +146,7 @@ test("a month from the terminal's file to the destruction of its readings", asyn
     await expect(page.getByText(/Bu dosya daha önce alınmış/)).toBeVisible();
     // A file is open: leaving asks first.
     await button(page, "Vazgeç").click();
-    await button(dialog(page), /kaydetmeden|çık/i).click();
+    await button(dialog(page), /^Sil ve (?:çık|kapat)$/u).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
       page.getByRole("heading", { name: "Giriş çıkış" }).first()
