@@ -9,7 +9,7 @@ import {
   useTakenBack,
 } from "@handijitcom/app-kit/program-react";
 import type { MoreList } from "@handijitcom/app-kit/program-react";
-import { useOnScreen } from "@handijitcom/app-kit/react";
+import { Fact, Facts, useOnScreen } from "@handijitcom/app-kit/react";
 import type { AttachmentApi } from "@handijitcom/domain-attachment";
 import {
   DAY_STATES,
@@ -24,7 +24,7 @@ import type {
   Tone,
 } from "@handijitcom/engine-workforce-and-hr";
 import { formatPhone, StatusBadge, toast } from "@handijitcom/ui";
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement } from "react";
 import {
   createContext,
   useContext,
@@ -158,35 +158,6 @@ const Badge = ({
 };
 const DayBadge = ({ state }: { readonly state: DayState }): ReactElement => (
   <Badge of={DAY_STATES} value={state} />
-);
-
-/** The facts of a card or a drawer, side by side as far as they fit. */
-const Facts = ({
-  children,
-}: {
-  readonly children: ReactNode;
-}): ReactElement => <dl className="workforce-facts">{children}</dl>;
-
-/** A fact: its name over its value, "–" when there is none; a wide one has its own line. */
-const Fact = ({
-  children,
-  isWide = false,
-  label,
-}: {
-  readonly label: string;
-  readonly children: ReactNode;
-  readonly isWide?: boolean;
-}): ReactElement => (
-  <div
-    className={
-      isWide
-        ? "workforce-facts__fact workforce-facts__fact--wide"
-        : "workforce-facts__fact"
-    }
-  >
-    <dt>{label}</dt>
-    <dd>{children === null || children === "" ? "–" : children}</dd>
-  </div>
 );
 
 /** The colours of a reader's state. */

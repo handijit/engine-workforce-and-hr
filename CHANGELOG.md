@@ -24,6 +24,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
+- A record's summary leaves out what was never written instead of a row of "–"; the facts are app-kit's own list.
 - Every screen stays open in its own tab, as it was left: its search, its filters and what is typed. Under every screen
   stands a bar of figures (who came, who did not, who was late, who is on leave), each opening the list it is of.
 - The first list of "Giriş çıkış" counts who "Kimler" narrows it to.
@@ -35,9 +36,10 @@ All notable changes to this package are documented here. The format follows
 - A row of the timesheet opens the person's calendar with the sheet's own month.
 - A paper leaves out a box nothing is written in.
 - The leave form says "Departman", as every other paper and screen does.
-- Requires @handijitcom/domain-party ^1.26.0, @handijitcom/domain-employee ^1.10.0, @handijitcom/engine-kit ^2.33.0,
-  @handijitcom/doc-template ^1.9.0, @handijitcom/app-kit ^8.31.1, @handijitcom/electron ^2.9.0 and
-  @handijitcom/ui ^4.31.0.
+- Requires @handijitcom/report ^1.10.0.
+- Requires @handijitcom/domain-party ^1.28.2, @handijitcom/domain-employee ^1.11.0, @handijitcom/engine-kit ^2.33.0,
+  @handijitcom/doc-template ^1.9.0, @handijitcom/app-kit ^8.39.0, @handijitcom/electron ^2.10.0 and
+  @handijitcom/ui ^4.35.1.
 
 ### Fixed
 

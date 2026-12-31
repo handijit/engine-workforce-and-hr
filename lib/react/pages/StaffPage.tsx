@@ -643,7 +643,7 @@ const StaffPage = ({
               testId="notice-drawer"
             >
               <div className="workforce-stack">
-                <Facts>
+                <Facts isOptional>
                   <Fact label="Verildiği gün">
                     {dayText(dialog.notice.given_on)}
                   </Fact>
@@ -677,7 +677,7 @@ const SummaryTab = ({
       </Alert>
     )}
     <ContentCard title="Çalışma">
-      <Facts>
+      <Facts isOptional>
         <Fact label="Çalışma düzeni">{person.schedule_name ?? "Yok"}</Fact>
         <Fact label="Kart / QR">{person.method ?? "Yok"}</Fact>
         <Fact label="Haftalık çalışma">
@@ -687,7 +687,9 @@ const SummaryTab = ({
         <Fact label="Kıdem başlangıcı">
           {dayText(person.leave_seniority_from ?? person.hired_on)}
         </Fact>
-        <Fact label="İşten çıkış">{dayText(person.left_on)}</Fact>
+        <Fact label="İşten çıkış">
+          {person.left_on === null ? null : dayText(person.left_on)}
+        </Fact>
       </Facts>
     </ContentCard>
     {balance !== null && (

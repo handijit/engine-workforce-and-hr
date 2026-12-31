@@ -95,7 +95,7 @@ const LeaveDrawer = ({
                 Bu izin türü belge ister; belgeyi aşağıdan ekleyin.
               </Alert>
             )}
-            <Facts>
+            <Facts isOptional>
               <Fact label="İzin türü">{leave.type_name}</Fact>
               <Fact label="Süre">{leaveLength(leave)}</Fact>
               <Fact label="Başlangıç">{dayText(leave.starts_on)}</Fact>
