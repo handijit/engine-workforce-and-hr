@@ -147,10 +147,12 @@ const SegmentField = <Value extends string>({
 const ReasonField = ({
   choices,
   error,
+  isOptional = false,
   onChange,
   value,
 }: {
   readonly choices: readonly string[];
+  readonly isOptional?: boolean;
   readonly error?: string | undefined;
   readonly value: string;
   readonly onChange: (reason: string) => void;
@@ -162,8 +164,8 @@ const ReasonField = ({
       <FormGridItem span={12}>
         <Field
           {...fieldOf({
-            label: "Neden",
-            isRequired: true,
+            label: isOptional ? "Neden (isteğe bağlı)" : "Neden",
+            isRequired: !isOptional,
             error: isOther ? undefined : error,
           })}
         >
@@ -204,7 +206,7 @@ const ReasonField = ({
       {isOther && (
         <TextField
           label="Nedeni yazın"
-          isRequired
+          isRequired={!isOptional}
           error={error}
           value={value}
           onChange={onChange}

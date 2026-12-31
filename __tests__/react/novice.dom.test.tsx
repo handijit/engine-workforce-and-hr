@@ -105,7 +105,8 @@ it("takes a reading left out back at its own place", async () => {
     name: "Geçersiz say",
   });
   fireEvent.click(first as HTMLElement);
-  fireEvent.click(await screen.findByLabelText("Yanlışlıkla okutuldu"));
+  // The usual reasons are in sight, and none has to be picked.
+  await screen.findByLabelText("Yanlışlıkla okutuldu");
   fireEvent.click(within(box()).getByRole("button", { name: "Geçersiz say" }));
   await waitFor(() => {
     expect(office.day(ada.id, "2026-04-01")).toMatchObject({

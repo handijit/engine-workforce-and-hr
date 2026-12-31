@@ -35,7 +35,7 @@ import { z } from "zod";
 
 import { createPunchReader } from "../days";
 import { createEmployments } from "../employment";
-import { day, id, nothing, range, reason, time } from "../input";
+import { day, id, nothing, range, reason, time, whyIfTold } from "../input";
 import { manualPoint } from "../manual-point";
 import { periodText } from "../periods";
 import { readPlans } from "../planner";
@@ -624,7 +624,7 @@ const punchesModule = (world: WorkforceWorld): OperationTable => {
       },
     }),
     "punches.void": operation({
-      input: z.object({ id, reason }),
+      input: z.object({ id, reason: whyIfTold }),
       write: true,
       run: ({ id: passId, reason: why }) => {
         const pass = needPass(passId);

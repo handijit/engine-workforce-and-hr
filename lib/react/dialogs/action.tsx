@@ -90,6 +90,7 @@ const reasonProblem = (reason: string): string | undefined =>
 const ReasonDialog = ({
   choices,
   description,
+  isOptional = false,
   onClose,
   onSubmit,
   submitLabel,
@@ -100,6 +101,8 @@ const ReasonDialog = ({
   readonly submitLabel: string;
   /** The usual reasons, to be picked instead of written. */
   readonly choices: readonly string[];
+  /** It is done without a reason too. */
+  readonly isOptional?: boolean;
   readonly onClose: () => void;
   readonly onSubmit: (reason: string) => Promise<unknown>;
 }): ReactElement => {
@@ -111,12 +114,13 @@ const ReasonDialog = ({
       submitLabel={submitLabel}
       fields={["reason"]}
       onClose={onClose}
-      check={() => ({ reason: reasonProblem(reason) })}
+      check={() => (isOptional ? {} : { reason: reasonProblem(reason) })}
       onSubmit={() => onSubmit(reason)}
     >
       {(problem) => (
         <ReasonField
           choices={choices}
+          isOptional={isOptional}
           error={problem("reason")}
           value={reason}
           onChange={setReason}

@@ -13,7 +13,13 @@ const reason = z
   .trim()
   .min(5, "Nedenini yazın (en az 5 harf).")
   .max(500);
+/** Why something was done: it may be left out, and the record then says so. */
+const whyIfTold = z
+  .string()
+  .trim()
+  .max(500)
+  .transform((told) => told || "Neden yazılmadı");
 /** Days from one to the other, at most a little over a year. */
 const range = { from: day, to: day };
 
-export { day, id, ids, nothing, period, range, reason, time };
+export { day, id, ids, nothing, period, range, reason, time, whyIfTold };

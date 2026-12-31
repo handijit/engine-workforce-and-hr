@@ -345,13 +345,14 @@ describe("S04: a missing reading", () => {
       reason: REASON,
     });
     expect(office.day(person.id, "2026-04-01")["overtimeMin"]).toBe(120);
-    expect(office.refusal("punches.void", { id: wrong.id, reason: "" })).toBe(
-      "INVALID"
-    );
-    office.call("punches.void", {
-      id: wrong.id,
-      reason: "Yanlış saat yazıldı",
-    });
+    // Nobody has to say why; the reading says that nobody did.
+    office.call("punches.void", { id: wrong.id, reason: "" });
+    expect(
+      office.read(
+        "SELECT message FROM entrycontrol_pass WHERE reverses_id = ?",
+        wrong.id
+      )
+    ).toEqual([{ message: "Neden yazılmadı" }]);
     expect(office.day(person.id, "2026-04-01")["overtimeMin"]).toBe(0);
     expect(
       office.refusal("punches.void", {

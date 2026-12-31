@@ -24,6 +24,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
+- A reading is left out without a reason too: it then says "Neden yazılmadı". Opening an approved month still asks for one.
 - A record's summary leaves out what was never written instead of a row of "–"; the facts are app-kit's own list.
 - Every screen stays open in its own tab, as it was left: its search, its filters and what is typed. Under every screen
   stands a bar of figures (who came, who did not, who was late, who is on leave), each opening the list it is of.

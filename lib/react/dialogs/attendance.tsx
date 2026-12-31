@@ -251,9 +251,10 @@ const VoidDialog = ({
   return (
     <ReasonDialog
       title="Okumayı geçersiz say"
-      description={`Saat ${punch.time} okuması çalışma süresine katılmaz; kayıtta nedeniyle birlikte durur.`}
+      description={`Saat ${punch.time} okuması çalışma süresine katılmaz, kayıtta durur.`}
       submitLabel="Geçersiz say"
       choices={LEFT_OUT}
+      isOptional
       onClose={onClose}
       onSubmit={async (reason) => {
         await ask(
