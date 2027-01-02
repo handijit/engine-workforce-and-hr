@@ -141,12 +141,8 @@ test("every kind of list comes from a CSV and an Excel file", async () => {
         await answerDialogs(app, { open: path, save: path });
         await settings(page, "İçe ve dışa aktarma");
         await button(page, "İçe aktarmayı başlat").click();
-        await page
-          .getByRole("main")
-          .getByText(label, { exact: true })
-          .filter({ visible: true })
-          .first()
-          .click();
+        // An open page's tab carries the same name as the record.
+        await page.getByRole("radio", { name: label, exact: true }).click();
         await button(page, "Dosya seç").click();
         await expect(page.getByText(/· 1 satır/)).toBeVisible();
         await button(page, "İleri").click();

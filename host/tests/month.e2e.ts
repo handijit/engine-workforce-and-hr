@@ -247,7 +247,8 @@ test("a month from the terminal's file to the destruction of its readings", asyn
 
   await test.step("the entry screen reads a card and refuses another", async () => {
     await page.keyboard.press("F9");
-    const screen = page.getByTestId("entry-screen");
+    // Every open tab keeps a hidden one of its own.
+    const screen = page.getByTestId("entry-screen").filter({ visible: true });
     await page.keyboard.type("101");
     await page.keyboard.press("Enter");
     await expect(screen).toContainText("Berk Kaya");

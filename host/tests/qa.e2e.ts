@@ -398,7 +398,7 @@ const TASKS: readonly TaskSpec[] = [
       await click(own, "QR kartı yazdır");
       await button(box(own), "Kapat").first().click();
       await own.keyboard.press("F9");
-      await own.getByTestId("entry-screen").waitFor();
+      await own.getByTestId("entry-screen").filter({ visible: true }).waitFor();
     },
   },
   {
