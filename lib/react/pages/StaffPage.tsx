@@ -14,6 +14,7 @@ import {
   useReadOnly,
   useTabState,
   WriteButton,
+  WriteFormDialog,
 } from "@handijitcom/app-kit/react";
 import {
   ListCount,
@@ -36,7 +37,6 @@ import {
   DataTable,
   DateField,
   Drawer,
-  FormDialog,
   RecordLink,
   StatusBadge,
   UISize,
@@ -735,8 +735,9 @@ const PrintDaysDialog = ({
 }): ReactElement => {
   const [days, setDays] = useState<Period>(() => daysOf("month", todayIso()));
   return (
-    <FormDialog
+    <WriteFormDialog
       isOpen
+      isWrite={false}
       title="Giriş çıkış dökümünü yazdır"
       submitLabel="Yazdır"
       onClose={onClose}
@@ -744,7 +745,7 @@ const PrintDaysDialog = ({
       testId="print-days"
     >
       <PeriodPicker value={days} onChange={setDays} />
-    </FormDialog>
+    </WriteFormDialog>
   );
 };
 
