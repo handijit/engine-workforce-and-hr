@@ -1,5 +1,6 @@
 import { formatDay, todayIso } from "@handijitcom/app-kit";
 import { useEngine, useLoad } from "@handijitcom/app-kit/program-react";
+import { useDayRange } from "@handijitcom/app-kit/react";
 import { HOLIDAY_KINDS } from "@handijitcom/engine-workforce-and-hr";
 import {
   Alert,
@@ -115,6 +116,7 @@ const OverrideDialog = ({
   const shifts = useNamed("shifts.shift-type", { active: true });
   const [person, setPerson] = useState<Named | null>(given);
   const [range, setRange] = useState({ start: day, end: day });
+  const days = useDayRange(range, setRange);
   const [shift, setShift] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   return (
@@ -169,13 +171,7 @@ const OverrideDialog = ({
                   startLabel="İlk gün"
                   endLabel="Son gün"
                   value={range}
-                  onChange={(next) =>
-                    setRange(
-                      next.start !== range.start && next.end < next.start
-                        ? { start: next.start, end: next.start }
-                        : next
-                    )
-                  }
+                  onChange={days.setRange}
                 />
               )}
             </Field>

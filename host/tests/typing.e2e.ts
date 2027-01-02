@@ -191,22 +191,32 @@ const giveUp = async (page: Page, title: Locator): Promise<void> => {
   await title.waitFor({ state: "hidden" });
 };
 
-for (const { name: computer, slowdown, drawsLate } of COMPUTERS)
-  test(`what is typed as a dialog opens is kept: ${computer}`, async () => {
+/** The program on its sample, as slow as the computer. */
+const launchOn = async ({
+  drawsLate,
+  slowdown,
+}: Computer): ReturnType<typeof launchHost> => {
+  const host = await launchHost();
+  const { app, page } = host;
+  page.setDefaultTimeout(15_000);
+  await passFirstStart(page, { company: "Demir Ticaret", isSample: true });
+  const devtools = await app.context().newCDPSession(page);
+  await devtools.send("Emulation.setCPUThrottlingRate", { rate: slowdown });
+  if (drawsLate > 0) {
+    await page.addInitScript(LATE_DRAWING(drawsLate));
+    await page.reload();
+    await page
+      .getByRole("link", { name: "Personel", exact: true })
+      .first()
+      .waitFor();
+  }
+  return host;
+};
+
+for (const computer of COMPUTERS)
+  test(`what is typed as a dialog opens is kept: ${computer.name}`, async () => {
     test.setTimeout(900_000);
-    const { app, page } = await launchHost();
-    page.setDefaultTimeout(15_000);
-    await passFirstStart(page, { company: "Demir Ticaret", isSample: true });
-    const devtools = await app.context().newCDPSession(page);
-    await devtools.send("Emulation.setCPUThrottlingRate", { rate: slowdown });
-    if (drawsLate > 0) {
-      await page.addInitScript(LATE_DRAWING(drawsLate));
-      await page.reload();
-      await page
-        .getByRole("link", { name: "Personel", exact: true })
-        .first()
-        .waitFor();
-    }
+    const { app, page } = await launchOn(computer);
 
     const lost: string[] = [];
     for (const { name, go, open, hasPeople } of CASES)
@@ -250,5 +260,60 @@ for (const { name: computer, slowdown, drawsLate } of COMPUTERS)
           .waitFor();
       });
     expect(lost).toEqual([]);
+    await app.close();
+  });
+
+/** The two windows that ask a first and a last day. */
+const SPANS = [
+  {
+    name: "Tek gün değişikliği",
+    go: at("Çalışma düzeni", "Tek gün"),
+    open: press("Değişiklik yaz"),
+  },
+  { name: "İzin yaz", go: at("İzinler", "Tümü"), open: press("İzin yaz") },
+];
+
+for (const computer of COMPUTERS)
+  test(`the last day follows the first one typed: ${computer.name}`, async () => {
+    test.setTimeout(300_000);
+    const { app, page } = await launchOn(computer);
+    for (const { go, name, open } of SPANS)
+      await test.step(name, async () => {
+        await go(page);
+        await open(page);
+        const fields = dialog(page)
+          .locator("input[type=date]")
+          .filter({ visible: true });
+        const first = fields.nth(0);
+        const last = fields.nth(1);
+        /** Types a day with real keys and goes on to another field. */
+        const type = async (field: Locator, keys: string): Promise<void> => {
+          await field.focus();
+          await page.keyboard.type(keys);
+          await (field === first ? last : first).focus();
+        };
+        const are = async (from: string, to: string): Promise<void> => {
+          await expect(first).toHaveValue(from);
+          await expect(last).toHaveValue(to);
+        };
+        // From one day, whatever today is.
+        await type(first, "02012027");
+        await are("2027-01-02", "2027-01-02");
+        await type(first, "15102026");
+        await are("2026-10-15", "2026-10-15");
+        await type(first, "02012027");
+        await type(first, "28122026");
+        await are("2026-12-28", "2026-12-28");
+        await type(first, "20032027");
+        await are("2027-03-20", "2027-03-20");
+        // Several days are somebody's choice: only a first day past the last moves it.
+        await type(first, "01012027");
+        await type(last, "05012027");
+        await type(first, "03012027");
+        await are("2027-01-03", "2027-01-05");
+        await type(first, "08012027");
+        await are("2027-01-08", "2027-01-08");
+        await giveUp(page, dialog(page).locator("form").first());
+      });
     await app.close();
   });

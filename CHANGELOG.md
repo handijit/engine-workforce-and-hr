@@ -44,7 +44,9 @@ All notable changes to this package are documented here. The format follows
 
 ### Fixed
 
-- A date typed while a suggested one arrives keeps its digits (ui 4.36.2).
+- A date typed while a suggested one arrives keeps its digits (ui 4.36.3).
+- "İzin yaz" and "Tek gün değişikliği": the last day goes with the first one typed. 28.12.2026 typed over 02.01.2027 wrote
+  a leave up to 28.12.2027, and a first day past the last one lost its digits.
 - "Süzgeci temizle" stands over the first list of "Giriş çıkış" narrowed by "Kimler" and brings everybody back; the lists
   without a department ("Tanınmayan kart", the patterns, the single days, the holidays) no longer count one chosen in
   another tab.

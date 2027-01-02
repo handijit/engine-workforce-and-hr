@@ -5,7 +5,7 @@ import {
   useLoad,
 } from "@handijitcom/app-kit/program-react";
 import { LEAVE_UNITS } from "@handijitcom/engine-workforce-and-hr";
-import { WriteButton } from "@handijitcom/app-kit/react";
+import { useDayRange, WriteButton } from "@handijitcom/app-kit/react";
 import { Alert, FormGridItem, UISize, UIVariant } from "@handijitcom/ui";
 import type { ReactElement } from "react";
 import { useState } from "react";
@@ -75,6 +75,10 @@ const LeaveDialog = ({
   const [chosen, setType] = useState<string | null>(leave?.type ?? null);
   const [from, setFrom] = useState(leave?.starts_on ?? todayIso());
   const [to, setTo] = useState(leave?.ends_on ?? todayIso());
+  const days = useDayRange({ start: from, end: to }, ({ start, end }) => {
+    setFrom(start);
+    setTo(end);
+  });
   const [unit, setUnit] = useState<"day" | "hour">(leave?.unit ?? "day");
   const [fromTime, setFromTime] = useState(leave?.from_time ?? "");
   const [toTime, setToTime] = useState(leave?.to_time ?? "");
@@ -186,10 +190,7 @@ const LeaveDialog = ({
             isRequired
             error={problem("starts_on") ?? count.data?.overlap ?? undefined}
             value={from}
-            onChange={(next) => {
-              setFrom(next);
-              if (to < next) setTo(next);
-            }}
+            onChange={days.setStart}
           />
           {isHour ? (
             <>
@@ -220,7 +221,7 @@ const LeaveDialog = ({
               error={problem("ends_on")}
               min={from}
               value={to}
-              onChange={setTo}
+              onChange={days.setEnd}
             />
           )}
           <TextField
