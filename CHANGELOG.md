@@ -29,7 +29,7 @@ All notable changes to this package are documented here. The format follows
 - Every screen stays open in its own tab, as it was left: its search, its filters and what is typed. Under every screen
   stands a bar of figures (who came, who did not, who was late, who is on leave), each opening the list it is of.
 - The first list of "Giriş çıkış" counts who "Kimler" narrows it to.
-- Needs app-kit 8.39.2, ui 4.36.2 and React 19.2.
+- Needs React 19.2.
 - Giriş çıkış and Düzeltmeler open with their first tab, Tümü.
 - The lists tell more without a page being opened: the state, the telephone, the overtime, the shift and the note of a
   day; the title, the telephone and the first day of a person; the department and the note of a leave; what is left
@@ -39,8 +39,8 @@ All notable changes to this package are documented here. The format follows
 - The leave form says "Departman", as every other paper and screen does.
 - Requires @handijitcom/report ^1.10.0.
 - Requires @handijitcom/domain-party ^1.28.2, @handijitcom/domain-employee ^1.11.0, @handijitcom/engine-kit ^2.33.0,
-  @handijitcom/doc-template ^1.9.0, @handijitcom/app-kit ^8.39.0, @handijitcom/electron ^2.10.0 and
-  @handijitcom/ui ^4.35.1.
+  @handijitcom/doc-template ^1.9.0, @handijitcom/app-kit ^8.40.0, @handijitcom/electron ^2.10.0 and
+  @handijitcom/ui ^4.36.3.
 
 ### Fixed
 
