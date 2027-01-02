@@ -192,3 +192,35 @@ it("says in the day's report that somebody is still inside", () => {
   office.at("2026-04-03");
   expect(status()).toBe("Tek okuma");
 });
+
+it("says so of somebody with no working pattern as well, until the day is over", () => {
+  const office = createOffice("2026-04-01");
+  const ada = office.person("Ada Kaya", { schedule: null });
+  office.at("2026-04-01", "08:00");
+  office.call("punches.screen.scan", { code: ada["card_code"] });
+  const status = (): unknown =>
+    office.call<{ rows: { values: Record<string, unknown> }[] }>(
+      "dashboard.report.page",
+      {
+        id: "daily",
+        request: {
+          filters: { day: { from: "2026-04-01", to: "2026-04-01" } },
+          limit: 5,
+        },
+      }
+    ).rows[0]?.values["status"];
+  expect(status()).toBe("İçeride");
+  office.at("2026-04-03");
+  expect(status()).toBe("Tek okuma");
+});
+
+it("keeps the number of somebody whose number is deleted, on an empty day too", () => {
+  const office = createOffice("2026-04-01");
+  const ada = office.person("Ada Kaya");
+  office.save("staff.employee", { code: null }, ada);
+  expect(office.day(ada.id, "2026-03-02")).toMatchObject({
+    name: "Ada Kaya",
+    code: ada["code"],
+    state: "unknown",
+  });
+});

@@ -146,7 +146,8 @@ const attendanceModule = (world: WorkforceWorld): OperationTable => {
     return {
       staff,
       name,
-      code: code ?? "",
+      // Nobody is without a number: one left empty or deleted is given again.
+      code: code as string,
       department: null,
       phone: null,
       day: on,
