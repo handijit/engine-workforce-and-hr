@@ -184,10 +184,8 @@ const findPerson = async (page: Page): Promise<string | null> => {
 /** Vazgeç, and the question that follows it when something was typed. */
 const giveUp = async (page: Page, title: Locator): Promise<void> => {
   await button(dialog(page), "Vazgeç").first().click();
-  const question = page.getByTestId("ui-form-discard");
-  await question
-    .getByRole("button")
-    .last()
+  await page
+    .getByTestId("ui-form-discard-confirm")
     .click({ timeout: 3_000 })
     .catch(() => undefined);
   await title.waitFor({ state: "hidden" });

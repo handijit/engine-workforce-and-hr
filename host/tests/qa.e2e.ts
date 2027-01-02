@@ -90,7 +90,16 @@ const routes = ({ hasDialogs }: { readonly hasDialogs: boolean }) =>
         "Tümü",
         "Alınan dosyalar",
       ],
-      dialogs: [byRow("Gün", /Ayşe Demir/)],
+      // Everybody is on "Tümü", on a holiday too.
+      dialogs: [
+        {
+          name: "Gün",
+          open: async (page: QaPage) => {
+            await tab(asPage(page), "Tümü");
+            await openRow(asPage(page), /Ayşe Demir/);
+          },
+        },
+      ],
     },
     {
       name: "Alınan dosyalar",
@@ -288,7 +297,12 @@ const TASKS: readonly TaskSpec[] = [
   },
   {
     name: "G3 Unutulan çıkışı ekle",
-    start: "Bugün",
+    // Taking a file with an unknown card (G1) leaves the page on that card's tab.
+    start: async (page) => {
+      await menu(asPage(page), "Düzeltmeler");
+      await tab(asPage(page), "Tümü");
+      await menu(asPage(page), "Bugün");
+    },
     budget: { clicks: 4, keys: 60 },
     run: async (page) => {
       const own = asPage(page);
@@ -519,9 +533,9 @@ test("QA gates of the read-only program", () =>
 // Every button of every screen, a few screens at a time: pressing them changes the data, so each
 // group starts on a sample of its own. What a button does depends on neither theme nor size.
 const ALL = routes({ hasDialogs: true });
-for (const [at, { buttons, routes: group }] of pressedOf(ALL).entries()) {
+for (const { buttons, id, routes: group } of pressedOf(ALL)) {
   test(`QA buttons: ${group.map(({ name }) => name).join(", ")}`, () =>
-    run(`buttons-${String(at)}`, {
+    run(`buttons-${id}`, {
       routes: group,
       buttons,
       viewports: [{ width: 1280, height: 800 }],

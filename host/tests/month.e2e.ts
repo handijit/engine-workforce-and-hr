@@ -191,7 +191,9 @@ test("a month from the terminal's file to the destruction of its readings", asyn
   await test.step("the month is approved and exported", async () => {
     await openMonth();
     await button(page, "Onayla").click();
-    await expect(page.getByText("Onaylı", { exact: true })).toBeVisible();
+    await expect(
+      page.getByTestId("timesheet").getByText("Onaylı", { exact: true })
+    ).toBeVisible();
     const file = join(desk, "puantaj.xlsx");
     await answerDialogs(app, { open: file, save: file });
     await button(page, "Excel'e aktar").click();
@@ -210,9 +212,13 @@ test("a month from the terminal's file to the destruction of its readings", asyn
     await button(page, "Kilidi aç").click();
     await dialog(page).getByLabel("Yanlış bir gün düzeltilecek").check();
     await button(dialog(page), "Kilidi aç").click();
-    await expect(page.getByText("Açık", { exact: true })).toBeVisible();
+    await expect(
+      page.getByTestId("timesheet").getByText("Açık", { exact: true })
+    ).toBeVisible();
     await button(page, "Onayla").click();
-    await expect(page.getByText("Onaylı", { exact: true })).toBeVisible();
+    await expect(
+      page.getByTestId("timesheet").getByText("Onaylı", { exact: true })
+    ).toBeVisible();
   });
 
   await test.step("a watched folder's file is taken by itself", async () => {

@@ -86,7 +86,7 @@ const KINDS: readonly Kind[] = [
       ["Ömer Çağlar", "901", [2024, 3, 4], "55001"],
     ],
     open: (page) => menu(page, "Personel"),
-    seen: /901.*Ömer Çağlar.*Kart/,
+    seen: /Ömer Çağlar.*Kart.*901/,
   },
   {
     label: "Kart ve QR",

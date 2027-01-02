@@ -70,21 +70,26 @@ test("the lists and the rules are changed on their own pages", async () => {
     await expect(minutes).toHaveValue("5");
   });
 
-  await test.step("so is a pattern before its page is left", async () => {
+  await test.step("a pattern half changed waits in its tab, which asks before it closes", async () => {
     await menu(page, "Çalışma düzeni");
     await openRow(page, /Hafta içi sabah/);
     const name = field(page, "Ad");
     await name.fill("Yaz düzeni");
     await menu(page, "Personel");
+    await expect(row(page, /Ayşe Demir/)).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const open = page.getByRole("navigation", { name: "Açık sekmeler" });
+    await button(open, "Hafta içi sabah").click();
+    await expect(name).toHaveValue("Yaz düzeni");
+    const close = button(open, "Hafta içi sabah sekmesini kapat");
+    await close.click();
     await button(dialog(page), /kal|vazgeç/i)
       .first()
       .click();
     await expect(name).toHaveValue("Yaz düzeni");
-    await menu(page, "Personel");
-    await button(dialog(page), /^Sil ve (?:çık|kapat)$/u)
-      .first()
-      .click();
-    await expect(row(page, /Ayşe Demir/)).toBeVisible();
+    await close.click();
+    await button(dialog(page), "Sil ve kapat").click();
+    await expect(close).toHaveCount(0);
   });
 
   await test.step("a leave in a year without its holidays adds them at once", async () => {
@@ -143,7 +148,7 @@ test("a person typed or clicked at once is the one picked", async () => {
       await picker.click();
       await page.keyboard.type(name);
       await page.keyboard.press("Enter");
-      await expect(picker).toContainText(name);
+      await expect(picker).toHaveValue(name);
     }
     // A row that is seen is taken by the click, though the answer to the typing is on its way and
     // the next field is entered at once.
@@ -155,7 +160,7 @@ test("a person typed or clicked at once is the one picked", async () => {
       .first()
       .click();
     await page.keyboard.press("Tab");
-    await expect(picker).toContainText("Berk Yılmaz");
+    await expect(picker).toHaveValue(/Berk Yılmaz/);
     await button(dialog(page), "Vazgeç").click();
     await button(dialog(page), /^Sil ve (?:çık|kapat)$/u)
       .first()
@@ -241,7 +246,7 @@ test("the program is read-only while its license is not valid", async () => {
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await openRow(page, /Ayşe Demir/);
   await greyed("İzin yaz");
-  await expect(button(page, "Aylık dökümü yazdır")).toBeEnabled();
+  await expect(button(page, "Giriş çıkış dökümünü yazdır")).toBeEnabled();
   await greyedItems([
     "Bilgileri düzenle",
     "Çalışma koşullarını düzenle",
