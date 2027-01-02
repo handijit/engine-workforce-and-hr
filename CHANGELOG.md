@@ -4,7 +4,7 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package follows
 [Semantic Versioning](https://semver.org/).
 
-## [2.2.0] - 2026-12-31
+## [2.2.0] - 2027-01-02
 
 ### Added
 
@@ -29,7 +29,7 @@ All notable changes to this package are documented here. The format follows
 - Every screen stays open in its own tab, as it was left: its search, its filters and what is typed. Under every screen
   stands a bar of figures (who came, who did not, who was late, who is on leave), each opening the list it is of.
 - The first list of "Giriş çıkış" counts who "Kimler" narrows it to.
-- Needs app-kit 8.35 and React 19.2.
+- Needs app-kit 8.39.2, ui 4.36.2 and React 19.2.
 - Giriş çıkış and Düzeltmeler open with their first tab, Tümü.
 - The lists tell more without a page being opened: the state, the telephone, the overtime, the shift and the note of a
   day; the title, the telephone and the first day of a person; the department and the note of a leave; what is left
@@ -44,6 +44,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Fixed
 
+- A date typed while a suggested one arrives keeps its digits (ui 4.36.2).
 - "Süzgeci temizle" stands over the first list of "Giriş çıkış" narrowed by "Kimler" and brings everybody back; the lists
   without a department ("Tanınmayan kart", the patterns, the single days, the holidays) no longer count one chosen in
   another tab.
